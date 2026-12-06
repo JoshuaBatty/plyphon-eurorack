@@ -1,0 +1,71 @@
+"""Rebuild the packed Plyphon tables from a pinned eurorack checkout."""
+
+import argparse
+import re
+import struct
+import subprocess
+from pathlib import Path
+
+REVISION = "f4cfa7697095a28d292bff758beb51deb49b5a86"
+DESTINATION = Path(__file__).resolve().parents[1] / "src"
+
+
+def read_table(source, name):
+    pattern = rf"\b{name}\[\](?: PROGMEM)? = \{{(.*?)\}};"
+    match = re.search(pattern, source, re.S)
+    if not match:
+        raise ValueError(f"Upstream table {name} was not found")
+    return [word.strip() for word in match[1].split(",") if word.strip()]
+
+
+def import_tables(source):
+    revision = subprocess.check_output(
+        ["git", "-C", source, "rev-parse", "HEAD"], text=True
+    ).strip()
+    if revision != REVISION:
+        raise ValueError(f"Expected upstream revision {REVISION}, found {revision}")
+    tables = {}
+    resources = {
+        module: (source / module / "resources.cc").read_text(encoding="utf-8")
+        for module in ("rings", "braids", "plaits", "grids")
+    }
+    for module, name, destination, fmt in [
+        ("rings", "lut_stiffness", "stiffness.f32le", "257f"),
+        ("rings", "lut_4_decades", "decay.f32le", "257f"),
+        ("plaits", "lut_fm_frequency_quantizer", "fm-ratios.f32le", "130f"),
+        ("plaits", "lut_sine", "sine.f32le", "641f"),
+        ("braids", "wt_waves", "waves.u8", "33024B"),
+        ("braids", "wt_map", "wave-map.u8", "256B"),
+        ("grids", "lut_res_euclidean", "euclidean.u32le", "1024I"),
+    ]:
+        words = read_table(resources[module], name)
+        if fmt.endswith("f"):
+            values = [float(word.removesuffix("f")) for word in words]
+        else:
+            values = [int(word.removesuffix("UL"), 0) for word in words]
+        tables[destination] = struct.pack("<" + fmt, *values)
+
+    maps = bytearray()
+    for i in range(25):
+        words = read_table(resources["grids"], f"node_{i}")
+        maps.extend(struct.pack("96B", *(int(word, 0) for word in words)))
+    tables["drum-map.u8"] = maps
+
+    oscillator = (source / "braids/digital_oscillator.cc").read_text(encoding="utf-8")
+    definitions = oscillator.split("wavetable_definitions[] = {", 1)[1].split("};", 1)[0]
+    banks = bytearray()
+    for count, indices in re.findall(r"\{\s*(\d+)\s*,\s*\{([^}]+)\}", definitions):
+        waves = [int(word.strip()) for word in indices.split(",")]
+        banks.extend(struct.pack("18B", int(count), *waves, *([waves[-1]] * (17 - len(waves)))))
+    if len(banks) != 20 * 18:
+        raise ValueError("Expected twenty Braids wavetable banks")
+    tables["banks.u8"] = banks
+
+    for name, data in tables.items():
+        (DESTINATION / name).write_bytes(data)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("source", type=Path, help="Path to the eurorack source checkout")
+    import_tables(parser.parse_args().source)
