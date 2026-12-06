@@ -39,33 +39,33 @@ routing. Panel voltages are represented by floating-point signals.
 
 | Original | Implemented signal path |
 | --- | --- |
-| Rings | One modal voice with the original stiffness and damping tables, odd/even outputs, strum and external excitation. String models and internal polyphony are pending. |
-| Shades | Three signed gains, input offsets and three cumulative mix taps. |
-| Braids | Scanned wavetable banks and the 2-D wave map using the original sample data. Other macro-oscillator engines are pending. |
-| Plaits | Oversampled two-operator FM, main and sub outputs, and original sine and ratio tables. Other engines are pending. |
-| Grids | Original 25-node topographic map, Euclidean rhythms, accents and resets. Each incoming clock edge advances one sequencer step. |
-| Marbles | Clocked gate and CV generator with a seed and sixteen-value déjà vu loop. Gate models, scale learning and the full clock generator are pending. |
-| Stages | One group with up to six ramp, hold or step segments, programmable loop and active-segment output. Hardware jack grouping and chaining are pending. |
-| Clouds | Stereo two-second recording, freeze, up to 32 overlapping pitched grains, feedback and reverb. Alternate firmware playback modes are pending. |
-| Beads | Stereo grain recording, seed input, original attack/sustain/release window curves, reverse playback and internal sine grains. Quality modes and the hardware wavetable set are pending. |
-| Elements | Bow, blow and strike exciters feeding a modal body with stereo space. Exciter and reverb models are host implementations. |
-| Branches | Two Bernoulli routers with bias, toggle and latch. |
-| Edges | Three pulse voices and a fourth selectable waveform. |
-| Frames | Interpolation between two editable four-channel frames and a summed mix. |
-| Peaks | Two channels with envelope, resettable LFO, kick and snare models. |
-| Tides | Variable-slope envelope or oscillator with unipolar, bipolar and gate outputs. |
-| Tides 2018 | Four related outputs with variable phase, ratio or amplitude. |
-| Yarns | Four preallocated note/gate pairs converted to pitch CV and gates. The host handles MIDI input and voice allocation. |
-| Streams | Two dynamics channels with VCA, envelope follower and compressor responses. |
-| Warps | Crossfade, folding, ring modulation, comparison and channel vocoder. |
-| Blades | Two driven morphing filters with continuously variable parallel-to-series routing. |
-| Blinds | Four bipolar gain stages with an optional cumulative mix. |
-| Ears | External-input gain, envelope follower and gate. A physical contact mic can supply the input. |
-| Kinks | Inversion, rectification, min/max, noise and sample-and-hold. |
-| Links | A multiple, a two-input sum and a three-input average. |
-| Ripples | Two-pole band-pass and low-pass, four-pole low-pass and a gain-controlled output. |
-| Shelves | Low and high shelving bands and two parametric bands. |
-| Veils | Four variable-response VCAs with optional cascaded mixing. |
+| [Rings](src/instruments/rings) | One modal voice with the original stiffness and damping tables, odd/even outputs, strum and external excitation. String models and internal polyphony are pending. |
+| [Shades](src/instruments/shades) | Three signed gains, input offsets and three cumulative mix taps. |
+| [Braids](src/instruments/braids) | Scanned wavetable banks and the 2-D wave map using the original sample data. Other macro-oscillator engines are pending. |
+| [Plaits](src/instruments/plaits) | Oversampled two-operator FM, main and sub outputs, and original sine and ratio tables. Other engines are pending. |
+| [Grids](src/instruments/grids) | Original 25-node topographic map, Euclidean rhythms, accents and resets. Each incoming clock edge advances one sequencer step. |
+| [Marbles](src/instruments/marbles) | Clocked gate and CV generator with a seed and sixteen-value déjà vu loop. Gate models, scale learning and the full clock generator are pending. |
+| [Stages](src/instruments/stages) | One group with up to six ramp, hold or step segments, programmable loop and active-segment output. Hardware jack grouping and chaining are pending. |
+| [Clouds](src/instruments/clouds) | Stereo two-second recording, freeze, up to 32 overlapping pitched grains, feedback and reverb. Alternate firmware playback modes are pending. |
+| [Beads](src/instruments/beads) | Stereo grain recording, seed input, original attack/sustain/release window curves, reverse playback and internal sine grains. Quality modes and the hardware wavetable set are pending. |
+| [Elements](src/instruments/elements) | Bow, blow and strike exciters feeding a modal body with stereo space. Exciter and reverb models are host implementations. |
+| [Branches](src/instruments/branches) | Two Bernoulli routers with bias, toggle and latch. |
+| [Edges](src/instruments/edges) | Three pulse voices and a fourth selectable waveform. |
+| [Frames](src/instruments/frames) | Interpolation between two editable four-channel frames and a summed mix. |
+| [Peaks](src/instruments/peaks) | Two channels with envelope, resettable LFO, kick and snare models. |
+| [Tides](src/instruments/tides) | Variable-slope envelope or oscillator with unipolar, bipolar and gate outputs. |
+| [Tides 2018](src/instruments/tides2) | Four related outputs with variable phase, ratio or amplitude. |
+| [Yarns](src/instruments/yarns) | Four preallocated note/gate pairs converted to pitch CV and gates. The host handles MIDI input and voice allocation. |
+| [Streams](src/instruments/streams) | Two dynamics channels with VCA, envelope follower and compressor responses. |
+| [Warps](src/instruments/warps) | Crossfade, folding, ring modulation, comparison and channel vocoder. |
+| [Blades](src/instruments/blades) | Two driven morphing filters with continuously variable parallel-to-series routing. |
+| [Blinds](src/instruments/blinds) | Four bipolar gain stages with an optional cumulative mix. |
+| [Ears](src/instruments/ears) | External-input gain, envelope follower and gate. A physical contact mic can supply the input. |
+| [Kinks](src/instruments/kinks) | Inversion, rectification, min/max, noise and sample-and-hold. |
+| [Links](src/instruments/links) | A multiple, a two-input sum and a three-input average. |
+| [Ripples](src/instruments/ripples) | Two-pole band-pass and low-pass, four-pole low-pass and a gain-controlled output. |
+| [Shelves](src/instruments/shelves) | Low and high shelving bands and two parametric bands. |
+| [Veils](src/instruments/veils) | Four variable-response VCAs with optional cascaded mixing. |
 | Volts | Physical 5 V power adapter. It has no audio or control signal to process. |
 
 The analogue paths implement signal behavior. Component tolerance, saturation
@@ -75,12 +75,10 @@ comparison currently covers the start of one Rings impulse response at
 
 ## Build and test
 
-`cargo test` from this directory runs the offline Plyphon renders. The compiled
-bank ships in the crate. To edit its graphs, add the absolute path of
-`synthdefs/classes` to the SuperCollider language configuration's
-`includePaths`. Run `sclang -D synthdefs/build.scd` from this directory.
-The generator writes `synthdefs/eurorack.scsyndef`. Edit the adjacent
-`eurorack.json` when a public control or signal role changes.
+Run `cargo test --locked` for the offline Plyphon tests. Hosts load the
+compiled bank directly. To edit an instrument, open its folder in the table
+above. See [the architecture guide](ARCHITECTURE.md) for the folder layout,
+bank rebuild command and render comparison.
 
 ## Source and licenses
 

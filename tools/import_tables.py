@@ -30,13 +30,13 @@ def import_tables(source):
         for module in ("rings", "braids", "plaits", "grids")
     }
     for module, name, destination, fmt in [
-        ("rings", "lut_stiffness", "stiffness.f32le", "257f"),
-        ("rings", "lut_4_decades", "decay.f32le", "257f"),
-        ("plaits", "lut_fm_frequency_quantizer", "fm-ratios.f32le", "130f"),
-        ("plaits", "lut_sine", "sine.f32le", "641f"),
-        ("braids", "wt_waves", "waves.u8", "33024B"),
-        ("braids", "wt_map", "wave-map.u8", "256B"),
-        ("grids", "lut_res_euclidean", "euclidean.u32le", "1024I"),
+        ("rings", "lut_stiffness", "dsp/modal_resonator/tables/stiffness.f32le", "257f"),
+        ("rings", "lut_4_decades", "dsp/modal_resonator/tables/decay.f32le", "257f"),
+        ("plaits", "lut_fm_frequency_quantizer", "instruments/plaits/tables/fm-ratios.f32le", "130f"),
+        ("plaits", "lut_sine", "instruments/plaits/tables/sine.f32le", "641f"),
+        ("braids", "wt_waves", "instruments/braids/tables/waves.u8", "33024B"),
+        ("braids", "wt_map", "instruments/braids/tables/wave-map.u8", "256B"),
+        ("grids", "lut_res_euclidean", "instruments/grids/tables/euclidean.u32le", "1024I"),
     ]:
         words = read_table(resources[module], name)
         if fmt.endswith("f"):
@@ -49,7 +49,7 @@ def import_tables(source):
     for i in range(25):
         words = read_table(resources["grids"], f"node_{i}")
         maps.extend(struct.pack("96B", *(int(word, 0) for word in words)))
-    tables["drum-map.u8"] = maps
+    tables["instruments/grids/tables/drum-map.u8"] = maps
 
     oscillator = (source / "braids/digital_oscillator.cc").read_text(encoding="utf-8")
     definitions = oscillator.split("wavetable_definitions[] = {", 1)[1].split("};", 1)[0]
@@ -59,7 +59,7 @@ def import_tables(source):
         banks.extend(struct.pack("18B", int(count), *waves, *([waves[-1]] * (17 - len(waves)))))
     if len(banks) != 20 * 18:
         raise ValueError("Expected twenty Braids wavetable banks")
-    tables["banks.u8"] = banks
+    tables["instruments/braids/tables/banks.u8"] = banks
 
     for name, data in tables.items():
         (DESTINATION / name).write_bytes(data)

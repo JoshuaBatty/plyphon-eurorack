@@ -3,12 +3,8 @@
 
 #![forbid(unsafe_code)]
 
-mod drum_map;
-mod grains;
-mod oscillators;
-mod random_sequence;
-mod resonator;
-mod segments;
+mod dsp;
+mod instruments;
 
 use plyphon_dsp::rate::Rate;
 use plyphon_unit::unit::registry::{BuildContext, UnitDef, UnitRegistry};
@@ -44,13 +40,6 @@ fn install<T: Unit>(registry: &mut UnitRegistry, name: &str, inputs: usize, outp
     );
 }
 
-/// Linearly interpolates a little-endian table with a guard sample at its end.
-fn table(bytes: &[u8], index: f32) -> f32 {
-    let i = (index as usize).min(bytes.len() / 4 - 2);
-    let at = |i: usize| f32::from_le_bytes(bytes[i * 4..i * 4 + 4].try_into().unwrap());
-    at(i) + (at(i + 1) - at(i)) * (index - i as f32)
-}
-
 /// The collection in the standard SuperCollider binary SynthDef format.
 pub const SYNTHDEFS: &[u8] = include_bytes!("../synthdefs/eurorack.scsyndef");
 
@@ -72,11 +61,11 @@ pub const UNITS: &[&str] = &[
 
 /// Adds the collection's native unit generators to a host's registry.
 pub fn register(registry: &mut UnitRegistry) {
-    install::<resonator::Resonator>(registry, RESONATOR, 7, 2);
-    registry.register(TAPE, Box::new(grains::Constructor));
-    install::<drum_map::DrumMap>(registry, DRUM_MAP, 12, 6);
-    install::<oscillators::Wavetable>(registry, WAVETABLE, 5, 1);
-    install::<random_sequence::Sequence>(registry, SEQUENCE, 4, 1);
-    install::<segments::Segments>(registry, SEGMENTS, 22, 2);
-    install::<oscillators::FmVoice>(registry, FM_VOICE, 4, 2);
+    install::<dsp::modal_resonator::Resonator>(registry, RESONATOR, 7, 2);
+    registry.register(TAPE, Box::new(dsp::grain_buffer::Constructor));
+    install::<instruments::grids::DrumMap>(registry, DRUM_MAP, 12, 6);
+    install::<instruments::braids::Wavetable>(registry, WAVETABLE, 5, 1);
+    install::<instruments::marbles::Sequence>(registry, SEQUENCE, 4, 1);
+    install::<instruments::stages::Segments>(registry, SEGMENTS, 22, 2);
+    install::<instruments::plaits::FmVoice>(registry, FM_VOICE, 4, 2);
 }

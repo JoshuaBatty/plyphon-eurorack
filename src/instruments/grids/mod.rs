@@ -4,8 +4,8 @@
 use bytemuck::{Pod, Zeroable};
 use plyphon_unit::unit::{DoneAction, ProcessCtx, Unit};
 
-const MAP: &[u8; 2400] = include_bytes!("drum-map.u8");
-const EUCLIDEAN: &[u8; 4096] = include_bytes!("euclidean.u32le");
+const MAP: &[u8; 2400] = include_bytes!("tables/drum-map.u8");
+const EUCLIDEAN: &[u8; 4096] = include_bytes!("tables/euclidean.u32le");
 const GRID: [[usize; 5]; 5] = [
     [10, 8, 0, 9, 11],
     [15, 7, 13, 12, 6],

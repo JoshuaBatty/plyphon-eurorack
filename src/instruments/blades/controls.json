@@ -1,0 +1,19 @@
+{
+  "name": "eurorack.blades",
+  "display_name": "Twin Morph Filter",
+  "category": "Eurorack/Filters",
+  "summary": "Blades. Two overdrive/wavefolder stages, morphing low/band/high-pass filters and continuously variable parallel-to-series routing.",
+  "params": [
+    {"name": "input_a", "role": "input_bus"},
+    {"name": "input_b", "role": "input_bus"},
+    {"name": "freq_a", "role": "value", "min": 20, "max": 18000, "warp": "exponential", "unit": "Hz"},
+    {"name": "freq_b", "role": "value", "min": 20, "max": 18000, "warp": "exponential", "unit": "Hz"},
+    {"name": "mode_a", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+    {"name": "mode_b", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+    {"name": "drive_a", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+    {"name": "drive_b", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+    {"name": "resonance", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+    {"name": "routing", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+    {"name": "out", "role": "output_bus"}
+  ]
+}

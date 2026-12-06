@@ -7,8 +7,8 @@ use plyphon_unit::unit::{DoneAction, ProcessCtx, Unit};
 use std::f32::consts::PI;
 
 const MODES: usize = 60;
-const STIFFNESS: &[u8; 257 * 4] = include_bytes!("stiffness.f32le");
-const DECAY: &[u8; 257 * 4] = include_bytes!("decay.f32le");
+const STIFFNESS: &[u8; 257 * 4] = include_bytes!("tables/stiffness.f32le");
+const DECAY: &[u8; 257 * 4] = include_bytes!("tables/decay.f32le");
 
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
@@ -55,8 +55,8 @@ impl Resonator {
         brightness: f32,
         damping: f32,
     ) -> usize {
-        let mut stiffness = crate::table(STIFFNESS, structure * 256.);
-        let mut q = 500.0 * crate::table(DECAY, damping * 256.);
+        let mut stiffness = crate::dsp::table(STIFFNESS, structure * 256.);
+        let mut q = 500.0 * crate::dsp::table(DECAY, damping * 256.);
         let brightness = brightness * brightness * (1.0 - 0.2 * (1.0 - structure).powi(8));
         let mut loss = brightness * (2.0 - brightness) * 0.85 + 0.15;
         let loss_rate = structure * (2.0 - structure) * 0.1;

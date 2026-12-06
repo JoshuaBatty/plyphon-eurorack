@@ -2,6 +2,7 @@
 //! A grain captures its length, speed, window and position on its trigger.
 //! Freeze stops the recording head and preserves grains already in flight.
 
+use crate::instruments::{beads, clouds};
 use bytemuck::{Pod, Zeroable};
 use plyphon_dsp::rate::Rate;
 use plyphon_unit::unit::registry::{BuildContext, UnitDef};
@@ -40,50 +41,7 @@ struct Grain {
     pan: f32,
     wave_phase: f32,
     wave_step: f32,
-    attack: f32,
-    sustain: f32,
-    release: f32,
-    smoothness: f32,
-}
-
-impl Grain {
-    // Beads measures the attack and release minima in seconds. Each grain keeps
-    // its own stage lengths when the shape knob moves during playback.
-    fn set_beads_window(&mut self, length: f32, shape: f32, rate: f32) {
-        let sustain = (1. - 3. * shape).max(0.);
-        let mut attack = ((shape - 1. / 3.) * 1.5).max(0.);
-        if attack < 0.5 {
-            attack = 4. * attack.powi(3);
-        }
-        self.smoothness = 2. * attack.min(1. - attack);
-        self.attack = (length * attack).max(0.0005 * rate * (1. + 3. * sustain));
-        self.sustain = (length * sustain).max(2.);
-        self.release = (length * (1. - attack) * (1. - sustain)).max(0.010 * rate);
-        self.duration = (self.attack + self.sustain + self.release).ceil() as u32;
-    }
-
-    fn envelope(&self) -> f32 {
-        let age = self.age as f32;
-        if self.attack > 0. {
-            let (t, base) = if age < self.attack {
-                let t = age / self.attack;
-                (t, t)
-            } else if age < self.attack + self.sustain {
-                return 1.;
-            } else {
-                let t = (1. - (age - self.attack - self.sustain) / self.release).clamp(0., 1.);
-                (t, t.powi(4))
-            };
-            return base + (t * t * (3. - 2. * t) - base) * self.smoothness;
-        }
-        let phase = age / self.duration as f32;
-        let triangle = 1. - (2. * phase - 1.).abs();
-        if self.window < 0.5 {
-            return (triangle / (0.01 + 1.98 * self.window)).min(1.);
-        }
-        let hann = 0.5 - 0.5 * (std::f32::consts::TAU * phase).cos();
-        triangle + (hann - triangle) * (2. * self.window - 1.)
-    }
+    beads_envelope: beads::Envelope,
 }
 
 #[repr(C)]
@@ -177,7 +135,8 @@ impl Unit for Tape {
                         ..Grain::zeroed()
                     };
                     if beads {
-                        slot.set_beads_window(length as f32, shape, rate);
+                        slot.beads_envelope = beads::Envelope::new(length as f32, shape, rate);
+                        slot.duration = slot.beads_envelope.duration();
                     }
                 }
                 if automatic {
@@ -192,7 +151,11 @@ impl Unit for Tape {
                 if grain.age >= grain.duration {
                     continue;
                 }
-                let envelope = grain.envelope();
+                let age = grain.age as f32;
+                let envelope = grain
+                    .beads_envelope
+                    .gain(age)
+                    .unwrap_or_else(|| clouds::gain(age, grain.duration, grain.window));
                 let a = grain.position as usize % frames;
                 let b = (a + 1) % frames;
                 let frac = grain.position.fract();

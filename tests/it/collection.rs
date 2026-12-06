@@ -128,7 +128,7 @@ fn topographic_map_matches_the_first_reference_cell() {
         &input,
         6,
     );
-    let table = include_bytes!("../../src/drum-map.u8");
+    let table = include_bytes!("../../src/instruments/grids/tables/drum-map.u8");
     for step in 0..32 {
         // The origin of the printed map is node 10. The AVR performs two
         // eight-bit crossfades even when both interpolation fractions are zero.

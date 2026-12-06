@@ -1,0 +1,26 @@
+{
+  "name": "eurorack.blinds",
+  "display_name": "Quad Polarizer",
+  "category": "Eurorack/Utilities",
+  "summary": "Blinds. Four-quadrant multiplication on four lanes. Each output carries its lane, or the running sum when cascade is enabled.",
+  "params": [
+    {"name": "input_a", "role": "input_bus"},
+    {"name": "input_b", "role": "input_bus"},
+    {"name": "input_c", "role": "input_bus"},
+    {"name": "input_d", "role": "input_bus"},
+    {"name": "input_cv_a", "role": "input_bus"},
+    {"name": "input_cv_b", "role": "input_bus"},
+    {"name": "input_cv_c", "role": "input_bus"},
+    {"name": "input_cv_d", "role": "input_bus"},
+    {"name": "gain_a", "role": "value", "min": -1, "max": 1, "warp": "linear", "unit": ""},
+    {"name": "gain_b", "role": "value", "min": -1, "max": 1, "warp": "linear", "unit": ""},
+    {"name": "gain_c", "role": "value", "min": -1, "max": 1, "warp": "linear", "unit": ""},
+    {"name": "gain_d", "role": "value", "min": -1, "max": 1, "warp": "linear", "unit": ""},
+    {"name": "depth_a", "role": "value", "min": -1, "max": 1, "warp": "linear", "unit": ""},
+    {"name": "depth_b", "role": "value", "min": -1, "max": 1, "warp": "linear", "unit": ""},
+    {"name": "depth_c", "role": "value", "min": -1, "max": 1, "warp": "linear", "unit": ""},
+    {"name": "depth_d", "role": "value", "min": -1, "max": 1, "warp": "linear", "unit": ""},
+    {"name": "cascade", "role": "dropdown", "options": ["Separate", "Cascade"]},
+    {"name": "out", "role": "output_bus"}
+  ]
+}

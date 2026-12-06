@@ -1,0 +1,8 @@
+SynthDef("eurorack.beads", { |input_left=0, input_right=0, input_seed=0, freeze=0, time=0.15, size=0.15, density=8, pitch=0, shape=0.6, scatter=0.2, reverse=0, source=0, feedback=0, reverb=0.2, mix=0.75, out=0|
+    var left = In.ar(input_left, 1);
+    var right = In.ar(input_right, 1);
+    var seed = In.ar(input_seed, 1);
+    var wet = EurorackTape.ar(left,right,seed,freeze,time,size,density,pitch,shape,scatter,feedback,reverse,source,1);
+    var space = FreeVerb2.ar(wet[0],wet[1],reverb,0.9,0.35);
+    Out.ar(out, XFade2.ar([left,right],space,mix*2-1));
+})

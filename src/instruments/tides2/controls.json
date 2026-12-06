@@ -1,0 +1,15 @@
+{
+  "name": "eurorack.tides2",
+  "display_name": "Four Phase Functions",
+  "category": "Eurorack/Modulation",
+  "summary": "2018 Tides-style four-output generator. Shift changes phase, frequency ratio or amplitude across the four outputs. Reset synchronizes the lanes.",
+  "params": [
+    {"name": "input_reset", "role": "input_bus"},
+    {"name": "frequency", "role": "value", "min": 0.02, "max": 4000, "warp": "exponential", "unit": "Hz"},
+    {"name": "slope", "role": "value", "min": 0.01, "max": 0.99, "warp": "linear", "unit": ""},
+    {"name": "shape", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+    {"name": "shift", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+    {"name": "mode", "role": "dropdown", "options": ["Phase", "Ratio", "Amplitude"]},
+    {"name": "out", "role": "output_bus"}
+  ]
+}

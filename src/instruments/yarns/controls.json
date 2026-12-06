@@ -1,0 +1,20 @@
+{
+  "name": "eurorack.yarns",
+  "display_name": "Note to Pitch and Gate",
+  "category": "Eurorack/MIDI",
+  "summary": "Yarns pitch/gate conversion. Feed four allocated MIDI note numbers and four gate signals from the host. Odd outputs are pitch in octaves relative to the reference note, even outputs are gates.",
+  "params": [
+    {"name": "input_gate_a", "role": "input_bus"},
+    {"name": "input_gate_b", "role": "input_bus"},
+    {"name": "input_gate_c", "role": "input_bus"},
+    {"name": "input_gate_d", "role": "input_bus"},
+    {"name": "note_a", "role": "value", "min": 0, "max": 127, "warp": "linear", "unit": ""},
+    {"name": "note_b", "role": "value", "min": 0, "max": 127, "warp": "linear", "unit": ""},
+    {"name": "note_c", "role": "value", "min": 0, "max": 127, "warp": "linear", "unit": ""},
+    {"name": "note_d", "role": "value", "min": 0, "max": 127, "warp": "linear", "unit": ""},
+    {"name": "reference", "role": "value", "min": 0, "max": 127, "warp": "linear", "unit": ""},
+    {"name": "bend", "role": "value", "min": -24, "max": 24, "warp": "linear", "unit": "st"},
+    {"name": "glide", "role": "value", "min": 0, "max": 2, "warp": "linear", "unit": "s"},
+    {"name": "out", "role": "output_bus"}
+  ]
+}
