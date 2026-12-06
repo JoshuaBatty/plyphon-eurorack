@@ -13,7 +13,9 @@ Each instrument owns one folder under `src/instruments/<id>/`. The
 | `controls.json` | Display name, signal roles, units and control ranges. List parameters in the graph's declaration order. |
 | `mod.rs` | Rust sample processing specific to this instrument, when needed. |
 | `Eurorack*.sc` | The SuperCollider declaration for a native unit, when needed. Its inputs and outputs must match the Rust registration. |
-| `tables/` | Packed lookup data used by this instrument's native code. Keep the import recipe in `tools/import_tables.py` and the source notice in `THIRD-PARTY.md`. |
+| `tables/` | Packed lookup data used by this instrument's native code. Keep the import recipe in `tools/import_tables.py` and list the source in the [upstream notices](licenses/README.md). |
+
+Keep the crate licence at the root. Store upstream notices in `licenses/` and link them from its README.
 
 Keep a new algorithm in the instrument that uses it. Move code to
 `src/dsp/` when a second instrument uses the same processing. Keep the

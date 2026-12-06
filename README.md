@@ -86,4 +86,4 @@ The firmware tables and algorithms come from Émilie Gillet's
 [eurorack source at f4cfa76](https://github.com/pichenettes/eurorack/tree/f4cfa7697095a28d292bff758beb51deb49b5a86).
 The original [module manuals](https://pichenettes.github.io/mutable-instruments-documentation/)
 describe the physical instruments. This software collection is distributed
-under GPL-3.0-or-later. See [`LICENSE`](LICENSE) and [`THIRD-PARTY.md`](THIRD-PARTY.md).
+under GPL-3.0-or-later. See the [crate licence](LICENSE) and [upstream notices](licenses/README.md).
