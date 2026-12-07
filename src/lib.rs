@@ -121,7 +121,7 @@ pub fn register(registry: &mut UnitRegistry) {
         FRAME_CURVES,
         Box::new(Constructor {
             rate: Rate::Control,
-            inputs: &[17],
+            inputs: &[17, 18],
             outputs: 4,
             initial: || instruments::frames::Curves,
         }),
