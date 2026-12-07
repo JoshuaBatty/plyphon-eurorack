@@ -157,3 +157,81 @@ fn releasing_the_mallet_damps_the_body_without_changing_the_attack() {
     let energy = |tail: &[[f32; 4]]| tail.iter().map(|f| f[0] * f[0] + f[1] * f[1]).sum::<f32>();
     assert!(energy(&muted[2048..]) < energy(&open[2048..]));
 }
+
+fn particle_trace(shape: f32) -> Vec<[f32; 6]> {
+    include_str!("../reference/elements_particles.txt")
+        .lines()
+        .map(|row| {
+            let mut columns = row.split_whitespace().map(|word| word.parse().unwrap());
+            std::array::from_fn(|_| columns.next().unwrap())
+        })
+        .filter(|row| row[0] == shape)
+        .collect()
+}
+
+fn host_frame(native: usize, rate: u32) -> usize {
+    (native as u64 * u64::from(rate)).div_ceil(32000) as usize
+}
+
+fn particle_gate(rate: u32) -> Vec<f32> {
+    let first = host_frame(128, rate)..host_frame(88064, rate);
+    let second = host_frame(96000, rate)..host_frame(112640, rate);
+    (0..host_frame(122880, rate))
+        .map(|i| f32::from(first.contains(&i) || second.contains(&i)))
+        .collect()
+}
+
+#[test]
+fn particle_bursts_match_original_filtered_impacts_and_drive_the_modal_body() {
+    let gate = particle_gate(32000);
+    for shape in [0.65, 1.] {
+        let patch = [3., shape, 0.625, 0.];
+        let out = render(&patch, 0.8, 32000, 16, &gate, None);
+        assert_eq!(out, render(&patch, 0.8, 32000, 128, &gate, None));
+        assert!(out.iter().any(|frame| (frame[0] - frame[1]).abs() > 0.001));
+        assert!(out.iter().all(|frame| frame[3] == 0.));
+        for [_, index, _, onset, early, tail] in particle_trace(shape) {
+            for (offset, expected) in [(0, onset), (3, early), (11, tail)] {
+                let actual = out[index as usize + offset][2] / 0.75;
+                assert!(
+                    (actual - expected).abs() < 0.00002 * expected.max(0.001),
+                    "shape {shape}, frame {index} + {offset}: {actual} vs {expected}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn particle_impact_times_and_relative_strength_follow_the_native_clock() {
+    let trace = particle_trace(0.65);
+    for (rate, block) in [(32000, 32), (44100, 64), (48000, 16), (96000, 128)] {
+        let out = render(
+            &[3., 0.65, 0.625, 0.],
+            0.8,
+            rate,
+            block,
+            &particle_gate(rate),
+            None,
+        );
+        let onsets: Vec<_> = out
+            .windows(2)
+            .enumerate()
+            .filter_map(|(i, w)| (w[0][2] < 0.00001 && w[1][2] >= 0.00001).then_some(i + 1))
+            .collect();
+        assert_eq!(
+            onsets.len(),
+            trace.len(),
+            "unexpected impact count at {rate}"
+        );
+        let gain = out[onsets[0]][2] / trace[0][2];
+        for (&onset, &[_, index, impulse, ..]) in onsets.iter().zip(&trace) {
+            let start = if index < 96000. { 128 } else { 96000 };
+            assert_eq!(
+                onset,
+                host_frame(start, rate) + host_frame(index as usize - start, rate)
+            );
+            assert!((out[onset][2] - impulse * gain).abs() < 0.00001);
+        }
+    }
+}
