@@ -1,3 +1,4 @@
+mod analog;
 mod clocked;
 mod collection;
 mod mixers;

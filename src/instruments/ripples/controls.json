@@ -2,13 +2,21 @@
   "name": "eurorack.ripples",
   "display_name": "Liquid Filter",
   "category": "Eurorack/Filters",
-  "summary": "Ripples original signal paths. Two-pole band-pass, two-pole low-pass, four-pole low-pass and gain-controlled four-pole low-pass.",
+  "summary": "Ripples. Outputs 1–4 are BP2, LP2, LP4 and VCA. Outputs 5–8 are HP, BP4, switched LP and switched BP. The VCA follows the selected LP slope. The clean and overdrive inputs sum. Pitch and FM use 1 V/oct with 5 V per signal unit; input_cv retains octaves per unit.",
   "params": [
     {"name": "input_signal", "role": "input_bus"},
     {"name": "input_cv", "role": "input_bus"},
-    {"name": "frequency", "role": "value", "min": 20, "max": 18000, "warp": "exponential", "unit": "Hz"},
+    {"name": "frequency", "role": "value", "min": 20, "max": 20000, "warp": "exponential", "unit": "Hz"},
     {"name": "resonance", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
     {"name": "level", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
-    {"name": "out", "role": "output_bus"}
+    {"name": "out", "role": "output_bus"},
+    {"name": "input_pitch", "role": "input_bus"},
+    {"name": "input_fm", "role": "input_bus"},
+    {"name": "fm_depth", "role": "value", "min": -1, "max": 1, "warp": "linear", "unit": ""},
+    {"name": "input_res", "role": "input_bus"},
+    {"name": "input_gain", "role": "input_bus"},
+    {"name": "input_drive", "role": "input_bus"},
+    {"name": "drive", "role": "value", "min": 0, "max": 5, "warp": "linear", "unit": ""},
+    {"name": "slope", "role": "dropdown", "options": ["Two poles", "Four poles"]}
   ]
 }

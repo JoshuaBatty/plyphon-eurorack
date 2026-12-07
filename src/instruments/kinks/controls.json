@@ -2,7 +2,7 @@
   "name": "eurorack.kinks",
   "display_name": "Rectify Logic Hold",
   "category": "Eurorack/Utilities",
-  "summary": "Kinks. Inverted, half-wave, full-wave, minimum, maximum, noise and sample-and-hold outputs in order. Select noise for the internal sample source.",
+  "summary": "Kinks. Inversion, half-wave and full-wave rectification, minimum, maximum, noise and sample-and-hold. A sharp rising slope samples the input or the same noise heard on output six. A negative logic bus selects 0 V.",
   "params": [
     {"name": "input_signal", "role": "input_bus"},
     {"name": "input_logic_a", "role": "input_bus"},

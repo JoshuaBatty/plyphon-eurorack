@@ -59,13 +59,13 @@ routing. Panel voltages are represented by floating-point signals.
 | [Yarns](src/instruments/yarns) | Four preallocated note/gate pairs converted to pitch CV and gates. The host handles MIDI input and voice allocation. |
 | [Streams](src/instruments/streams) | Two dynamics channels with VCA, envelope follower and compressor responses. |
 | [Warps](src/instruments/warps) | Crossfade, folding, ring modulation, comparison and channel vocoder. |
-| [Blades](src/instruments/blades) | Two driven morphing filters with continuously variable parallel-to-series routing. |
+| [Blades](src/instruments/blades) | Two driven morphing filters with soft clipping or wavefolding, independent resonance, pitch tracking, cutoff coupling and a single/parallel/series main output. |
 | [Blinds](src/instruments/blinds) | v6.0. Four bipolar multipliers with +5 V input normals, signed gain modulation and switched mix outputs. |
-| [Ears](src/instruments/ears) | External-input gain, envelope follower and gate. A physical contact mic can supply the input. |
-| [Kinks](src/instruments/kinks) | Inversion, rectification, min/max, noise and sample-and-hold. |
+| [Ears](src/instruments/ears) | External or contact-microphone audio, gain, envelope and gate. The threshold jumpers select 1, 2 or 4 V. Set gate_level to 1.6 for the 8 V output. The three attack and release presets use nominal software timings. |
+| [Kinks](src/instruments/kinks) | Inversion, rectification, min/max, white noise and slope-triggered sample-and-hold. The sample input can use the noise jack internally. |
 | [Links](src/instruments/links) | A multiple, a two-input sum and a three-input average. |
-| [Ripples](src/instruments/ripples) | Two-pole band-pass and low-pass, four-pole low-pass and a gain-controlled output. |
-| [Shelves](src/instruments/shelves) | Low and high shelving bands and two parametric bands. |
+| [Ripples](src/instruments/ripples) | Four-integrator resonant filter with original BP2, LP2, LP4 and gain-controlled outputs. The 2020 routing adds overdrive, HP, and switchable two- or four-pole BP/LP. Pitch, bipolar FM, resonance and gain accept external CV. |
+| [Shelves](src/instruments/shelves) | Four parallel EQ bands, global and per-band CV, a −6 dB input pad and two groups of low-, band- and high-pass outputs. |
 | [Veils](src/instruments/veils) | 2020 v11.0. Four VCAs with +8 V CV normals, CV amount sliders, positive offsets, variable response and switched mix outputs. |
 | Volts | Physical 5 V power adapter. It has no audio or control signal to process. |
 
