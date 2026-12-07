@@ -5,6 +5,95 @@ const FREEZE: usize = 65_536;
 const TRANSPOSE: usize = FREEZE + 512;
 const THAW: usize = FREEZE + 2048;
 
+#[test]
+fn spectral_textures_follow_the_stereo_phase_vocoder_through_freeze() {
+    let probes = [
+        2049, 3127, 4719, 5331, 6893, 8113, 9327, 10531, 12057, 13301, 14777, 15853, 17011, 19331,
+        21377, 23111, 24897, 26937, 29137, 31111,
+    ];
+    for (patch, row) in include_str!("../reference/clouds_spectral.txt")
+        .lines()
+        .enumerate()
+    {
+        let v: Vec<f32> = row.split_whitespace().map(|s| s.parse().unwrap()).collect();
+        for (hold, block) in [(1, 32), (1, 128), (3, 64)] {
+            let (mut host, mut events, mut world) = plyphon::engine(Options {
+                sample_rate: 32000. * hold as f64,
+                block_size: block,
+                input_channels: 3,
+                output_channels: 2,
+                ..Default::default()
+            });
+            register(host.registry_mut());
+            let (mut def, _, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
+                .unwrap()
+                .into_iter()
+                .find(|(d, _, _)| d.name == "eurorack.clouds")
+                .unwrap();
+            for (name, value) in [
+                ("input_left", 2.),
+                ("input_right", 3.),
+                ("input_trigger", 4.),
+                ("playback", 3.),
+                ("position", 0.375),
+                ("size", v[0]),
+                ("density", v[1]),
+                ("pitch", v[2]),
+                ("texture", v[3]),
+                ("mix", 1.),
+            ] {
+                let index = def.param_index(name).unwrap();
+                def.params[index].default = value;
+            }
+            let freeze = def.param_index("freeze").unwrap();
+            host.add_synthdef(def);
+            let node = host
+                .synth_new("eurorack.clouds", ROOT_GROUP_ID, AddAction::Tail)
+                .unwrap();
+            let frames = 32768 * hold;
+            let input: Vec<_> = (0..frames)
+                .flat_map(|i| {
+                    let n = (i / hold) as i32;
+                    [
+                        if n < 16384 {
+                            ((n * 7 + n / 19) % 1021 - 510) as f32 / 2048.
+                        } else {
+                            0.
+                        },
+                        if n < 16384 {
+                            ((n * 19 + n / 53) % 509 - 254) as f32 / 1024.
+                        } else {
+                            0.
+                        },
+                        f32::from(
+                            (patch == 2 && (20480..24576).contains(&n))
+                                || (patch == 3 && (n / 1024) % 2 == 1),
+                        ),
+                    ]
+                })
+                .collect();
+            let mut out = vec![0.; frames * 2];
+            let half = frames / 2;
+            world.fill_duplex(&mut out[..half * 2], 2, &input[..half * 3], 3);
+            host.set_control(node, freeze, 1.).unwrap();
+            world.fill_duplex(&mut out[half * 2..], 2, &input[half * 3..], 3);
+            while let Some(e) = events.poll() {
+                assert!(!matches!(e, plyphon::Event::SynthFailed { .. }), "{e:?}");
+            }
+            for (i, target) in probes.iter().zip(v[4..].as_chunks::<2>().0) {
+                for ch in 0..2 {
+                    let actual = out[i * hold * 2 + ch];
+                    assert!(
+                        (actual - target[ch]).abs() <= 0.000123,
+                        "patch {patch}, hold {hold}, frame {i}, channel {ch}: {actual} vs {}",
+                        target[ch]
+                    );
+                }
+            }
+        }
+    }
+}
+
 fn scenario(block_size: usize, start_granular: bool, playback: u8) -> Vec<f32> {
     let (mut host, mut events, mut world) = plyphon::engine(Options {
         sample_rate: 32000.,

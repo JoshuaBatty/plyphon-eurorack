@@ -29,24 +29,37 @@ def import_tables(source):
     tables = {}
     resources = {
         module: (source / module / "resources.cc").read_text(encoding="utf-8")
-        for module in ("rings", "braids", "plaits", "grids", "marbles", "warps", "peaks", "edges", "streams", "frames", "yarns", "tides", "beads")
+        for module in ("rings", "elements", "braids", "plaits", "grids", "marbles", "warps", "peaks", "edges", "streams", "frames", "yarns", "tides", "beads")
     }
     for module, name, destination, fmt in [
         ("beads", "wav_integrated_waves", "instruments/beads/tables/waves.i16le", "49920h"),
         ("frames", "lut_increments", "instruments/frames/tables/increments.u32le", "159I"),
         ("frames", "wt_lfo_waveforms", "instruments/frames/tables/lfo-waves.u8", "4626B"),
-        ("yarns", "lut_oscillator_increments", "instruments/yarns/tables/increments.u32le", "97I"),
+        ("yarns", "lut_oscillator_increments", "dsp/tables/oscillator-48k.u32le", "97I"),
         ("yarns", "wav_sine", "instruments/yarns/tables/sine.i16le", "1025h"),
         ("edges", "lut_res_oscillator_increments", "instruments/edges/tables/increments.u16le", "97H"),
         ("streams", "lut_log2", "instruments/streams/tables/log2.u32le", "257I"),
         ("tides", "wav_unipolar_fold", "instruments/tides/tables/unipolar-fold.i16le", "1025h"),
         ("tides", "wav_bipolar_fold", "instruments/tides/tables/bipolar-fold.i16le", "1025h"),
+        ("peaks", "lut_env_quartic", "instruments/peaks/tables/quartic.u16le", "257H"),
+        ("peaks", "lut_lfo_increments", "instruments/peaks/tables/lfo-increments.u32le", "257I"),
+        ("peaks", "wav_fold_power", "instruments/peaks/tables/fold-power.i16le", "1025h"),
+        ("peaks", "wav_fold_sine", "instruments/peaks/tables/fold-sine.i16le", "1025h"),
+        ("peaks", "lut_raised_cosine", "instruments/peaks/tables/raised-cosine.u16le", "257H"),
+        ("peaks", "lut_gravity", "instruments/peaks/tables/gravity.u16le", "257H"),
+        ("peaks", "lut_delay_times", "instruments/peaks/tables/pulse-delay.u16le", "257H"),
+        ("peaks", "wav_digits", "instruments/peaks/tables/digits.u8", "36824B"),
+        ("peaks", "wav_sine", "instruments/peaks/tables/sine.i16le", "1025h"),
+        ("peaks", "wav_overdrive", "instruments/peaks/tables/overdrive.i16le", "1025h"),
+        ("peaks", "lut_env_expo", "instruments/peaks/tables/expo.u16le", "257H"),
+        ("peaks", "lut_env_increments", "instruments/peaks/tables/env-increments.u32le", "257I"),
         ("peaks", "lut_svf_cutoff", "instruments/peaks/tables/svf-cutoff.u16le", "257H"),
         ("peaks", "lut_svf_damp", "instruments/peaks/tables/svf-damp.u16le", "257H"),
+        ("marbles", "lut_raised_cosine", "instruments/marbles/tables/raised-cosine.f32le", "257f"),
         ("marbles", "lut_logit", "instruments/marbles/tables/logit.f32le", "257f"),
         ("rings", "lut_stiffness", "dsp/modal_resonator/tables/stiffness.f32le", "257f"),
         ("rings", "lut_4_decades", "dsp/modal_resonator/tables/decay.f32le", "257f"),
-        ("rings", "lut_svf_shift", "instruments/rings/tables/filter-shift.f32le", "257f"),
+        ("rings", "lut_svf_shift", "dsp/tables/filter-shift.f32le", "257f"),
         ("plaits", "lut_fm_frequency_quantizer", "dsp/tables/fm-ratios.f32le", "130f"),
         ("plaits", "lut_lpc_excitation_pulse", "instruments/plaits/tables/lpc-excitation.i8", "640b"),
         ("plaits", "wav_integrated_waves", "instruments/plaits/tables/waves.i16le", "25344h"),
@@ -60,6 +73,26 @@ def import_tables(source):
         ("braids", "ws_moderate_overdrive", "instruments/braids/tables/overdrive.i16le", "257h"),
         ("braids", "lut_fm_frequency_quantizer", "instruments/braids/tables/fm-ratios.u16le", "129H"),
         ("braids", "lut_oscillator_increments", "instruments/braids/tables/increments.u32le", "97I"),
+        ("braids", "lut_oscillator_delays", "instruments/braids/tables/delays.u32le", "97I"),
+        ("braids", "lut_svf_damp", "instruments/braids/tables/damp.u16le", "257H"),
+        ("braids", "lut_svf_scale", "instruments/braids/tables/scale.u16le", "257H"),
+        ("braids", "lut_resonator_coefficient", "instruments/braids/tables/resonance.u16le", "129H"),
+        ("braids", "lut_resonator_scale", "instruments/braids/tables/res-gain.u16le", "129H"),
+        ("braids", "lut_granular_envelope", "instruments/braids/tables/grain-env.u16le", "513H"),
+        ("braids", "lut_granular_envelope_rate", "instruments/braids/tables/grain-rates.u16le", "257H"),
+        ("braids", "wt_code", "instruments/braids/tables/morse.u8", "1064B"),
+        ("braids", "lut_bowing_envelope", "instruments/braids/tables/bowing-envelope.u16le", "752H"),
+        ("braids", "lut_bowing_friction", "instruments/braids/tables/bowing-friction.u16le", "257H"),
+        ("braids", "lut_blowing_envelope", "instruments/braids/tables/blowing-envelope.u16le", "392H"),
+        ("braids", "lut_flute_body_filter", "instruments/braids/tables/flute-filter.u16le", "128H"),
+        ("braids", "lut_blowing_jet", "instruments/braids/tables/blowing-jet.i16le", "257h"),
+        ("braids", "lut_bell", "instruments/braids/tables/bell.u16le", "257H"),
+        ("braids", "wav_formant_sine", "instruments/braids/tables/formant-sine.i16le", "256h"),
+        ("braids", "wav_formant_square", "instruments/braids/tables/formant-square.i16le", "256h"),
+        ("braids", "ws_violent_overdrive", "instruments/braids/tables/fuzz.i16le", "257h"),
+        ("braids", "ws_tri_fold", "instruments/braids/tables/triangle-fold.i16le", "257h"),
+        ("braids", "ws_sine_fold", "instruments/braids/tables/sine-fold.i16le", "257h"),
+        ("braids", "lut_svf_cutoff", "instruments/braids/tables/cutoff.u16le", "257H"),
         ("braids", "wt_map", "instruments/braids/tables/wave-map.u8", "256B"),
         ("grids", "lut_res_euclidean", "instruments/grids/tables/euclidean.u32le", "1024I"),
     ]:
@@ -97,6 +130,49 @@ def import_tables(source):
     for name, data in speech_tables(source).items():
         tables["instruments/plaits/tables/" + name] = data
 
+    for file, names, fmt in [
+        ("fm-pitch.f32le", ["lut_midi_to_increment_high", "lut_midi_to_f_high", "lut_midi_to_f_low"], "256f"),
+        ("fm-detune.f32le", ["lut_detune_quantizer"], "65f"),
+        ("envelope.f32le", ["lut_env_increments","lut_env_expo","lut_env_quartic"], "258f"),
+        ("exciter-filter.f32le", ["lut_approx_svf_gain","lut_approx_svf_g","lut_approx_svf_r","lut_approx_svf_h"], "257f"),
+        ("accent.f32le", ["lut_accent_gain_coarse","lut_accent_gain_fine"], "257f"),
+        ("strikes.i16le", ["smp_sample_data"], "128013h"),
+        ("air.i16le", ["smp_noise_sample"], "40963h"),
+    ]:
+        convert = float if fmt.endswith("f") else int
+        tables[f"instruments/elements/tables/{file}"] = b"".join(
+            struct.pack("<"+fmt, *(convert(v.removesuffix("f")) for v in read_table(resources["elements"], name)))
+            for name in names
+        )
+
+    decimator = (source / "elements/dsp/ominous_voice.cc").read_text(encoding="utf-8")
+    tables["instruments/elements/tables/fm-fir.f32le"] = struct.pack(
+        "<101f", *(float(v.removesuffix("f")) for v in read_table(decimator, "kDownsamplingFilter"))
+    )
+
+    sine = read_table(resources["rings"], "lut_sine")[:4097]
+    tables["dsp/tables/fm-sine.f32le"] = struct.pack(
+        "<4097f", *(float(v.removesuffix("f")) for v in sine)
+    )
+
+    clouds = (source / "clouds/resources.cc").read_text(encoding="utf-8")
+    for name, size in [("sine_window_4096", 4096), ("sin", 1281)]:
+        values = (float(x) for x in read_table(clouds, "lut_" + name))
+        tables[f"instruments/clouds/tables/{name}.f32le"] = struct.pack(f"<{size}f", *values)
+    atan = (source / "stmlib/dsp/atan.cc").read_text(encoding="utf-8")
+    data = atan.split("atan_lut[513] = {", 1)[1].split("}", 1)[0]
+    tables["instruments/clouds/tables/atan.u16le"] = struct.pack("<513H", *(int(x.strip(), 0) for x in data.split(",") if x.strip()))
+
+    bank = resources["warps"]
+    bands = [float(x) for name in read_table(bank, "filter_bank_table") for x in read_table(bank, name)]
+    fir = (source / "warps/dsp/sample_rate_conversion_filters.h").read_text(encoding="utf-8")
+    filters = []
+    for factor, length in [(3, 36), (4, 48)]:
+        for direction in ["DOWN", "UP"]:
+            body = fir.split(f"struct SRC_FIR<SRC_{direction}, {factor}, {length}>", 1)[1]
+            filters.extend(float(x) for x in read_table(body, "h"))
+    tables["instruments/warps/tables/vocoder.f32le"] = struct.pack("<224f", *bands, *filters)
+
     # Both Edges triangle banks point to the same sine in their upper zones.
     tables["instruments/edges/tables/triangles.u8"] = b"".join(
         bytes(int(v) for v in read_table(resources["edges"], f"wav_res_bandlimited_{family}_{zone}"))
@@ -105,6 +181,11 @@ def import_tables(source):
     # Codes 0 through 128 all select the native DAC rate (65536 wraps to zero on AVR).
     holds = read_table(resources["edges"], "lut_res_bitcrusher_increments")
     tables["instruments/edges/tables/hold.u16le"] = struct.pack("<128H", *(int(v) & 65535 for v in holds[128:]))
+
+    tables["instruments/braids/tables/combs.i16le"] = b"".join(
+        struct.pack("<257h", *(int(word) for word in read_table(resources["braids"], f"wav_bandlimited_comb_{zone}")))
+        for zone in range(15)
+    )
 
     curves = ("inverse_tan", "inverse_sin", "linear", "bump", "double_bump")
     tables["instruments/plaits/tables/shaper.i16le"] = b"".join(
@@ -173,6 +254,13 @@ def import_tables(source):
     tables["instruments/grids/tables/drum-map.u8"] = maps
 
     oscillator = (source / "braids/digital_oscillator.cc").read_text(encoding="utf-8")
+    formants = bytearray()
+    for name in ("formant_f_data", "formant_a_data"):
+        array = oscillator.split(name + "[", 1)[1].split("= {", 1)[1].split("};", 1)[0]
+        numbers = re.findall(r"\d+", re.sub(r"//[^\n]*", "", array))
+        formants.extend(struct.pack("<125h", *map(int, numbers)))
+    tables["instruments/braids/tables/formants.i16le"] = formants
+
     definitions = oscillator.split("wavetable_definitions[] = {", 1)[1].split("};", 1)[0]
     banks = bytearray()
     for count, indices in re.findall(r"\{\s*(\d+)\s*,\s*\{([^}]+)\}", definitions):

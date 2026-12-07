@@ -2,7 +2,7 @@
   "name": "eurorack.frames",
   "display_name": "Four Lane Keyframer",
   "category": "Eurorack/Modulation",
-  "summary": "Frames. Morph four gain or CV lanes between two editable frames with independent transition curves. Outputs carry the four lanes and their mix. Poly LFO replaces the four gains with coupled wavetable oscillators. Frame sets their speed. Use silent inputs and Offset 1 for modulation signals.",
+  "summary": "Frames. Morph four gain lanes between two endpoints or up to 64 frames from a host buffer. Outputs carry the four lanes and their mix. Poly LFO replaces the four gains with coupled wavetable oscillators. Frame sets their speed. Use silent inputs and Offset 1 for modulation signals.",
   "params": [
     {"name": "input_a", "role": "input_bus"},
     {"name": "input_b", "role": "input_bus"},
@@ -27,6 +27,7 @@
     {"name": "lfo_shape", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
     {"name": "lfo_shape_spread", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
     {"name": "lfo_spread", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
-    {"name": "lfo_coupling", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""}
+    {"name": "lfo_coupling", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+    {"name": "frame_buffer", "role": "buffer", "unit": "index"}
   ]
 }
