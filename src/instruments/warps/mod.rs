@@ -1,5 +1,7 @@
 //! Warps cross-modulation before the output converter.
 
+pub(crate) mod shifter;
+
 use crate::dsp::inlet;
 use bytemuck::{Pod, Zeroable};
 use plyphon_unit::unit::{DoneAction, ProcessCtx, Unit};
@@ -34,6 +36,20 @@ struct Parameters {
     gains: (f32, f32),
 }
 
+fn crossfade(timbre: f32) -> (f32, f32) {
+    let phase = timbre * 256.;
+    let knot = |i: f32| {
+        let angle = (1.04 * (i / 257.) - 0.02).clamp(0., 1.) * FRAC_PI_2;
+        angle.sin_cos()
+    };
+    let (s, c) = knot(phase.floor());
+    let (s1, c1) = knot(phase.floor() + 1.);
+    (
+        (s + (s1 - s) * phase.fract()) * FRAC_1_SQRT_2,
+        (c + (c1 - c) * phase.fract()) * FRAC_1_SQRT_2,
+    )
+}
+
 impl Parameters {
     fn new(position: f32, timbre: f32) -> Self {
         let position = position.clamp(0., 5.);
@@ -41,17 +57,7 @@ impl Parameters {
         // The first six panel marks occupy 0 through 5/8 of the algorithm pot.
         let timbre = timbre * (1. + position * 0.125 * (timbre - 1.));
         let gains = if position < 1. {
-            let phase = timbre * 256.;
-            let knot = |i: f32| {
-                let angle = (1.04 * (i / 257.) - 0.02).clamp(0., 1.) * FRAC_PI_2;
-                angle.sin_cos()
-            };
-            let (s, c) = knot(phase.floor());
-            let (s1, c1) = knot(phase.floor() + 1.);
-            (
-                (s + (s1 - s) * phase.fract()) * FRAC_1_SQRT_2,
-                (c + (c1 - c) * phase.fract()) * FRAC_1_SQRT_2,
-            )
+            crossfade(timbre)
         } else {
             (0., 0.)
         };

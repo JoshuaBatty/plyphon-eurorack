@@ -64,6 +64,7 @@ const BLADES_CELL: &str = "EurorackBladesCell";
 const RIPPLES: &str = "EurorackRipples";
 const SHELVES: &str = "EurorackShelves";
 const CROSS_MOD: &str = "EurorackCrossMod";
+const WARPS_SHIFTER: &str = "EurorackWarpsShifter";
 const STREAMS_GAIN: &str = "EurorackStreamsGain";
 const RESONATOR: &str = "EurorackResonator";
 const TAPE: &str = "EurorackTape";
@@ -103,6 +104,7 @@ pub const UNITS: &[&str] = &[
     TIDES_OUTPUT,
     ELEMENTS_STRIKE,
     TIDES2_RAMPS,
+    WARPS_SHIFTER,
 ];
 
 /// Adds the collection's native unit generators to a host's registry.
@@ -123,6 +125,7 @@ pub fn register(registry: &mut UnitRegistry) {
     install::<instruments::tides2::Ramps>(registry, TIDES2_RAMPS, &[4], 4);
     install::<instruments::tides::OutputStage>(registry, TIDES_OUTPUT, &[7], 2);
     install::<instruments::warps::CrossMod>(registry, CROSS_MOD, &[5], 1);
+    install::<instruments::warps::shifter::Shifter>(registry, WARPS_SHIFTER, &[8], 2);
     install::<instruments::peaks::BassDrum>(registry, BASS_DRUM, &[6], 1);
     install::<instruments::blades::Cell>(registry, BLADES_CELL, &[6], 1);
     install::<instruments::ripples::Ripples>(registry, RIPPLES, &[5], 7);

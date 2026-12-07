@@ -1,8 +1,8 @@
-# Warps cross-modulation
+# Warps
 
 Patch the carrier and modulator to separate input buses. Output 1 carries
-the processed signal. Output 2 carries the selected carrier. The existing
-`algorithm` control selects the original five graph modes, including the
+the processed signal. With `shift_mode` at 0, output 2 carries the selected
+carrier. The `algorithm` control selects the original five graph modes, including the
 ten-band vocoder, while `crossmod` has its default value of −1.
 
 Set `crossmod` to any position from 0 to 5 to use the native processor.
@@ -24,10 +24,32 @@ normalized audio range of −1 to +1. The measured folding curve uses
 signed 16-bit samples. Each synth owns its filter history. The algorithm
 position and timbre follow the host control blocks.
 
-The port covers the cross-modulation stage. The patch supplies the
-existing sine and saw carriers and its own vocoder. The hardware input
-amplifiers, internal oscillator modulation, frequency shifter and vocoder
-engines are outside this stage.
+The cross-modulation patch supplies sine and saw carriers and a ten-band
+vocoder. Hardware input amplifiers, the original cross-modulation
+oscillator and the original vocoder are outside this port.
+
+## Frequency shifter
+
+Set `shift_mode` to 1 (sine), 2 (harmonics) or 3 (buzzy). These carriers
+shift the sum of the two input buses. The `shift` control sets the signed
+rate, with zero at 0.5. Fine adjustment around the center gives way to
+an exponential range. The bipolar `shift_cv` adds to the knob near the
+center and transposes the rate toward the ends.
+
+Set `shift_mode` to 4 for an external carrier on `input_carrier` and a
+signal on `input_modulator`. Here `shift` plus `shift_cv` rotates the
+carrier phase over one turn. With either carrier source, `timbre` blends
+the upper and lower sidebands in opposite directions on the two outputs.
+For example, a 1,024 Hz input with mode 1, `shift=0.9` and `timbre=1`
+gives 1,280 Hz on output 1 and 768 Hz on output 2. `shift_feedback`
+feeds the filtered main signal back into the soft limiter. `shift_mix`
+sets both outputs from dry (0) to wet (1).
+
+At the original 96 kHz rate the unit uses the 17 original all-pass poles.
+At other host rates it maps the poles and feedback filter to that rate.
+Control changes ramp over 0.625 ms, rounded to the nearest host frame.
+The two complex waveforms use 16-bit tables. Sine and phase rotation
+use trigonometric functions.
 
 ## Reproduce the reference
 
@@ -51,4 +73,20 @@ c++ -std=c++14 -DTEST -O2 -ffp-contract=off -ffunction-sections \
   -o target/warps-crossmod-reference
 target/warps-crossmod-reference > target/warps_crossmod.txt
 diff -u tests/reference/warps_crossmod.txt target/warps_crossmod.txt
+```
+
+The shifter fixture checks both 16-bit outputs at 20 frames in each of six
+patches, including startup, feedback, both shift directions and an external
+carrier. The patch tests allow one 16-bit count of difference at 96 kHz.
+Build its driver against the same checkout.
+
+```sh
+c++ -std=c++14 -DTEST -include cstring -O2 -ffp-contract=off -I"$upstream" \
+  tests/reference/warps_shifter.cc "$upstream/warps/dsp/modulator.cc" \
+  "$upstream/warps/dsp/oscillator.cc" "$upstream/warps/dsp/vocoder.cc" \
+  "$upstream/warps/dsp/filter_bank.cc" "$upstream/warps/resources.cc" \
+  "$upstream/stmlib/dsp/units.cc" "$upstream/stmlib/utils/random.cc" \
+  -o target/warps-shifter-reference
+target/warps-shifter-reference > target/warps_shifter.txt
+diff -u tests/reference/warps_shifter.txt target/warps_shifter.txt
 ```
