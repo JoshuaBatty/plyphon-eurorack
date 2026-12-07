@@ -330,3 +330,90 @@ fn original_room_matches_the_modulated_stereo_decay() {
         check_reference(&out, include_str!("../reference/clouds_room.txt"));
     }
 }
+
+#[test]
+fn four_tape_media_follow_the_grains_live_pitch_filters_and_freeze_feedback() {
+    let frames = 96032;
+    let fixture = include_str!("../reference/clouds_tape.txt");
+    for mode in [0, 1] {
+        let input: Vec<_> = (0..frames)
+            .flat_map(|i| {
+                [
+                    (((i * 7 + i / 19) % 1021 - 510) * 16) as f32 / 32768.,
+                    (((i * 19 + i / 53) % 509 - 254) * 24) as f32 / 32768.,
+                    f32::from(i % 1536 == 0 && mode == 0),
+                ]
+            })
+            .collect();
+        for quality in 1..=4 {
+            let (mut host, mut events, mut world) = plyphon::engine(Options {
+                sample_rate: 32000.,
+                block_size: 32,
+                input_channels: 3,
+                output_channels: 2,
+                ..Default::default()
+            });
+            register(host.registry_mut());
+            let (mut def, _, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
+                .unwrap()
+                .into_iter()
+                .find(|(d, _, _)| d.name == "eurorack.clouds")
+                .unwrap();
+            for (name, v) in [
+                ("input_left", 2.),
+                ("input_right", 3.),
+                ("input_trigger", 4.),
+                ("playback", mode as f32),
+                ("tape_quality", quality as f32),
+                ("position", 0.0625),
+                ("size", 0.125),
+                ("pitch", 7.),
+                ("texture", if mode == 0 { 0.9 } else { 0.638 }),
+                ("density", 0.13 * 80.),
+                ("spread", 0.375),
+                ("feedback", 0.45),
+                ("mix", 1.),
+            ] {
+                let ix = def.param_index(name).unwrap();
+                def.params[ix].default = v;
+            }
+            let freeze = def.param_index("freeze").unwrap();
+            host.add_synthdef(def);
+            let node = host
+                .synth_new("eurorack.clouds", ROOT_GROUP_ID, AddAction::Tail)
+                .unwrap();
+            let mut out = vec![0.; frames as usize * 2];
+            for (start, end) in [(0, 65536), (65536, 73728), (73728, frames as usize)] {
+                host.set_control(node, freeze, f32::from(start == 65536))
+                    .unwrap();
+                world.fill_duplex(
+                    &mut out[start * 2..end * 2],
+                    2,
+                    &input[start * 3..end * 3],
+                    3,
+                );
+            }
+            while let Some(e) = events.poll() {
+                assert!(!matches!(e, plyphon::Event::SynthFailed { .. }), "{e:?}");
+            }
+            let mut probes = 0;
+            for line in fixture.lines() {
+                let vals: Vec<f32> = line
+                    .split_whitespace()
+                    .map(|s| s.parse().unwrap())
+                    .collect();
+                if vals[0] as i32 != mode || vals[1] as i32 != quality {
+                    continue;
+                }
+                probes += 1;
+                let n = vals[2] as usize;
+                for ch in 0..2 {
+                    let actual = out[(n + 32) * 2 + ch];
+                    let expected = vals[3 + ch];
+                    assert!((actual-expected).abs()<0.00004,"mode {mode} quality {quality} frame {n} channel {ch}: {actual} vs {expected}");
+                }
+            }
+            assert_eq!(probes, 97);
+        }
+    }
+}
