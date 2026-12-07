@@ -12,7 +12,7 @@ SynthDef("eurorack.elements", { |input_gate=0, input_external=0, frequency=110, 
     var resonated = EurorackResonator.ar(excitation,0,frequency,geometry,brightness,damping*0.8,position,contact[1]*0.8);
     var legacy = FreeVerb2.ar(resonated[0]+contact[2],resonated[1]+contact[2],space,0.8,0.3);
     var blowIn = In.ar(input_blow.max(0),1) * (input_blow>=0);
-    var model = voice.round.clip(0,3).max(strike_model>=4);
+    var model = voice.round.clip(0,4).max(strike_model>=4);
     var original = model>=1;
     var native = EurorackElementsBody.excited(external,gate,blowIn,strength,frequency,geometry,brightness,damping,position,space,model,bow,blow,strike,strike_model,strike_shape,strike_timbre,strike_signature,envelope_shape,bow_timbre,blow_shape,blow_timbre);
     Out.ar(out, 2.collect { |i| Select.ar(original,[legacy[i],native[i]]) });

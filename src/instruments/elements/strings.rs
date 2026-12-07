@@ -5,8 +5,9 @@ use super::{
     sources::Sources,
 };
 use crate::dsp::{
+    delay::dc_block,
     lookup_pitch_ratio,
-    string_loop::{dc_block, Dispersion, StringLoop, StringSettings, LINE_LENGTH},
+    string_loop::{Dispersion, StringLoop, StringSettings, LINE_LENGTH},
 };
 use bytemuck::{Pod, Zeroable};
 

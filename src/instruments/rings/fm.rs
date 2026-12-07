@@ -1,17 +1,16 @@
 //! Two-operator FM voice with the Rings three-band excitation follower.
 
-use crate::dsp::{limit_pickups, lookup_pitch_ratio, table, FM_RATIOS};
+use crate::dsp::{limit_pickups, lookup_pitch_ratio, table, FM_RATIOS, FM_SINE};
 use bytemuck::{Pod, Zeroable};
 use plyphon_unit::unit::ProcessCtx;
 
-const SINE: &[u8; 4097 * 4] = include_bytes!("tables/fm-sine.f32le");
 const TURN: f32 = 4294967296.;
 
 fn sine_fm(phase: u32, modulation: f32) -> f32 {
     let offset = ((modulation + 4.) * 536870912.) as i64 as u32;
     let phase = phase.wrapping_add(offset << 3);
     let i = (phase >> 20) as usize;
-    let at = |i: usize| f32::from_le_bytes(SINE[4 * i..4 * i + 4].try_into().unwrap());
+    let at = |i: usize| f32::from_le_bytes(FM_SINE[4 * i..4 * i + 4].try_into().unwrap());
     at(i) + (at(i + 1) - at(i)) * ((phase << 12) as f32 / TURN)
 }
 

@@ -88,3 +88,22 @@ Select **String** for a single dispersive string. Geometry moves from a
 curved bridge to a stiff string. **Sympathetic strings** excites five
 strings with the same sources. Geometry selects one of eleven chord
 voicings. Position moves the second pickup on both string models.
+
+## Ominous FM
+
+**Ominous FM** uses two FM oscillator pairs. Blow and Strike set their
+levels. Blow Shape and Strike Shape select frequency ratios. Blow Timbre
+and Strike Timbre set modulation depth. Patch audio into `input_blow` and
+`input_external` to modulate the first and second oscillators. Bow detunes
+the second oscillator. Bow Timbre sets feedback, and Strike Signature
+changes how feedback interacts with depth.
+
+Geometry moves between low-pass, high-pass and band-pass filtering.
+Brightness sets cutoff. Damping controls the effect of the gate envelope
+on both cutoff and volume. Position moves the stereo pickups. Space
+blends in the raw oscillator mix or the shared reverb.
+
+The reference drivers `elements_strings.cc`, `elements_ominous.cc` and
+`elements_switch.cc` use the source files listed in `elements_body.cc`.
+They compare stereo pickups for each voice and for a running patch
+that changes voice, pitch, geometry and brightness.
