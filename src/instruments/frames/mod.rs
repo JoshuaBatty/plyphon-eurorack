@@ -2,6 +2,7 @@
 
 mod keyframes;
 mod poly_lfo;
+pub(crate) mod sequence;
 pub(crate) use poly_lfo::PolyLfo;
 
 use bytemuck::{Pod, Zeroable};

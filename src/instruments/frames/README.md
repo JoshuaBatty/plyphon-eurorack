@@ -34,3 +34,11 @@ sample reads the latest gain. The original instrument converts this 16-bit
 linear gain into a 12-bit logarithmic control voltage for its analog VCA.
 The digital multiplier uses the linear command divided by 65,535.
 Switching to Keyframer pauses the oscillator phases.
+
+## Clock and gain response
+
+Select **Triggered keyframes** and send pulses to `input_advance`. Playback starts on the first stored row. A low sample below one third arms the next pulse. A sample above two thirds advances one row, including when the pulse is shorter than a host block. The last row wraps to the first. An unplugged or invalid buffer uses the two endpoint controls as its steps.
+
+Set `out_frame_change` to a separate audio bus to receive a pulse of about 1 ms when a keyframe boundary changes. It works both when scanning with Frame and when advancing with pulses. Crossing the midpoints between keyframes rearms the output and suppresses repeated triggers while hovering at a single boundary. A value of −1 leaves the output disconnected.
+
+Each `response_a` through `response_d` defaults to −1 for direct digital gain. A setting from 0 through 1 blends the original linearized and exponential VCA command, independently of interpolation easing. The software multiplier converts the original 12-bit code through the nominal 2164 gain curve. This response also works in Poly LFO mode. The fixture in `tests/reference/frames_response.cc` uses the original keyframer and `frames/resources.cc` to print the conversion codes.

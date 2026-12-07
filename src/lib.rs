@@ -63,6 +63,7 @@ const TIDES2_RAMPS: &str = "EurorackTides2Ramps";
 const TIDES_OUTPUT: &str = "EurorackTidesOutput";
 const ELEMENTS_BODY: &str = "EurorackElementsBody";
 const ELEMENTS_STRIKE: &str = "EurorackElementsStrike";
+const FRAME_SEQUENCE: &str = "EurorackFrameSequence";
 const FRAMES_LFO: &str = "EurorackFramesLfo";
 const FRAME_CURVES: &str = "EurorackFrameCurves";
 const BLADES_CELL: &str = "EurorackBladesCell";
@@ -125,6 +126,7 @@ pub const UNITS: &[&str] = &[
     WARPS_VOCODER,
     PEAKS_FUNCTION,
     CLOUDS_SPECTRAL,
+    FRAME_SEQUENCE,
 ];
 
 /// Adds the collection's native unit generators to a host's registry.
@@ -137,6 +139,7 @@ pub fn register(registry: &mut UnitRegistry) {
     install::<instruments::elements::Strike>(registry, ELEMENTS_STRIKE, &[6], 3);
     install::<instruments::edges::DigitalOscillator>(registry, EDGES_NOISE, &[2, 3], 1);
     install::<instruments::streams::Compressor>(registry, STREAMS_GAIN, &[5], 1);
+    install::<instruments::frames::sequence::Sequence>(registry, FRAME_SEQUENCE, &[21], 5);
     registry.register(
         FRAME_CURVES,
         Box::new(Constructor {

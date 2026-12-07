@@ -386,3 +386,154 @@ fn frame_buffer_scans_all_64_frames_and_tracks_host_edits() {
         assert!(!matches!(event, plyphon::Event::SynthFailed { .. }));
     }
 }
+
+#[test]
+fn frame_response_follows_the_original_twelve_bit_command_on_each_lane() {
+    for line in include_str!("../reference/frames_response.txt").lines() {
+        let codes: Vec<_> = line
+            .split_whitespace()
+            .map(|c| c.parse::<u16>().unwrap())
+            .collect();
+        let level = f32::from(codes[0]) / 65535.;
+        let patch = [
+            ("offset", 1.),
+            ("start_a", level),
+            ("start_b", level),
+            ("start_c", level),
+            ("start_d", level),
+            ("response_a", 0.),
+            ("response_b", 47. / 255.),
+            ("response_c", 172. / 255.),
+            ("response_d", 1.),
+        ];
+        let samples = super::collection::render_inputs("eurorack.frames", &patch, &[0.; 128], 1, 5);
+        let last = samples.last_chunk::<5>().unwrap();
+        for i in 0..4 {
+            let code = (-4096. / 3.75 * last[i].log10()).round() as u16;
+            assert_eq!(code, codes[i + 1], "gain {} lane {i}", codes[0]);
+        }
+    }
+}
+
+#[test]
+fn frame_clock_advances_once_wraps_and_emits_a_separate_change_pulse() {
+    for (rate, block) in [(44100., 16), (48000., 64), (96000., 128)] {
+        let (mut host, mut events, mut world) = plyphon::engine(Options {
+            sample_rate: rate,
+            block_size: block,
+            input_channels: 2,
+            output_channels: 6,
+            ..Default::default()
+        });
+        register(host.registry_mut());
+        let mut def = frames_definition();
+        for (p, v) in [
+            ("offset", 1.),
+            ("mode", 2.),
+            ("frame_buffer", 5.),
+            ("out_frame_change", 5.),
+            ("input_advance", 6.),
+            ("input_a", 7.),
+            ("input_b", 7.),
+            ("input_c", 7.),
+            ("input_d", 7.),
+        ] {
+            let k = def.param_index(p).unwrap();
+            def.params[k].default = v;
+        }
+        host.buffer_set(
+            5,
+            Box::new(plyphon::Buffer::from_interleaved(
+                vec![
+                    0., 0.1, 0., 0., 0., 0.43, 0.4, 0., 0., 0., 0.89, 0.9, 0., 0., 0.,
+                ],
+                5,
+                1.,
+            )),
+        )
+        .unwrap();
+        host.add_synthdef(def);
+        host.synth_new("eurorack.frames", ROOT_GROUP_ID, AddAction::Tail)
+            .unwrap();
+        let duration = (rate * 127. * 562. / 72_000_000.).ceil() as usize;
+        let input: Vec<_> = (0..2048)
+            .flat_map(|i| {
+                let gate = match i {
+                    0..16 => 1.,
+                    200..225 => 1.,
+                    225..250 => 0.5,
+                    250..275 => 1.,
+                    489 | 776 | 1311 => 1.,
+                    _ => 0.,
+                };
+                [gate, 0.]
+            })
+            .collect();
+        let mut out = vec![0.; 2048 * 6];
+        world.fill_duplex(&mut out, 6, &input, 2);
+        let mut step = 0;
+        let mut end = 0;
+        for (i, frame) in out.as_chunks::<6>().0.iter().enumerate() {
+            if [200, 489, 776, 1311].contains(&i) {
+                step = (step + 1) % 3;
+                end = i + duration;
+            }
+            let expected = [0.1, 0.4, 0.9][step];
+            assert!(
+                (frame[0] - expected).abs() < 0.00002,
+                "{rate} frame {i} step {step}"
+            );
+            assert_eq!(frame[5], f32::from(i < end), "{rate} frame {i} trigger");
+            assert_eq!(frame[4], frame[0]);
+        }
+        while let Some(event) = events.poll() {
+            assert!(!matches!(event, plyphon::Event::SynthFailed { .. }));
+        }
+    }
+}
+
+#[test]
+fn scanning_past_a_keyframe_requires_rearming_before_another_pulse() {
+    let (mut host, _, mut world) = plyphon::engine(Options {
+        sample_rate: 48000.,
+        block_size: 16,
+        input_channels: 0,
+        output_channels: 6,
+        ..Default::default()
+    });
+    register(host.registry_mut());
+    let mut def = frames_definition();
+    for (p, v) in [
+        ("frame", 0.549),
+        ("frame_buffer", 2.),
+        ("out_frame_change", 5.),
+    ] {
+        let i = def.param_index(p).unwrap();
+        def.params[i].default = v;
+    }
+    let position = def.param_index("frame").unwrap();
+    let data = [0.2, 0.55, 0.9]
+        .into_iter()
+        .flat_map(|x| [x, 1., 0., 0., 0.])
+        .collect();
+    host.buffer_set(2, Box::new(plyphon::Buffer::from_interleaved(data, 5, 1.)))
+        .unwrap();
+    host.add_synthdef(def);
+    let node = host
+        .synth_new("eurorack.frames", ROOT_GROUP_ID, AddAction::Tail)
+        .unwrap();
+    for (point, expected) in [
+        (0.549, false),
+        (0.551, true),
+        (0.549, false),
+        (0.551, false),
+        (0.85, false),
+        (0.549, true),
+    ] {
+        host.set_control(node, position, point).unwrap();
+        let mut out = [0.; 128 * 6];
+        world.fill_duplex(&mut out, 6, &[], 0);
+        let high = out.as_chunks::<6>().0.iter().filter(|v| v[5] > 0.5).count();
+        assert_eq!(high, if expected { 48 } else { 0 }, "frame {point}");
+    }
+}
