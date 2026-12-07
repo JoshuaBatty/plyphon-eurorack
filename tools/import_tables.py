@@ -80,6 +80,7 @@ def import_tables(source):
         ("braids", "lut_resonator_scale", "instruments/braids/tables/res-gain.u16le", "129H"),
         ("braids", "lut_granular_envelope", "instruments/braids/tables/grain-env.u16le", "513H"),
         ("braids", "lut_granular_envelope_rate", "instruments/braids/tables/grain-rates.u16le", "257H"),
+        ("braids", "wt_code", "instruments/braids/tables/morse.u8", "1064B"),
         ("braids", "lut_bell", "instruments/braids/tables/bell.u16le", "257H"),
         ("braids", "wav_formant_sine", "instruments/braids/tables/formant-sine.i16le", "256h"),
         ("braids", "wav_formant_square", "instruments/braids/tables/formant-square.i16le", "256h"),

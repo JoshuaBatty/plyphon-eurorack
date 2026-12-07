@@ -17,9 +17,12 @@ int main(int argc, char** argv) {
     {105*128 + 1, 31247, 32767}, {116*128 + 13, 17, 8500},
     {92*128 + 59, 10649, 24003}, {58*128, 32767, 32767}
   };
+  // Run long enough for the Morse keyer to reach and sound multiple symbols.
+  const int count = argc > 1 && std::atoi(argv[1]) == braids::MACRO_OSC_SHAPE_QUESTION_MARK
+      ? 96000 : 3072;
   for (const auto& p : settings) {
     uint32_t hash = 2166136261u;
-    for (int frame = 0; frame < 3072; frame += 24) {
+    for (int frame = 0; frame < count; frame += 24) {
       uint8_t sync[24] = {};
       int16_t out[24];
       switch ((frame / 24) % 4) {

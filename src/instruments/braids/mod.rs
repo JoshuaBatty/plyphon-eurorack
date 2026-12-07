@@ -6,6 +6,7 @@ mod digital;
 mod formants;
 mod harmonics;
 mod noise;
+mod radio;
 mod saws;
 mod synthesis;
 mod waveline;

@@ -220,6 +220,26 @@ fn noise_models_match_the_native_macro_oscillator() {
     }
 }
 
+#[test]
+fn radio_models_match_the_native_macro_oscillator() {
+    for (index, hashes) in [
+        (
+            37,
+            [
+                0x8bd445c2, 0x0eda606b, 0x3b1a62d2, 0x74f37c24, 0xd7fd3a22, 0xc833237b,
+            ],
+        ),
+        (
+            38,
+            [
+                0xee717e08, 0x85d2c8f0, 0x2300747c, 0x28983435, 0x81f47cf5, 0xf218fd8d,
+            ],
+        ),
+    ] {
+        check_digital(index, hashes);
+    }
+}
+
 fn check_digital(selection: u32, hashes: [u32; 6]) {
     use plyphon::{AddAction, Options, ROOT_GROUP_ID};
     use plyphon_eurorack::{register, SYNTHDEFS};
@@ -245,7 +265,8 @@ fn check_digital(selection: u32, hashes: [u32; 6]) {
     let node = host
         .synth_new("eurorack.braids", ROOT_GROUP_ID, AddAction::Tail)
         .unwrap();
-    let gates: Vec<_> = (0..3072).map(sync).collect();
+    let frames = if selection == 38 { 96000 } else { 3072 };
+    let gates: Vec<_> = (0..frames).map(sync).collect();
     for ((pitch, timbre, color), reference) in [
         (45 * 128 + 7, 0, 0),
         (69 * 128, 25971, 16384),
@@ -268,7 +289,7 @@ fn check_digital(selection: u32, hashes: [u32; 6]) {
         for (index, value) in controls.into_iter().zip(values) {
             host.set_control(node, index, value).unwrap();
         }
-        let mut out = [0.; 3072];
+        let mut out = vec![0.; frames];
         world.fill_duplex(&mut out, 1, &gates, 1);
         let hash = out.iter().fold(2166136261u32, |hash, x| {
             let word = (x * (32768. / 0.35)).round() as i16 as u16;
@@ -283,7 +304,7 @@ fn check_digital(selection: u32, hashes: [u32; 6]) {
 
 #[test]
 fn native_braids_oscillators_hold_the_same_samples_at_host_rates() {
-    for model in 7..=36 {
+    for model in 7..=38 {
         let params = [
             ("model", model as f32),
             ("frequency", 880.),
