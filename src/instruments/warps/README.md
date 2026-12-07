@@ -34,6 +34,27 @@ clocks and averages native output over the host sample. Output 2 carries
 the carrier directly. Frequency shifting takes precedence when enabled.
 The patch supplies normalized inputs to the filter bank.
 
+## Panel morph
+
+Set `panel_algorithm` to 0–8 to select the original two-output modulator.
+Positions 0 through 5 follow the table above. Above 5 the comparator fades
+toward the raw modulator. The transition around 5.6 leads into the
+twenty-band vocoder. From 6 to 8 the control lengthens the release and
+finally freezes the envelopes. Timbre controls the cross-modulation
+parameter or shifts the vocoder formants.
+
+With `carrier_shape=0`, the two drive controls set each input's VCA and
+saturation. The second output carries the gated, drive-scaled input sum.
+Shapes 1–3 use the internal carrier at `frequency` Hz. They change from
+sine, triangle and saw to saw, pulse and filtered noise as the algorithm
+enters the vocoder range. The carrier input modulates the oscillator and the
+second output carries its waveform. The modulator drive remains active.
+
+Both outputs use the original clipping and 16-bit conversion. The signal
+path runs in groups of 60 samples at 96 kHz, adding 0.625 ms of latency.
+The patch holds inputs between native ticks and averages the outputs over
+each host sample.
+
 ## Frequency shifter
 
 Set `shift_mode` to 1 (sine), 2 (harmonics) or 3 (buzzy). These carriers
@@ -58,6 +79,20 @@ The two complex waveforms use 16-bit tables. Sine and phase rotation
 use trigonometric functions.
 
 ## Reproduce the reference
+
+The panel fixture captures both original outputs while switching among
+ten patches, including the carrier crossfade and the middle of the
+vocoder transition. The patch compares 650 stereo frames with a tolerance
+of three signed 16-bit counts.
+
+```sh
+c++ -std=gnu++14 -DTEST -O2 -ffp-contract=off -include cstring -I"$upstream" \
+  tests/reference/warps_panel.cc "$upstream"/warps/dsp/{modulator,oscillator,vocoder,filter_bank}.cc \
+  "$upstream/warps/resources.cc" "$upstream/stmlib/dsp/units.cc" "$upstream/stmlib/utils/random.cc" \
+  -o target/warps-panel
+target/warps-panel > target/warps_panel.txt
+diff -u tests/reference/warps_panel.txt target/warps_panel.txt
+```
 
 The twenty-band fixture drives `Vocoder::Process` with a stepped modulator
 and a periodic carrier. Four patches check formants, release and envelope

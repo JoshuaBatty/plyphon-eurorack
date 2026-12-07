@@ -108,6 +108,22 @@ pub(crate) struct Vocoder {
 }
 
 impl Vocoder {
+    pub(super) fn render(
+        &mut self,
+        modulator: [f32; N],
+        carrier: [f32; N],
+        release: f32,
+        shift: f32,
+    ) -> [f32; N] {
+        self.input = [modulator, carrier];
+        self.block(release, shift);
+        self.output
+    }
+
+    pub(super) fn reset(&mut self) {
+        self.limiter = 0.5;
+    }
+
     fn block(&mut self, release: f32, shift: f32) {
         let modulator = self.modulator.bands(&self.input[0]);
         let mut carrier = self.carrier.bands(&self.input[1]);
@@ -196,7 +212,7 @@ impl Vocoder {
 
 impl Unit for Vocoder {
     fn init(&mut self, ctx: &mut ProcessCtx<'_>) -> DoneAction {
-        self.limiter = 0.5;
+        self.reset();
         ctx.outs.audio(0).fill(0.);
         DoneAction::Nothing
     }
