@@ -1,6 +1,8 @@
-//! Clouds grain windows, stereo looping delay and time stretch.
+//! Clouds grain windows, stereo looping delay, time stretch and spectral textures.
 
+mod analysis;
 pub(crate) mod looping_delay;
+pub(crate) mod spectral;
 pub(crate) mod stretch;
 
 /// Reads a group of consecutive stereo frames, wrapping at the end of the recording.
