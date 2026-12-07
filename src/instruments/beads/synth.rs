@@ -1,5 +1,10 @@
 //! Continuous wavetable voice, dry/grain balance, stereo reverb and output limiting.
-use super::{reverb::Reverb, wavetable::read_wave};
+use super::{
+    allocator::{Allocator, Settings},
+    reverb::Reverb,
+    wavetable::read_wave,
+    WaveSettings,
+};
 use crate::dsp::{bipolar_noise, held_sample_width, lookup_pitch_ratio};
 use bytemuck::{Pod, Zeroable};
 use plyphon_dsp::rate::Rate;
@@ -13,7 +18,7 @@ impl UnitDef for Constructor {
         if ctx.rate != Rate::Audio {
             return Err(BuildError::UnsupportedRate(ctx.rate));
         }
-        if ctx.input_rates.len() != 11 || ctx.num_outputs != 2 {
+        if !matches!(ctx.input_rates.len(), 11 | 19) || ctx.num_outputs != 2 {
             return Err(BuildError::WrongInputCount);
         }
         Ok(unit_spec_aux(
@@ -31,6 +36,8 @@ const FADE: u32 = 1200;
 #[derive(Clone, Copy, Pod, Zeroable)]
 struct Synth {
     remaining: f64,
+    allocator: Allocator,
+    padding: u32,
     reverb: Reverb,
     phase: f32,
     wave: f32,
@@ -66,6 +73,7 @@ impl Unit for Synth {
         self.seed = 0x21;
         self.peaks = [[0.5; 2]; 2];
         self.reverb.init();
+        self.allocator.init();
         ctx.outs.audio(0).fill(0.);
         ctx.outs.audio(1).fill(0.);
         DoneAction::Nothing
@@ -108,6 +116,21 @@ impl Unit for Synth {
             0.4 / input_gain,
             send * (2. - send) * input_gain,
         ];
+        let allocation = (ctx.ins.len() == 19 && knob(12, 0., 4.) >= 0.5).then(|| Settings {
+            wave: WaveSettings::at_frequency(
+                bank as f32,
+                knob(4, 0., 3.),
+                lookup_pitch_ratio(knob(5, -36., 36.)) * 130.81 * (1. / RATE),
+            ),
+            position: pos,
+            duration: knob(14, 0.005, 4.) * RATE,
+            shape: knob(15, 0., 1.),
+            scatter: knob(16, 0., 1.),
+            mode: knob(12, 0., 4.).round() as u32,
+            density: knob(13, 0., 80.),
+            sync: knob(17, 0., 1.),
+            mono: knob(18, 0., 1.) >= 0.5,
+        });
         let mem = ctx.aux.cast_mut::<i16>();
         if mem.len() < 32768 {
             left.fill(0.);
@@ -115,6 +138,16 @@ impl Unit for Synth {
             return DoneAction::Nothing;
         }
         for (i, (l, r)) in left.iter_mut().zip(right).enumerate() {
+            if allocation.is_some() {
+                self.allocator.gate(
+                    ctx.ins
+                        .audio(11)
+                        .get(i)
+                        .copied()
+                        .unwrap_or_else(|| ctx.ins.control(11))
+                        > 0.,
+                );
+            }
             let mut remain = f64::from(RATE);
             let mut pair = [0.; 2];
             while remain > 0. {
@@ -138,6 +171,9 @@ impl Unit for Synth {
                             self.walk_phase -= 1.;
                             self.walk_from = self.walk_to;
                             self.walk_to = bipolar_noise(&mut self.seed);
+                            if allocation.is_some() {
+                                self.allocator.advance_drift();
+                            }
                         }
                     }
                     let p = self.walk_phase;
@@ -166,14 +202,19 @@ impl Unit for Synth {
                         * self.fade.abs_diff(FADE / 2) as f32
                         * (2. / quant / FADE as f32))
                         .clamp(-1., 1.);
-                    let frame = std::array::from_fn(|ch| {
-                        let wet = ctx
-                            .ins
-                            .audio(ch)
-                            .get(i)
-                            .copied()
-                            .unwrap_or_else(|| ctx.ins.control(ch));
-                        self.value[1] * osc + self.value[2] * if wet.is_finite() { wet } else { 0. }
+                    let wet = if let Some(settings) = &allocation {
+                        self.allocator.tick(settings, freeze)
+                    } else {
+                        std::array::from_fn(|ch| {
+                            ctx.ins
+                                .audio(ch)
+                                .get(i)
+                                .copied()
+                                .unwrap_or_else(|| ctx.ins.control(ch))
+                        })
+                    };
+                    let frame = wet.map(|x| {
+                        self.value[1] * osc + self.value[2] * if x.is_finite() { x } else { 0. }
                     });
                     let frame = limit(frame, &mut self.peaks[0], 1. / (RATE * 4.));
                     let frame = self.reverb.tick(mem, frame, &self.value, time);
