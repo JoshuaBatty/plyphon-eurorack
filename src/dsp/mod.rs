@@ -7,6 +7,7 @@ pub(crate) mod delay;
 pub(crate) mod filter;
 pub(crate) mod grain_buffer;
 pub(crate) mod modal_resonator;
+pub(crate) mod ramp_extractor;
 pub(crate) mod reverb;
 pub(crate) mod string_loop;
 

@@ -3,5 +3,6 @@ SynthDef("eurorack.stages", { |input_trigger=0, count=4, loop_start=0, loop_end=
     var classic = EurorackSegments.ar(trigger,count,loop_start,loop_end,[type1,level1,time1,type2,level2,time2,type3,level3,time3,type4,level4,time4,type5,level5,time5,type6,level6,time6],mode);
     var cv = Select.ar(input_cv >= 0, [K2A.ar(level1), In.ar(input_cv.max(0))]);
     var single = EurorackStageCv.ar(trigger,cv,response,function);
-    Out.ar(out, Array.fill(2, { |i| Select.ar(function>0, [classic[i], single[i]]) }));
+    var oscillator = EurorackStageOscillator.ar(trigger,response,level1,function);
+    Out.ar(out, Array.fill(2, { |i| Select.ar((function>0)+(function>=4), [classic[i], single[i], oscillator[i]]) }));
 })
