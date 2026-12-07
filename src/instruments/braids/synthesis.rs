@@ -1,5 +1,6 @@
 //! Digital oscillators running at Braids' 96 kHz sample and 4 kHz control rates.
 
+use super::analog_voice;
 use super::digital::{controls, increment, sine};
 use bytemuck::{Pod, Zeroable};
 use plyphon_unit::unit::ProcessCtx;
@@ -7,7 +8,7 @@ use plyphon_unit::unit::ProcessCtx;
 const RATE: f64 = 96_000.;
 const BLOCK: u32 = 24;
 const FIRST_FILTER: u32 = 8;
-pub(super) const LAST: u32 = 11;
+pub(super) const LAST: u32 = 24;
 
 #[repr(C)]
 #[derive(Copy, Clone, Pod, Zeroable)]
@@ -22,6 +23,7 @@ pub(super) struct Synthesis {
     pending: u32,
     output: i32,
     filter: DigitalFilter,
+    analog: analog_voice::Voice,
 }
 
 impl Synthesis {
@@ -41,7 +43,10 @@ impl Synthesis {
                     crate::dsp::held_sample_width(&mut self.remaining, rate, &mut left);
                 if tick {
                     if self.frame == 0 {
-                        self.pitch = if self.pitch > 90 * 128 && pitch > 90 * 128 {
+                        self.pitch = if model < analog_voice::FIRST
+                            && self.pitch > 90 * 128
+                            && pitch > 90 * 128
+                        {
                             (self.pitch + pitch) >> 1
                         } else {
                             pitch
@@ -49,16 +54,25 @@ impl Synthesis {
                         self.carrier = increment(self.pitch, RATE);
                         self.timbre = timbre;
                         self.color = color;
-                        self.filter.update(self.pitch, self.timbre);
+                        if model >= analog_voice::FIRST {
+                            self.analog
+                                .update(model, self.pitch, self.timbre, self.color);
+                        } else {
+                            self.filter.update(self.pitch, self.timbre);
+                        }
                     }
-                    self.phase = self.phase.wrapping_add(self.carrier);
-                    self.output = self.filter.tick(
-                        &mut self.phase,
-                        self.carrier,
-                        model - FIRST_FILTER,
-                        self.color,
-                        self.pending != 0,
-                    );
+                    self.output = if model >= analog_voice::FIRST {
+                        self.analog.tick(model, self.frame, self.pending as u8)
+                    } else {
+                        self.phase = self.phase.wrapping_add(self.carrier);
+                        self.filter.tick(
+                            &mut self.phase,
+                            self.carrier,
+                            model - FIRST_FILTER,
+                            self.color,
+                            self.pending != 0,
+                        )
+                    };
                     self.pending = 0;
                     self.frame = (self.frame + 1) % BLOCK;
                 }

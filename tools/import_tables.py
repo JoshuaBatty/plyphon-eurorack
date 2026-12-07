@@ -54,6 +54,10 @@ def import_tables(source):
         ("braids", "ws_moderate_overdrive", "instruments/braids/tables/overdrive.i16le", "257h"),
         ("braids", "lut_fm_frequency_quantizer", "instruments/braids/tables/fm-ratios.u16le", "129H"),
         ("braids", "lut_oscillator_increments", "instruments/braids/tables/increments.u32le", "97I"),
+        ("braids", "ws_violent_overdrive", "instruments/braids/tables/fuzz.i16le", "257h"),
+        ("braids", "ws_tri_fold", "instruments/braids/tables/triangle-fold.i16le", "257h"),
+        ("braids", "ws_sine_fold", "instruments/braids/tables/sine-fold.i16le", "257h"),
+        ("braids", "lut_svf_cutoff", "instruments/braids/tables/cutoff.u16le", "257H"),
         ("braids", "wt_map", "instruments/braids/tables/wave-map.u8", "256B"),
         ("grids", "lut_res_euclidean", "instruments/grids/tables/euclidean.u32le", "1024I"),
     ]:
@@ -72,6 +76,11 @@ def import_tables(source):
     # Codes 0 through 128 all select the native DAC rate (65536 wraps to zero on AVR).
     holds = read_table(resources["edges"], "lut_res_bitcrusher_increments")
     tables["instruments/edges/tables/hold.u16le"] = struct.pack("<128H", *(int(v) & 65535 for v in holds[128:]))
+
+    tables["instruments/braids/tables/combs.i16le"] = b"".join(
+        struct.pack("<257h", *(int(word) for word in read_table(resources["braids"], f"wav_bandlimited_comb_{zone}")))
+        for zone in range(15)
+    )
 
     curves = ("inverse_tan", "inverse_sin", "linear", "bump", "double_bump")
     tables["instruments/plaits/tables/shaper.i16le"] = b"".join(

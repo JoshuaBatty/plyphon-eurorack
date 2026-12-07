@@ -49,6 +49,55 @@ fn digital_oscillators_match_native_samples_through_control_and_sync_changes() {
     }
 }
 
+#[test]
+fn analog_models_match_the_native_macro_oscillator() {
+    // Each row hashes six consecutive control settings from braids_analog.cc.
+    let fixtures = [
+        [
+            0xc8412f97, 0x7d6535ce, 0x0813ff3e, 0x361192bf, 0x63ebf4ed, 0x53b26a66,
+        ],
+        [
+            0xb1130484, 0x3592d9c5, 0xe450a9cd, 0xd8c9d761, 0xf3b1a478, 0x27187ab8,
+        ],
+        [
+            0x301e1808, 0x6949a452, 0x6943584f, 0xa0b29429, 0xd18351e7, 0x6123dbdc,
+        ],
+        [
+            0xc207aa51, 0xf9fc0d6d, 0xb5dd9039, 0x32540431, 0x6c041160, 0xda9f7763,
+        ],
+        [
+            0x6b55617d, 0x883fb8ba, 0x955fbe49, 0x62f1b56e, 0x54bcdc40, 0x3b9027f6,
+        ],
+        [
+            0x2d020dc5, 0x738f799a, 0xbcf56e84, 0xdeeba776, 0x45d8c41c, 0xcf3646c3,
+        ],
+        [
+            0xee5b47aa, 0x3508a06b, 0xa8bc6752, 0x7fa7df62, 0xe8e53222, 0xbba4d62c,
+        ],
+        [
+            0xbdd28dc5, 0x917409c8, 0x190db940, 0xb949cb5c, 0x5794bd6d, 0x84bb0b30,
+        ],
+        [
+            0x0cbc92a3, 0x88fc2ade, 0xd5f684b3, 0x99d49b7b, 0xff6a2b9e, 0x5753da2e,
+        ],
+        [
+            0x28bf1616, 0x5a27438e, 0xa500007a, 0x4579f0e3, 0x81d019a0, 0xd06b9940,
+        ],
+        [
+            0x94f80dc5, 0x94f80dc5, 0x62759e52, 0xdbff3e62, 0x1c33a769, 0x0232a17f,
+        ],
+        [
+            0x127f87bd, 0x0f543d39, 0x786a3d2e, 0xa1d255ce, 0xcabf27ad, 0xb70dca27,
+        ],
+        [
+            0x76acab9b, 0x11251c0b, 0xe2bcff09, 0xcb303021, 0x782e6445, 0xbbe4dfa1,
+        ],
+    ];
+    for (model, hashes) in fixtures.into_iter().enumerate() {
+        check_digital(model as u32 + 12, hashes);
+    }
+}
+
 fn check_digital(selection: u32, hashes: [u32; 6]) {
     use plyphon::{AddAction, Options, ROOT_GROUP_ID};
     use plyphon_eurorack::{register, SYNTHDEFS};
@@ -106,7 +155,7 @@ fn check_digital(selection: u32, hashes: [u32; 6]) {
 
 #[test]
 fn native_braids_oscillators_hold_the_same_samples_at_host_rates() {
-    for model in 7..=11 {
+    for model in 7..=24 {
         let params = [
             ("model", model as f32),
             ("frequency", 880.),
