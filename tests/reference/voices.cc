@@ -4,6 +4,7 @@
 // plaits/dsp/engine/additive_engine.cc, rings/resources.cc,
 // rings/dsp/{part,string,resonator,fm_voice}.cc and stmlib/{dsp/units,utils/random}.cc.
 #include <cstdio>
+#include "stmlib/utils/random.h"
 #include "braids/digital_oscillator.h"
 #include "plaits/dsp/engine/additive_engine.h"
 #include "rings/dsp/part.h"
@@ -72,4 +73,24 @@ int main() {
   for (int k : {65, 68, 73, 123, 128, 283, 288, 344, 499})
     printf(" [%.9g, %.9g]", out[k], aux[k]);
   printf("\n");
+  static rings::Part sympathetic[2];
+  constexpr int length = 3072;
+  float impulse[length] = {}, main[length], pickup[length];
+  patch.structure = .4f;
+  for (int internal = 0; internal <= 1; ++internal) {
+    auto& engine = sympathetic[internal];
+    engine.Init(reverb);
+    engine.set_model(rings::RESONATOR_MODEL_SYMPATHETIC_STRING);
+    stmlib::Random::Seed(0x21);
+    performance.internal_exciter = internal;
+    impulse[96] = internal ? 0.f : .5f;
+    for (int k = 0; k < length; k += 24) {
+      performance.strum = internal && k == 96;
+      engine.Process(performance, patch, impulse + k, main + k, pickup + k, 24);
+    }
+    printf("Rings sympathetic %d:", internal);
+    for (int k : {97, 104, 151, 318, 557, 1000, 1512, 2501})
+      printf(" [%.9g, %.9g]", main[k], pickup[k]);
+    printf("\n");
+  }
 }

@@ -12,8 +12,8 @@ pub(crate) fn table(bytes: &[u8], index: f32) -> f32 {
 }
 
 /// Soft-limits a resonator’s two pickups with one shared peak follower.
-pub(crate) fn limit_pickups(pair: [f32; 2], peak_state: &mut f32) -> [f32; 2] {
-    let [l, r] = pair.map(|x| 1.4 * x);
+pub(crate) fn limit_pickups(pair: [f32; 2], peak_state: &mut f32, gain: f32) -> [f32; 2] {
+    let [l, r] = pair.map(|x| gain * x);
     let peak = l.abs().max(r.abs()).max((r - l).abs());
     *peak_state += (peak - *peak_state) * if peak > *peak_state { 0.05 } else { 0.00002 };
     let limit = |x: f32| {
