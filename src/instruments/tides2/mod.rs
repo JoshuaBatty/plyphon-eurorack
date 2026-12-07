@@ -1,5 +1,8 @@
 //! Four looping Tides 2018 phase ramps from the control and audio ratio banks.
 
+pub(crate) mod generator;
+mod shaper;
+
 use bytemuck::{Pod, Zeroable};
 use plyphon_unit::unit::{DoneAction, ProcessCtx, Unit};
 
