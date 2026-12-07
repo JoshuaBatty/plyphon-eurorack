@@ -2,6 +2,7 @@ mod analog;
 mod clocked;
 mod clouds;
 mod collection;
+mod edges;
 mod mixers;
 mod peaks;
 mod plaits;

@@ -2,7 +2,7 @@
   "name": "eurorack.edges",
   "display_name": "Four Bit Oscillators",
   "category": "Eurorack/Voices",
-  "summary": "Edges-style chiptune voice. Three pulse oscillators with independent duty cycles and a fourth lane for triangle, stepped triangle, pitched noise or sine.",
+  "summary": "Three pulse oscillators with independent duty cycles and a fourth voice with seven waveforms. Galois noise and the two NES noise sequences follow the fourth voice pitch.",
   "params": [
     {"name": "freq_a", "role": "value", "min": 8, "max": 12000, "warp": "exponential", "unit": "Hz"},
     {"name": "freq_b", "role": "value", "min": 8, "max": 12000, "warp": "exponential", "unit": "Hz"},
@@ -11,7 +11,7 @@
     {"name": "width_a", "role": "value", "min": 0.0625, "max": 0.9375, "warp": "linear", "unit": ""},
     {"name": "width_b", "role": "value", "min": 0.0625, "max": 0.9375, "warp": "linear", "unit": ""},
     {"name": "width_c", "role": "value", "min": 0.0625, "max": 0.9375, "warp": "linear", "unit": ""},
-    {"name": "wave", "role": "dropdown", "options": ["Triangle", "Stepped triangle", "Pitched noise", "Sine"]},
+    {"name": "wave", "role": "dropdown", "options": ["Triangle", "Stepped triangle", "Pitched noise", "Sine", "Galois noise", "NES long noise", "NES short noise"]},
     {"name": "out", "role": "output_bus"}
   ]
 }
