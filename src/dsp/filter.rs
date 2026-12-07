@@ -23,9 +23,14 @@ pub(crate) struct Filter {
 
 impl Filter {
     pub(crate) fn configure(&mut self, g: f32, q: f32) {
+        let r = 1.0 / q;
+        self.coefficients(g, r, 1.0 / (1.0 + r * g + g * g));
+    }
+
+    pub(crate) fn coefficients(&mut self, g: f32, r: f32, h: f32) {
         self.g = g;
-        self.r = 1.0 / q;
-        self.h = 1.0 / (1.0 + self.r * g + g * g);
+        self.r = r;
+        self.h = h;
     }
 
     pub(crate) fn tick(&mut self, input: f32) -> (f32, f32) {

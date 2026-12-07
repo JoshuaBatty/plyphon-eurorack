@@ -27,7 +27,7 @@ def import_tables(source):
     tables = {}
     resources = {
         module: (source / module / "resources.cc").read_text(encoding="utf-8")
-        for module in ("rings", "braids", "plaits", "grids", "marbles", "warps", "peaks", "edges", "streams", "frames", "yarns", "tides", "beads")
+        for module in ("rings", "elements", "braids", "plaits", "grids", "marbles", "warps", "peaks", "edges", "streams", "frames", "yarns", "tides", "beads")
     }
     for module, name, destination, fmt in [
         ("beads", "wav_integrated_waves", "instruments/beads/tables/waves.i16le", "49920h"),
@@ -63,6 +63,19 @@ def import_tables(source):
         else:
             values = [int(word.removesuffix("UL"), 0) for word in words]
         tables[destination] = struct.pack("<" + fmt, *values)
+
+    for file, names, fmt in [
+        ("envelope.f32le", ["lut_env_increments","lut_env_expo","lut_env_quartic"], "258f"),
+        ("exciter-filter.f32le", ["lut_approx_svf_gain","lut_approx_svf_g","lut_approx_svf_r","lut_approx_svf_h"], "257f"),
+        ("accent.f32le", ["lut_accent_gain_coarse","lut_accent_gain_fine"], "257f"),
+        ("strikes.i16le", ["smp_sample_data"], "128013h"),
+        ("air.i16le", ["smp_noise_sample"], "40963h"),
+    ]:
+        convert = float if fmt.endswith("f") else int
+        tables[f"instruments/elements/tables/{file}"] = b"".join(
+            struct.pack("<"+fmt, *(convert(v.removesuffix("f")) for v in read_table(resources["elements"], name)))
+            for name in names
+        )
 
     sine = read_table(resources["rings"], "lut_sine")[:4097]
     tables["instruments/rings/tables/fm-sine.f32le"] = struct.pack(
