@@ -87,3 +87,235 @@ fn attack_and_release_follow_time_across_host_rates_and_blocks() {
         }
     }
 }
+
+fn excite_processors(i: usize, lane: usize) -> f32 {
+    let offset = ((i + 37 * lane) % 1021) as i32;
+    let code = match offset {
+        0..141 => 28000,
+        141..153 => -23000,
+        153..447 => (offset - 153) * 98,
+        _ if (2201..2901).contains(&i) => 30800,
+        _ => 0,
+    };
+    code as f32 / 32768.
+}
+
+#[test]
+fn excitation_processors_match_original_gain_and_cutoff() {
+    const SAMPLES: [usize; 16] = [
+        0, 1, 7, 31, 113, 139, 152, 194, 385, 955, 1020, 1100, 2444, 3691, 6149, 8191,
+    ];
+    let input: Vec<_> = (0..8192)
+        .flat_map(|i| [excite_processors(i, 0), excite_processors(i, 1)])
+        .collect();
+    let rows: Vec<Vec<i32>> = include_str!("../reference/streams_processors.txt")
+        .lines()
+        .map(|line| {
+            line.split_whitespace()
+                .map(|v| v.parse().unwrap())
+                .collect()
+        })
+        .collect();
+    assert_eq!(rows.len(), 84);
+    for lanes in rows.as_chunks::<2>().0 {
+        let mode = lanes[0][0];
+        for monitor in 1..=2 {
+            let patch = [
+                ("mode", mode as f32),
+                ("shape", lanes[0][1] as f32 / 65535.),
+                ("amount", lanes[0][2] as f32 / 65535.),
+                ("shape_b", lanes[0][3] as f32 / 65535.),
+                ("amount_b", lanes[0][4] as f32 / 65535.),
+                ("link_times", lanes[0][5] as f32),
+                ("input_excite_a", 2.),
+                ("input_excite_b", 3.),
+                ("monitor", monitor as f32),
+            ];
+            let out = render_configured("eurorack.streams", &patch, &input, 2, 2, RATE as f64, 32);
+            let scale = if monitor == 1 { 32767. } else { 65535. };
+            for (lane, row) in lanes.iter().enumerate() {
+                assert_eq!(row[6], lane as i32);
+                for (index, sample) in SAMPLES.into_iter().enumerate() {
+                    assert_eq!(
+                        (out[2 * sample + lane] * scale).round() as i32,
+                        row[7 + 2 * index + monitor - 1],
+                        "patch {:?} monitor {monitor} sample {sample}",
+                        &row[..7]
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn independent_channels_process_audio_across_host_rates_and_blocks() {
+    for r in [44100., 48000., 96000.] {
+        let input: Vec<_> = (0..16384)
+            .flat_map(|i| {
+                let wave = (i as f32 * std::f32::consts::TAU * 131. / r as f32).sin();
+                [
+                    wave * 0.6,
+                    wave * -0.3,
+                    excite_processors(i, 0),
+                    excite_processors(i, 1),
+                ]
+            })
+            .collect();
+        for (a, b) in [(10., 5.), (7., 6.), (8., 9.)] {
+            let patch = [
+                ("mode", a),
+                ("mode_b", b),
+                ("input_a", 2.),
+                ("input_b", 3.),
+                ("input_excite_a", 4.),
+                ("input_excite_b", 5.),
+                ("amount_b", 1.),
+                ("shape_b", 0.05),
+            ];
+            let left = render_configured("eurorack.streams", &patch, &input, 4, 2, r, 16);
+            assert_eq!(
+                left,
+                render_configured("eurorack.streams", &patch, &input, 4, 2, r, 128)
+            );
+            for ch in 0..2 {
+                assert!(left.as_chunks::<2>().0.iter().all(|v| v[ch].is_finite()));
+                assert!(left.as_chunks::<2>().0.iter().any(|v| v[ch].abs() > 0.02));
+            }
+        }
+    }
+}
+
+#[test]
+fn short_gates_and_low_gaps_survive_between_control_ticks() {
+    for mode in [5., 6., 7., 8.] {
+        let gain = |excite: &dyn Fn(usize) -> f32| {
+            let input: Vec<_> = (0..2048).map(excite).collect();
+            render_configured(
+                "eurorack.streams",
+                &[
+                    ("mode", mode),
+                    ("monitor", 1.),
+                    ("shape", 0.1),
+                    ("input_excite_a", 2.),
+                ],
+                &input,
+                1,
+                2,
+                (4 * RATE) as f64,
+                32,
+            )
+        };
+        let pulse = gain(&|i| f32::from(i == 1));
+        assert_eq!(pulse, gain(&|i| f32::from(i == 4)));
+        assert!(
+            pulse.iter().any(|&x| x > 0.02),
+            "missing short trigger in mode {mode}"
+        );
+        if mode == 7. {
+            // The continuous photocell has no gate latch to retrigger.
+            continue;
+        }
+
+        // The gate falls and rises between ticks 1024 and 1028.
+        let gap = gain(&|i| f32::from(i != 1025));
+        let held = gain(&|_| 1.);
+        assert!(
+            gap[2056..] != held[2056..],
+            "missing retrigger in mode {mode}"
+        );
+        // A dip between the two thresholds keeps the gate latched.
+        assert_eq!(held, gain(&|i| if i == 1025 { 0.3 } else { 1. }));
+    }
+}
+
+#[test]
+fn filter_controller_sweeps_the_program_audio_with_bipolar_excitation() {
+    let input: Vec<_> = (0..8192)
+        .flat_map(|i| {
+            let wave = (i as f32 * std::f32::consts::TAU * 4000. / 48000.).sin();
+            [wave, 1.]
+        })
+        .collect();
+    let out = render_configured(
+        "eurorack.streams",
+        &[
+            ("mode", 9.),
+            ("shape", 0.5),
+            ("amount", 0.),
+            ("amount_b", 1.),
+            ("input_a", 2.),
+            ("input_b", 2.),
+            ("input_excite_a", 3.),
+            ("input_excite_b", 3.),
+        ],
+        &input,
+        2,
+        2,
+        48000.,
+        64,
+    );
+    let channels = out[8192..].as_chunks::<2>().0;
+    let peak = |ch: usize| {
+        channels
+            .iter()
+            .map(|frame| frame[ch].abs())
+            .fold(0., f32::max)
+    };
+    assert!(
+        peak(0) < 0.001 && peak(1) > 0.9,
+        "closed {}, open {}",
+        peak(0),
+        peak(1)
+    );
+}
+
+#[test]
+fn switching_to_the_alternate_shape_keeps_the_excited_channels_running() {
+    use plyphon::{AddAction, Options, ROOT_GROUP_ID};
+    use plyphon_eurorack::{register, SYNTHDEFS};
+
+    let (mut host, mut events, mut world) = plyphon::engine(Options {
+        sample_rate: RATE as f64,
+        input_channels: 1,
+        output_channels: 2,
+        ..Default::default()
+    });
+    register(host.registry_mut());
+    let (mut def, _, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
+        .unwrap()
+        .into_iter()
+        .find(|(def, _, _)| def.name == "eurorack.streams")
+        .unwrap();
+    for (name, value) in [
+        ("mode", 6.),
+        ("mode_b", 7.),
+        ("monitor", 1.),
+        ("shape", 0.2),
+        ("input_excite_a", 2.),
+        ("input_excite_b", 2.),
+    ] {
+        let index = def.param_index(name).unwrap();
+        def.params[index].default = value;
+    }
+    let modes = ["mode", "mode_b"].map(|name| def.param_index(name).unwrap());
+    host.add_synthdef(def);
+    let node = host
+        .synth_new("eurorack.streams", ROOT_GROUP_ID, AddAction::Tail)
+        .unwrap();
+    let mut before = [0.; 8192];
+    world.fill_duplex(&mut before, 2, &[0.9; 4096], 1);
+    host.set_control(node, modes[0], 5.).unwrap();
+    host.set_control(node, modes[1], 8.).unwrap();
+    let mut after = [0.; 128];
+    world.fill_duplex(&mut after, 2, &[0.; 64], 1);
+    while let Some(e) = events.poll() {
+        assert!(!matches!(e, plyphon::Event::SynthFailed { .. }), "{e:?}");
+    }
+    for ch in 0..2 {
+        assert!(
+            before[8190 + ch] > 0.1 && after[ch] > 0.1,
+            "channel {ch} lost its envelope"
+        );
+    }
+}
