@@ -1,4 +1,6 @@
 *.u8 binary
+*.u16le binary
+*.i16le binary
 *.f32le binary
 *.u32le binary
 *.scsyndef binary

@@ -1,4 +1,6 @@
-//! Scanned wavetable banks and two-dimensional wave map.
+//! Wavetables and fixed-point digital macro oscillators.
+
+mod digital;
 
 use bytemuck::{Pod, Zeroable};
 use plyphon_unit::unit::{DoneAction, ProcessCtx, Unit};
@@ -27,10 +29,33 @@ fn wave(index: u8, phase: u32) -> f32 {
 pub(crate) struct Wavetable {
     phase: u32,
     gate: f32,
+    model: u32,
+    digital: digital::Digital,
 }
 
 impl Unit for Wavetable {
+    fn init(&mut self, ctx: &mut ProcessCtx<'_>) -> DoneAction {
+        if ctx.ins.control(3).round() < digital::FM as f32 {
+            self.process(ctx)
+        } else {
+            ctx.outs.audio(0).fill(0.);
+            DoneAction::Nothing
+        }
+    }
+
     fn process(&mut self, ctx: &mut ProcessCtx<'_>) -> DoneAction {
+        let model = ctx.ins.control(3).round().clamp(0., digital::TOY as f32) as u32;
+        if model != self.model && model >= digital::FM {
+            self.digital = digital::Digital::zeroed();
+            if model == digital::TRIPLE_RING {
+                self.digital.start_ring();
+            }
+        }
+        self.model = model;
+        if model >= digital::FM {
+            self.digital.render(ctx, model, &mut self.gate);
+            return DoneAction::Nothing;
+        }
         let increment = (ctx.ins.control(0).clamp(0., 20_000.) as f64 / ctx.audio.sample_rate
             * 2147483648.) as u32;
         let x = ctx.ins.control(1).clamp(0., 0.99999);

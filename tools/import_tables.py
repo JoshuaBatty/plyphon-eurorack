@@ -32,9 +32,14 @@ def import_tables(source):
     for module, name, destination, fmt in [
         ("rings", "lut_stiffness", "dsp/modal_resonator/tables/stiffness.f32le", "257f"),
         ("rings", "lut_4_decades", "dsp/modal_resonator/tables/decay.f32le", "257f"),
+        ("rings", "lut_svf_shift", "instruments/rings/tables/filter-shift.f32le", "257f"),
         ("plaits", "lut_fm_frequency_quantizer", "instruments/plaits/tables/fm-ratios.f32le", "130f"),
         ("plaits", "lut_sine", "instruments/plaits/tables/sine.f32le", "641f"),
         ("braids", "wt_waves", "instruments/braids/tables/waves.u8", "33024B"),
+        ("braids", "wav_sine", "instruments/braids/tables/sine.i16le", "257h"),
+        ("braids", "ws_moderate_overdrive", "instruments/braids/tables/overdrive.i16le", "257h"),
+        ("braids", "lut_fm_frequency_quantizer", "instruments/braids/tables/fm-ratios.u16le", "129H"),
+        ("braids", "lut_oscillator_increments", "instruments/braids/tables/increments.u32le", "97I"),
         ("braids", "wt_map", "instruments/braids/tables/wave-map.u8", "256B"),
         ("grids", "lut_res_euclidean", "instruments/grids/tables/euclidean.u32le", "1024I"),
     ]:

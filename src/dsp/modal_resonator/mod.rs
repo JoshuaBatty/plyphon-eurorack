@@ -10,32 +10,7 @@ const MODES: usize = 60;
 const STIFFNESS: &[u8; 257 * 4] = include_bytes!("tables/stiffness.f32le");
 const DECAY: &[u8; 257 * 4] = include_bytes!("tables/decay.f32le");
 
-#[repr(C)]
-#[derive(Clone, Copy, Pod, Zeroable)]
-struct Filter {
-    g: f32,
-    r: f32,
-    h: f32,
-    state1: f32,
-    state2: f32,
-}
-
-impl Filter {
-    fn configure(&mut self, g: f32, q: f32) {
-        self.g = g;
-        self.r = 1.0 / q;
-        self.h = 1.0 / (1.0 + self.r * g + g * g);
-    }
-
-    fn tick(&mut self, input: f32) -> (f32, f32) {
-        let hp = (input - self.r * self.state1 - self.g * self.state1 - self.state2) * self.h;
-        let bp = self.g * hp + self.state1;
-        self.state1 = self.g * hp + bp;
-        let lp = self.g * bp + self.state2;
-        self.state2 = self.g * bp + lp;
-        (bp, lp)
-    }
-}
+use crate::dsp::filter::Filter;
 
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
@@ -150,15 +125,7 @@ impl Unit for Resonator {
                 (y0, y1) = (coefficient * y0 - y1, y0);
                 pair[index % 2] += amplitude * filter.tick(excitation * 0.125).0;
             }
-            let [l, r] = pair.map(|x| 1.4 * x);
-            let peak = l.abs().max(r.abs()).max((r - l).abs());
-            self.peak += (peak - self.peak) * if peak > self.peak { 0.05 } else { 0.00002 };
-            let limit = |x: f32| {
-                let x = x * 0.8 / self.peak.max(1.0);
-                x * (27.0 + x * x) / (27.0 + 9.0 * x * x)
-            };
-            odd[i] = limit(l);
-            even[i] = limit(r);
+            [odd[i], even[i]] = crate::dsp::limit_pickups(pair, &mut self.peak);
         }
         self.position = position;
         DoneAction::Nothing

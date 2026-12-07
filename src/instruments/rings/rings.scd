@@ -1,5 +1,5 @@
-SynthDef("eurorack.rings", { |input_excitation=0, input_strum=0, frequency=220, structure=0.25, brightness=0.5, damping=0.3, position=0.25, out=0|
+SynthDef("eurorack.rings", { |input_excitation=0, input_strum=0, frequency=220, structure=0.25, brightness=0.5, damping=0.3, position=0.25, out=0, model=0|
     var excitation = In.ar(input_excitation, 1);
     var strum = In.ar(input_strum, 1);
-    Out.ar(out, EurorackResonator.ar(excitation, strum, frequency, structure, brightness, damping, position));
+    Out.ar(out, EurorackResonatorVoice.ar(excitation, strum, frequency, structure, brightness, damping, position, model));
 })

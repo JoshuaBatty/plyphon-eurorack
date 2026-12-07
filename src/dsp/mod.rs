@@ -1,5 +1,6 @@
 //! Signal processing used by more than one instrument.
 
+pub(crate) mod filter;
 pub(crate) mod grain_buffer;
 pub(crate) mod modal_resonator;
 
@@ -8,4 +9,16 @@ pub(crate) fn table(bytes: &[u8], index: f32) -> f32 {
     let i = (index as usize).min(bytes.len() / 4 - 2);
     let at = |i: usize| f32::from_le_bytes(bytes[i * 4..i * 4 + 4].try_into().unwrap());
     at(i) + (at(i + 1) - at(i)) * (index - i as f32)
+}
+
+/// Soft-limits a resonator’s two pickups with one shared peak follower.
+pub(crate) fn limit_pickups(pair: [f32; 2], peak_state: &mut f32) -> [f32; 2] {
+    let [l, r] = pair.map(|x| 1.4 * x);
+    let peak = l.abs().max(r.abs()).max((r - l).abs());
+    *peak_state += (peak - *peak_state) * if peak > *peak_state { 0.05 } else { 0.00002 };
+    let limit = |x: f32| {
+        let x = x * 0.8 / (*peak_state).max(1.0);
+        x * (27.0 + x * x) / (27.0 + 9.0 * x * x)
+    };
+    [limit(l), limit(r)]
 }
