@@ -2,6 +2,7 @@
 
 mod harmonics;
 mod low_pass_gate;
+mod waveshaping;
 
 use bytemuck::{Pod, Zeroable};
 use plyphon_unit::unit::{DoneAction, ProcessCtx, Unit};
@@ -10,19 +11,35 @@ const RATIOS: &[u8; 130 * 4] = include_bytes!("tables/fm-ratios.f32le");
 const SINE: &[u8; 641 * 4] = include_bytes!("tables/sine.f32le");
 const FIR: [f32; 4] = [0.02442415, 0.09297315, 0.16712938, 0.21547332];
 const TURN: f32 = 4294967296.0;
+const HARDWARE_RATE: f32 = 47_872.34;
+
+fn control_interval(rate: f32) -> u32 {
+    (rate * (12. / HARDWARE_RATE)).round().max(1.) as u32
+}
+
+fn finite_control(ctx: &ProcessCtx<'_>, port: usize, default: f32) -> f32 {
+    let value = ctx.ins.control(port);
+    if value.is_finite() {
+        value
+    } else {
+        default
+    }
+}
 
 #[repr(C)]
 #[derive(Copy, Clone, Pod, Zeroable)]
 pub(crate) struct OscillatorVoice {
     fm: FmVoice,
     harmonics: harmonics::Harmonics,
+    waveshaping: waveshaping::Waveshaping,
     gate: low_pass_gate::LowPassGate,
     model: u32,
 }
 
 impl Unit for OscillatorVoice {
     fn init(&mut self, ctx: &mut ProcessCtx<'_>) -> DoneAction {
-        self.model = u32::from(ctx.ins.control(4) >= 0.5);
+        self.model = ctx.ins.control(4).round().clamp(0., 2.) as u32;
+        self.waveshaping = waveshaping::Waveshaping::new();
         if self.model == 0 {
             self.fm.init(ctx)
         } else {
@@ -33,17 +50,23 @@ impl Unit for OscillatorVoice {
     }
 
     fn process(&mut self, ctx: &mut ProcessCtx<'_>) -> DoneAction {
-        let model = u32::from(ctx.ins.control(4) >= 0.5);
+        let model = ctx.ins.control(4).round().clamp(0., 2.) as u32;
         if model != self.model {
             self.fm = FmVoice::zeroed();
             self.harmonics = harmonics::Harmonics::zeroed();
+            self.waveshaping = waveshaping::Waveshaping::new();
             self.model = model;
         }
-        let result = if model == 0 {
-            self.fm.process(ctx)
-        } else {
-            self.harmonics.render(ctx);
-            DoneAction::Nothing
+        let result = match model {
+            0 => self.fm.process(ctx),
+            1 => {
+                self.harmonics.render(ctx);
+                DoneAction::Nothing
+            }
+            _ => {
+                self.waveshaping.render(ctx);
+                DoneAction::Nothing
+            }
         };
         if ctx.ins.len() == 9 {
             self.gate.process(ctx);

@@ -33,12 +33,7 @@ fn read(line: &[f32], head: u32, delay: f32) -> f32 {
 fn hermite(line: &[f32], head: u32, delay: f32) -> f32 {
     let n = delay.floor() as i32;
     let f = delay - n as f32;
-    let (x0, x1) = (at(line, head, n), at(line, head, n + 1));
-    let c = 0.5 * (x1 - at(line, head, n - 1));
-    let v = x0 - x1;
-    let w = c + v;
-    let a = w + v + 0.5 * (at(line, head, n + 2) - x0);
-    ((a * f - (w + a)) * f + c) * f + x0
+    crate::dsp::hermite([-1, 0, 1, 2].map(|i| at(line, head, n + i)), f)
 }
 
 fn noise(seed: &mut u32) -> f32 {

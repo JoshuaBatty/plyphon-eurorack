@@ -1,0 +1,31 @@
+// From the pinned eurorack checkout, compile with -DTEST -I. and link
+// plaits/dsp/engine/waveshaping_engine.cc, plaits/resources.cc and stmlib/dsp/units.cc.
+// Write stdout to plaits_waveshaping.txt. Each row is one pair before the output gain.
+#include <cstdio>
+#include <initializer_list>
+#include "plaits/dsp/engine/waveshaping_engine.h"
+
+int main() {
+  plaits::WaveshapingEngine engine;
+  engine.Init(nullptr);
+  engine.Reset();
+  const float controls[][4] = {
+    {57, 0.15f, 0, 0}, {69, 0.98f, 0.85f, 1},
+    {117, 0.2f, 1, 0.8f}, {81, 0.59f, 0.42f, 0.65f},
+  };
+  for (const auto& c : controls) {
+    plaits::EngineParameters p = {};
+    p.note = c[0];
+    p.harmonics = c[1];
+    p.timbre = c[2];
+    p.morph = c[3];
+    float out[384], aux[384];
+    bool enveloped = false;
+    for (int i = 0; i < 384; i += 12) {
+      engine.Render(p, out + i, aux + i, 12, &enveloped);
+    }
+    for (int i : {0, 5, 11, 19, 45, 103, 225, 381}) {
+      std::printf("%.9g %.9g\n", out[i], aux[i]);
+    }
+  }
+}
