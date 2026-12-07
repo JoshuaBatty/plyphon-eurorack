@@ -44,18 +44,24 @@ impl SixOp {
         }
         self.active = 1;
     }
+    pub(super) fn reload(&mut self) {
+        for voice in &mut self.voices {
+            voice.index = -1;
+        }
+    }
     #[allow(clippy::too_many_arguments)]
     pub(super) fn fill(
         &mut self,
         p: &Parameters,
         bank: usize,
+        user: Option<&[u8; 4096]>,
         strike: bool,
         high: bool,
         accent: f32,
         seed: &mut u32,
         lanes: &mut [[f32; SIZE]; 2],
     ) {
-        let data = &FACTORY[bank * 4096..][..4096];
+        let data = user.map_or(&FACTORY[bank * 4096..][..4096], |u| u.as_slice());
         let v = p.harmonics * 1.02 * 32. - 0.5;
         let bias = if v > self.patch as f32 { -0.005 } else { 0.005 };
         self.patch = ((v + bias + 0.5) as i32).clamp(0, 31);
