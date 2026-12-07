@@ -1,11 +1,24 @@
 //! Wavetables and fixed-point digital macro oscillators.
 
+mod analog;
+mod analog_voice;
 mod digital;
+mod drums;
+mod formants;
 mod harmonics;
+mod noise;
+mod radio;
+mod saws;
+mod struck;
 mod synthesis;
+mod waveguides;
+mod waveline;
 
 use bytemuck::{Pod, Zeroable};
-use plyphon_unit::unit::{DoneAction, ProcessCtx, Unit};
+use plyphon_dsp::rate::Rate;
+use plyphon_unit::unit::registry::{BuildContext, UnitDef};
+use plyphon_unit::unit::{unit_spec_aux, BuiltUnit, DoneAction, ProcessCtx, Unit};
+use plyphon_unit::BuildError;
 
 const WAVES: &[u8; 256 * 129] = include_bytes!("tables/waves.u8");
 const BANKS: &[u8; 20 * 18] = include_bytes!("tables/banks.u8");
@@ -38,6 +51,25 @@ pub(crate) struct Wavetable {
     synthesis: synthesis::Synthesis,
 }
 
+/// Reserves one delay buffer for the comb and the four string and wind models.
+pub(crate) struct Constructor;
+
+impl UnitDef for Constructor {
+    fn build(&self, ctx: &BuildContext<'_>) -> Result<BuiltUnit, BuildError> {
+        if ctx.rate != Rate::Audio {
+            return Err(BuildError::UnsupportedRate(ctx.rate));
+        }
+        if !matches!(ctx.input_rates.len(), 5 | 6) || ctx.num_outputs != 1 {
+            return Err(BuildError::WrongInputCount);
+        }
+        Ok(unit_spec_aux(
+            Wavetable::zeroed(),
+            8192 * size_of::<i16>(),
+            align_of::<i16>(),
+        ))
+    }
+}
+
 impl Unit for Wavetable {
     fn init(&mut self, ctx: &mut ProcessCtx<'_>) -> DoneAction {
         if ctx.ins.control(3).round() < digital::FM as f32 {
@@ -53,6 +85,10 @@ impl Unit for Wavetable {
         if model != self.model && model >= digital::FM {
             if model > HARMONICS {
                 self.synthesis = synthesis::Synthesis::zeroed();
+                self.synthesis.start();
+                if model == saws::FIRST + 1 || model >= waveguides::FIRST {
+                    ctx.aux.cast_mut::<i16>().fill(0);
+                }
             } else if model == HARMONICS {
                 self.harmonics = harmonics::Harmonics::zeroed();
             } else {
