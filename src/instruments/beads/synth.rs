@@ -37,7 +37,6 @@ const FADE: u32 = 1200;
 struct Synth {
     remaining: f64,
     allocator: Allocator,
-    padding: u32,
     reverb: Reverb,
     phase: f32,
     wave: f32,
@@ -57,13 +56,13 @@ struct Synth {
     held: [f32; 2],
 }
 
-fn limit(frame: [f32; 2], peak: &mut [f32; 2], decay: f32) -> [f32; 2] {
+pub(super) fn limit(frame: [f32; 2], peak: &mut [f32; 2], decay: f32, ceiling: f32) -> [f32; 2] {
     let level = frame[0].abs().max(frame[1].abs()).min(40.);
     let follow = |y: &mut f32, x: f32, atk| *y += (x - *y) * if x > *y { atk } else { decay };
     follow(&mut peak[0], level, 0.1);
     let first = peak[0];
     follow(&mut peak[1], first, 0.5);
-    frame.map(|x| x * (0.9 / peak[1]).min(1.))
+    frame.map(|x| x * (ceiling / peak[1]).min(1.))
 }
 
 impl Unit for Synth {
@@ -72,7 +71,7 @@ impl Unit for Synth {
         self.walk_to = 1.;
         self.seed = 0x21;
         self.peaks = [[0.5; 2]; 2];
-        self.reverb.init();
+        self.reverb.init(RATE);
         self.allocator.init();
         ctx.outs.audio(0).fill(0.);
         ctx.outs.audio(1).fill(0.);
@@ -216,9 +215,9 @@ impl Unit for Synth {
                     let frame = wet.map(|x| {
                         self.value[1] * osc + self.value[2] * if x.is_finite() { x } else { 0. }
                     });
-                    let frame = limit(frame, &mut self.peaks[0], 1. / (RATE * 4.));
-                    let frame = self.reverb.tick(mem, frame, &self.value, time);
-                    self.held = limit(frame, &mut self.peaks[1], 1. / (RATE * 6.));
+                    let frame = limit(frame, &mut self.peaks[0], 1. / (RATE * 4.), 0.9);
+                    let frame = self.reverb.tick(mem, frame, &self.value, time, 0.6);
+                    self.held = limit(frame, &mut self.peaks[1], 1. / (RATE * 6.), 0.9);
                 }
                 for (sum, sample) in pair.iter_mut().zip(self.held) {
                     *sum += f64::from(sample) * width;

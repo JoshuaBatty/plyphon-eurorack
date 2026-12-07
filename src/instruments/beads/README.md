@@ -23,6 +23,31 @@ and mix ramp over twelve samples. This stage runs at 48 kHz and holds
 samples between clocks, averaging them over each host sample. The existing
 grain scheduler runs at the host rate when `seed_mode=0`.
 
+## Recorded grains
+
+With `source=0`, select a recording medium with `record_quality`.
+The mono setting mixes both inputs and doubles the recording time.
+
+| Quality | Stereo time | Recording | Output |
+| --- | --- | --- | --- |
+| 1 · Digital | 4 s | 16-bit at 48 kHz | 48 kHz |
+| 2 · Vintage digital | 8 s | 12-bit at 32 kHz | 32 kHz with quantized dry signal |
+| 3 · Clean tape | 10.67 s | 12-bit at 24 kHz | 48 kHz with 48-tap sample-rate conversion |
+| 4 · Dirty tape | 16 s | Eight-bit mu-law at 24 kHz | 24 kHz with wow, flutter and low-pass filtering |
+
+Size uses the normalized panel curve. The lower third plays grains
+backward, and the upper two thirds play forward. Reverse flips the
+selected direction. Time sets the read position. Scatter varies position
+and pan. Grains keep moving through the stored recording on freeze, and
+the recorder crossfades into live audio on release. A change of medium
+or channel count starts an empty recording.
+
+The wet mix passes through a 40 Hz feedback high-pass and media-specific
+saturation or limiting before reaching the recording head. Reverb follows
+the dry/grain mix, with a limiter on each side. A group of twelve samples
+adds 0.25–0.5 ms of wet and dry latency in this mode. Seed mode 0 permits
+free-running and external seeds. Modes 1–4 use the factory seed clock.
+
 ## Factory seeds
 
 With `source=3`, select the factory allocator with `seed_mode`. It renders
@@ -47,6 +72,19 @@ random events follow sample order in the patch. The module batches its
 trigger and grain draws in groups of twelve.
 
 ## Reproduce the reference
+
+The recording fixture compares both outputs of the original processor
+under all four media in stereo and mono. It includes reverse and forward
+grains, feedback, freeze, thaw, reverb and dirty-tape modulation.
+
+```sh
+c++ -std=gnu++14 -DTEST -O2 -ffp-contract=off -include cstdio -include cstring -I"$upstream" \
+  tests/reference/beads_record.cc "$upstream"/beads/dsp/{processor,delay_clock,delay_controller,trigger_generator,mu_law}.cc \
+  "$upstream/beads/resources.cc" "$upstream/stmlib/dsp/units.cc" "$upstream/stmlib/utils/random.cc" \
+  -o target/beads-record
+target/beads-record 2>target/beads_record.txt
+diff -u tests/reference/beads_record.txt target/beads_record.txt
+```
 
 The seeded-synth fixture uses the original `Synth::Render` with seven
 patches. It includes all four seed timings, mono and polyphonic allocation,

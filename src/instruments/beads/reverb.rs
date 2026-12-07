@@ -21,9 +21,9 @@ pub(super) struct Reverb {
 }
 
 impl Reverb {
-    pub(super) fn init(&mut self) {
+    pub(super) fn init(&mut self, rate: f32) {
         for (lfo, hz) in self.lfo.iter_mut().zip([0.5, 0.3]) {
-            let f = 0.25 - hz * (32. / 48000.);
+            let f = 0.25 - hz * (32. / rate);
             let c = 16. * f * (1. - 2. * f);
             *lfo = [c, 0.5, c * 0.25];
         }
@@ -35,6 +35,7 @@ impl Reverb {
         frame: [f32; 2],
         gains: &[f32; 6],
         time: f32,
+        lp: f32,
     ) -> [f32; 2] {
         self.pointer = self.pointer.wrapping_sub(1) & 32767;
         let ptr = self.pointer as usize;
@@ -75,7 +76,7 @@ impl Reverb {
                 (6, 4460. + lfo[0] * 40.)
             };
             let v = diffused + interp(memory, feedback, tap) * time;
-            self.lp[ch] += 0.6 * (v - self.lp[ch]);
+            self.lp[ch] += lp * (v - self.lp[ch]);
             let line = 4 + ch * 3;
             let k = if ch == 0 { -0.625 } else { 0.625 };
             let v = allpass(memory, line, self.lp[ch], k);

@@ -55,7 +55,7 @@ impl Allocator {
         self.priority = std::array::from_fn(|i| i as u8);
         self.interval = 1;
         self.rng = 0x21;
-        self.clock.init();
+        self.clock.init(48000.);
     }
 
     pub(super) fn gate(&mut self, high: bool) {
@@ -88,67 +88,13 @@ impl Allocator {
             fade: 1.,
             decrement: 0.,
         };
-        let t = self.interval;
+        let remaining = std::array::from_fn(|i| self.voices[i].remaining);
+        let fades = fade_order(&mut self.priority, remaining, self.interval, 48000., p.mono);
         self.interval = 0;
-        if p.mono {
-            self.priority.rotate_left(1);
-            for (i, &slot) in self.priority[..31].iter().enumerate() {
-                self.voices[slot as usize].fade_out(if i == 0 { t.min(240) } else { 240 });
+        for (&slot, duration) in self.priority.iter().zip(fades) {
+            if duration > 0 {
+                self.voices[slot as usize].fade_out(duration);
             }
-            return;
-        }
-        let fade = if t < 1200 {
-            self.priority.rotate_left(1);
-            if t > 240 {
-                [240, 240, t + 1, 4800]
-            } else {
-                [t + 1, 240, 240, 4800]
-            }
-        } else {
-            self.prioritize();
-            [240, 240, t.min(4800), t.max(4800)]
-        };
-        for (&slot, time) in self.priority.iter().zip(fade) {
-            self.voices[slot as usize].fade_out(time);
-        }
-    }
-
-    // A four-entry max heap keeps the same ordering of tied voices as the
-    // original partial sort. Ties affect which still-sounding grain fades next.
-    fn prioritize(&mut self) {
-        let left = |slot: u8| self.voices[usize::from(slot)].remaining;
-        let q = &mut self.priority;
-        let sift = |heap: &mut [u8], start: usize, value| {
-            let mut hole = start;
-            while 2 * hole + 1 < heap.len() {
-                let mut child = 2 * hole + 1;
-                if child + 1 < heap.len() && left(heap[child]) <= left(heap[child + 1]) {
-                    child += 1;
-                }
-                heap[hole] = heap[child];
-                hole = child;
-            }
-            while hole > start && left(heap[(hole - 1) / 2]) < left(value) {
-                heap[hole] = heap[(hole - 1) / 2];
-                hole = (hole - 1) / 2;
-            }
-            heap[hole] = value;
-        };
-        for i in [1, 0] {
-            let value = q[i];
-            sift(&mut q[..4], i, value);
-        }
-        for i in 4..q.len() {
-            if left(q[i]) < left(q[0]) {
-                let value = q[i];
-                q[i] = q[0];
-                sift(&mut q[..4], 0, value);
-            }
-        }
-        for i in (1..4).rev() {
-            let value = q[i];
-            q[i] = q[0];
-            sift(&mut q[..i], 0, value);
         }
     }
 
@@ -186,5 +132,77 @@ impl Allocator {
         }
         self.interval = self.interval.saturating_add(1);
         out
+    }
+}
+
+/// Orders the 32 grain slots and assigns fade times for the next steals.
+pub(super) fn fade_order(
+    priority: &mut [u8; 32],
+    remaining: [i32; 32],
+    interval: i32,
+    rate: f32,
+    mono: bool,
+) -> [i32; 32] {
+    let instant = (rate * 0.005) as i32;
+    let preempt = (rate * 0.1) as i32;
+    let mut fades = [0; 32];
+    if mono {
+        priority.rotate_left(1);
+        fades[..31].fill(instant);
+        fades[0] = interval.min(instant);
+    } else if interval < (rate * 0.025) as i32 {
+        priority.rotate_left(1);
+        fades[..4].copy_from_slice(&if interval > instant {
+            [instant, instant, interval + 1, preempt]
+        } else {
+            [interval + 1, instant, instant, preempt]
+        });
+    } else {
+        prioritize(priority, remaining);
+        fades[..4].copy_from_slice(&[
+            instant,
+            instant,
+            interval.min(preempt),
+            interval.max(preempt),
+        ]);
+    }
+    fades
+}
+
+// A four-entry max heap keeps the same ordering of tied voices as the
+// original partial sort. Ties affect which still-sounding grain fades next.
+fn prioritize(q: &mut [u8; 32], remaining: [i32; 32]) {
+    let left = |slot: u8| remaining[usize::from(slot)];
+    let sift = |heap: &mut [u8], start: usize, value| {
+        let mut hole = start;
+        while 2 * hole + 1 < heap.len() {
+            let mut child = 2 * hole + 1;
+            if child + 1 < heap.len() && left(heap[child]) <= left(heap[child + 1]) {
+                child += 1;
+            }
+            heap[hole] = heap[child];
+            hole = child;
+        }
+        while hole > start && left(heap[(hole - 1) / 2]) < left(value) {
+            heap[hole] = heap[(hole - 1) / 2];
+            hole = (hole - 1) / 2;
+        }
+        heap[hole] = value;
+    };
+    for i in [1, 0] {
+        let value = q[i];
+        sift(&mut q[..4], i, value);
+    }
+    for i in 4..q.len() {
+        if left(q[i]) < left(q[0]) {
+            let value = q[i];
+            q[i] = q[0];
+            sift(&mut q[..4], 0, value);
+        }
+    }
+    for i in (1..4).rev() {
+        let value = q[i];
+        q[i] = q[0];
+        sift(&mut q[..i], 0, value);
     }
 }

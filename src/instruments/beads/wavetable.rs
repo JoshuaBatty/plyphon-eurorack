@@ -126,25 +126,8 @@ impl WavetableGrain {
         self.previous = next;
         let sample = (self.lp2 * self.quantizer).trunc() / self.quantizer;
         if !frozen {
-            self.env_value = match self.stage {
-                0 => envelope.curve(self.env_phase, self.env_phase),
-                1 => 1.,
-                _ => {
-                    let t = 1. - self.env_phase;
-                    envelope.curve(t, (t * t) * (t * t))
-                }
-            };
-            self.env_phase += self.env_step;
-            if self.env_phase >= 1. {
-                let carry = (self.env_phase - 1.) / self.env_step;
-                self.stage += 1;
-                self.env_step = match self.stage {
-                    1 => envelope.sustain.recip(),
-                    2 => envelope.release.recip(),
-                    _ => 0.,
-                };
-                self.env_phase = carry * self.env_step;
-            }
+            self.env_value =
+                envelope.sample(&mut self.stage, &mut self.env_phase, &mut self.env_step);
         }
         for (out, gain) in output.iter_mut().zip(self.gains) {
             *out += sample * (self.env_value * fade) * gain;
