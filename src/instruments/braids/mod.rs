@@ -5,6 +5,7 @@ mod analog_voice;
 mod digital;
 mod formants;
 mod harmonics;
+mod noise;
 mod saws;
 mod synthesis;
 mod waveline;

@@ -182,6 +182,44 @@ fn wave_line_holds_the_last_wave_at_the_end_of_the_scan() {
     assert!(full[1024..].iter().any(|x| x.abs() > 0.01));
 }
 
+#[test]
+fn noise_models_match_the_native_macro_oscillator() {
+    for (index, hashes) in [
+        (
+            32,
+            [
+                0x147f607b, 0xce77fa53, 0x460d39f9, 0x90ee6756, 0x9b002d2d, 0x2d85320e,
+            ],
+        ),
+        (
+            33,
+            [
+                0x120063fd, 0xe006f307, 0x2fb4c5f9, 0x10e97d4d, 0xa632187f, 0x005dbabd,
+            ],
+        ),
+        (
+            34,
+            [
+                0xcc0e0dc5, 0x6e8004f8, 0x5b066dc5, 0xf68f3f0e, 0x5efdecbe, 0x6fd71af9,
+            ],
+        ),
+        (
+            35,
+            [
+                0x5592dc02, 0x531447d4, 0x4bb6aac3, 0xe2684dc5, 0xbf331ad7, 0x1f7c1451,
+            ],
+        ),
+        (
+            36,
+            [
+                0x99fb0dc5, 0xcf6b2dbb, 0xc4e6ccbb, 0xc813b041, 0x44b99d87, 0xe4f0085f,
+            ],
+        ),
+    ] {
+        check_digital(index, hashes);
+    }
+}
+
 fn check_digital(selection: u32, hashes: [u32; 6]) {
     use plyphon::{AddAction, Options, ROOT_GROUP_ID};
     use plyphon_eurorack::{register, SYNTHDEFS};
@@ -245,7 +283,7 @@ fn check_digital(selection: u32, hashes: [u32; 6]) {
 
 #[test]
 fn native_braids_oscillators_hold_the_same_samples_at_host_rates() {
-    for model in 7..=31 {
+    for model in 7..=36 {
         let params = [
             ("model", model as f32),
             ("frequency", 880.),
