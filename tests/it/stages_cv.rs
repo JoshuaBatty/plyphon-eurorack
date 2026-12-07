@@ -21,7 +21,7 @@ fn single_segment_cv_matches_the_original_processors() {
         for block in [8, 64] {
             let audio = render_configured("eurorack.stages", &patch, &input, 2, 2, 31250., block);
             let mut hash = 14695981039346656037u64;
-            for s in audio.chunks_exact(2) {
+            for s in audio.as_chunks::<2>().0 {
                 for word in [(s[0] * 32768.).round() as i32 as u16 as u64, s[1] as u64] {
                     hash = (hash ^ word).wrapping_mul(1099511628211);
                 }
