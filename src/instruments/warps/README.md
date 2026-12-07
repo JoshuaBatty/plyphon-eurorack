@@ -36,7 +36,7 @@ The patch supplies normalized inputs to the filter bank.
 
 ## Panel morph
 
-Set `panel_algorithm` to 0–8 to select the original two-output modulator.
+Set `panel_algorithm` to 0â€“8 to select the original two-output modulator.
 Positions 0 through 5 follow the table above. Above 5 the comparator fades
 toward the raw modulator. The transition around 5.6 leads into the
 twenty-band vocoder. From 6 to 8 the control lengthens the release and
@@ -45,7 +45,7 @@ parameter or shifts the vocoder formants.
 
 With `carrier_shape=0`, the two drive controls set each input's VCA and
 saturation. The second output carries the gated, drive-scaled input sum.
-Shapes 1–3 use the internal carrier at `frequency` Hz. They change from
+Shapes 1â€“3 use the internal carrier at `frequency` Hz. They change from
 sine, triangle and saw to saw, pulse and filtered noise as the algorithm
 enters the vocoder range. The carrier input modulates the oscillator and the
 second output carries its waveform. The modulator drive remains active.
