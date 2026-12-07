@@ -1,5 +1,7 @@
 //! Warps cross-modulation before the output converter.
 
+mod carrier;
+pub(crate) mod panel;
 pub(crate) mod shifter;
 pub(crate) mod vocoder;
 
@@ -113,7 +115,7 @@ impl Parameters {
                 let sum = (m + c) * 0.7;
                 sum + (xor - sum) * t
             }
-            _ => {
+            5 => {
                 let stronger = m.abs() > c.abs();
                 let sequence = [
                     m.min(c),
@@ -125,12 +127,13 @@ impl Parameters {
                 let i = position as usize;
                 sequence[i] + (sequence[i + 1] - sequence[i]) * position.fract()
             }
+            _ => m,
         }
     }
 }
 
 impl CrossMod {
-    fn tick(&mut self, m: f32, c: f32, p: &Parameters) -> f32 {
+    fn tick(&mut self, m: f32, c: f32, mut apply: impl FnMut(f32, f32) -> f32) -> f32 {
         self.modulator.rotate_right(1);
         self.carrier.rotate_right(1);
         self.modulator[0] = m;
@@ -146,7 +149,7 @@ impl CrossMod {
                 m += self.modulator[i] * h;
                 c += self.carrier[i] * h;
             }
-            self.output[5 - phase] = p.apply(m, c);
+            self.output[5 - phase] = apply(m, c);
         }
         let mut sample = 0.;
         for i in (0..48).rev() {
@@ -177,7 +180,7 @@ impl Unit for CrossMod {
         for i in 0..ctx.outs.audio(0).len() {
             let m = inlet(ctx, 0, i).clamp(-1., 1.);
             let c = inlet(ctx, 1, i).clamp(-1., 1.);
-            ctx.outs.audio(0)[i] = self.tick(m, c, &p);
+            ctx.outs.audio(0)[i] = self.tick(m, c, |m, c| p.apply(m, c));
         }
         DoneAction::Nothing
     }

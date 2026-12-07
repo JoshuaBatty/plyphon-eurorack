@@ -164,6 +164,8 @@ def import_tables(source):
     tables["instruments/clouds/tables/atan.u16le"] = struct.pack("<513H", *(int(x.strip(), 0) for x in data.split(",") if x.strip()))
 
     bank = resources["warps"]
+    oscillator = [float(x) for name in ("sin", "midi_to_f_high", "midi_to_f_low") for x in read_table(bank, "lut_" + name)]
+    tables["instruments/warps/tables/carrier.f32le"] = struct.pack(f"<{len(oscillator)}f", *oscillator)
     bands = [float(x) for name in read_table(bank, "filter_bank_table") for x in read_table(bank, name)]
     fir = (source / "warps/dsp/sample_rate_conversion_filters.h").read_text(encoding="utf-8")
     filters = []

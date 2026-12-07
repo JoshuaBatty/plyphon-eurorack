@@ -70,6 +70,7 @@ const RIPPLES: &str = "EurorackRipples";
 const SHELVES: &str = "EurorackShelves";
 const CROSS_MOD: &str = "EurorackCrossMod";
 const WARPS_SHIFTER: &str = "EurorackWarpsShifter";
+const WARPS_PANEL: &str = "EurorackWarpsPanel";
 const WARPS_VOCODER: &str = "EurorackWarpsVocoder";
 const STREAMS_GAIN: &str = "EurorackStreamsGain";
 const RESONATOR: &str = "EurorackResonator";
@@ -129,6 +130,7 @@ pub const UNITS: &[&str] = &[
     CLOUDS_SPECTRAL,
     CLOUDS_ROOM,
     CLOUDS_TAPE,
+    WARPS_PANEL,
 ];
 
 /// Adds the collection's native unit generators to a host's registry.
@@ -153,6 +155,7 @@ pub fn register(registry: &mut UnitRegistry) {
     install::<instruments::frames::PolyLfo>(registry, FRAMES_LFO, &[6], 4);
     install::<instruments::tides2::Ramps>(registry, TIDES2_RAMPS, &[4], 4);
     install::<instruments::tides::OutputStage>(registry, TIDES_OUTPUT, &[7], 2);
+    install::<instruments::warps::panel::Panel>(registry, WARPS_PANEL, &[8], 2);
     install::<instruments::warps::CrossMod>(registry, CROSS_MOD, &[5], 1);
     install::<instruments::warps::vocoder::Vocoder>(registry, WARPS_VOCODER, &[4], 1);
     install::<instruments::warps::shifter::Shifter>(registry, WARPS_SHIFTER, &[8], 2);

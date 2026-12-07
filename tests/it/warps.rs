@@ -234,3 +234,86 @@ fn shifting_a_tone_produces_complementary_sidebands_at_host_rates() {
         }
     }
 }
+
+#[test]
+fn original_panel_drives_carriers_and_morphs_through_the_vocoder() {
+    use plyphon::{AddAction, Options, ROOT_GROUP_ID};
+    use plyphon_eurorack::{register, SYNTHDEFS};
+    let positions = [0., 1.4, 2.5, 3.3, 4.7, 5.45, 5.58, 5.65, 6.8, 8.];
+    let input: Vec<_> = (0..7744)
+        .flat_map(|n| {
+            [
+                ((n * 1237 + n / 7) % 32749 - 16374) as f32 / 32768.,
+                ((n * 877 + n / 19) % 28672 - 14336) as f32 / 32768.,
+            ]
+        })
+        .collect();
+    for patch in 0..10 {
+        let (mut host, mut events, mut world) = plyphon::engine(Options {
+            sample_rate: 96000.,
+            block_size: 32,
+            input_channels: 2,
+            output_channels: 2,
+            ..Default::default()
+        });
+        register(host.registry_mut());
+        let (mut def, _, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
+            .unwrap()
+            .into_iter()
+            .find(|(d, _, _)| d.name == "eurorack.warps")
+            .unwrap();
+        for (name, v) in [
+            ("input_carrier", 2.),
+            ("input_modulator", 3.),
+            ("panel_algorithm", positions[patch]),
+            ("carrier_shape", (patch % 4) as f32),
+            ("carrier_drive", 0.73),
+            ("modulator_drive", 0.81),
+            ("timbre", 0.64),
+            ("frequency", 220.),
+        ] {
+            let i = def.param_index(name).unwrap();
+            def.params[i].default = v;
+        }
+        let changes = [
+            ("panel_algorithm", positions[(patch + 3) % 10]),
+            ("carrier_shape", ((patch + 1) % 4) as f32),
+            ("timbre", 0.23),
+            ("frequency", 440.),
+            ("modulator_drive", 0.57),
+        ]
+        .map(|(name, v)| (def.param_index(name).unwrap(), v));
+        host.add_synthdef(def);
+        let node = host
+            .synth_new("eurorack.warps", ROOT_GROUP_ID, AddAction::Tail)
+            .unwrap();
+        let mut out = vec![0.; input.len()];
+        let boundary = 2 * 3840;
+        world.fill_duplex(&mut out[..boundary], 2, &input[..boundary], 2);
+        for (i, v) in changes {
+            host.set_control(node, i, v).unwrap();
+        }
+        world.fill_duplex(&mut out[boundary..], 2, &input[boundary..], 2);
+        while let Some(e) = events.poll() {
+            assert!(!matches!(e, plyphon::Event::SynthFailed { .. }), "{e:?}");
+        }
+        let mut probes = 0;
+        for row in include_str!("../reference/warps_panel.txt").lines() {
+            let v: Vec<i32> = row.split_whitespace().map(|s| s.parse().unwrap()).collect();
+            if v[0] as usize != patch {
+                continue;
+            }
+            probes += 1;
+            for ch in 0..2 {
+                let actual = (out[(v[1] as usize + 60) * 2 + ch] * 32768.).round() as i32;
+                assert!(
+                    (actual - v[2 + ch]).abs() <= 3,
+                    "patch {patch} frame {} ch {ch}: {actual} vs {}",
+                    v[1],
+                    v[2 + ch]
+                );
+            }
+        }
+        assert_eq!(probes, 65);
+    }
+}
