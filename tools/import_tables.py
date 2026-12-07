@@ -32,6 +32,7 @@ def import_tables(source):
         for module in ("rings", "elements", "braids", "plaits", "grids", "marbles", "warps", "peaks", "edges", "streams", "frames", "yarns", "tides", "beads", "stages")
     }
     for module, name, destination, fmt in [
+        ("stages", "lut_sine", "instruments/stages/tables/sine.f32le", "1281f"),
         ("stages", "lut_portamento_coefficient", "instruments/stages/tables/portamento.f32le", "512f"),
         ("beads", "wav_integrated_waves", "instruments/beads/tables/waves.i16le", "49920h"),
         ("frames", "lut_increments", "instruments/frames/tables/increments.u32le", "159I"),
