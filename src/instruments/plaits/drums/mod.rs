@@ -23,10 +23,7 @@ use bytemuck::{Pod, Zeroable};
 fn one_pole(out: &mut f32, input: f32, amount: f32) {
     *out += amount * (input - *out);
 }
-fn soft_clip(input: f32) -> f32 {
-    let x = input.clamp(-3., 3.);
-    x * (27. + x * x) / (27. + 9. * x * x)
-}
+use super::soft_clip;
 
 #[derive(Clone, Copy)]
 enum Mode {

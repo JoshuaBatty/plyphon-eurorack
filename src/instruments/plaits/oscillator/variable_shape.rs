@@ -19,6 +19,7 @@ pub(in super::super) struct VariableShapeOscillator {
     slave_frequency: f32,
     pw: f32,
     waveshape: f32,
+    phase_amount: f32,
 }
 
 impl VariableShapeOscillator {
@@ -33,6 +34,7 @@ impl VariableShapeOscillator {
         self.slave_frequency = 0.01;
         self.pw = 0.5;
         self.waveshape = 0.0;
+        self.phase_amount = 0.;
     }
 
     pub(in super::super) fn set_master_phase(&mut self, phase: f32) {
@@ -42,11 +44,36 @@ impl VariableShapeOscillator {
     #[inline]
     pub(in super::super) fn render(
         &mut self,
+        master_frequency: f32,
+        frequency: f32,
+        pw: f32,
+        waveshape: f32,
+        out: &mut [f32],
+    ) {
+        self.synthesize::<false>(true, master_frequency, frequency, pw, waveshape, 0., out);
+    }
+
+    pub(in super::super) fn render_phase(
+        &mut self,
+        sync: bool,
+        master_frequency: f32,
+        frequency: f32,
+        pw: f32,
+        amount: f32,
+        out: &mut [f32],
+    ) {
+        self.synthesize::<true>(sync, master_frequency, frequency, pw, 0., amount, out);
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn synthesize<const PHASE: bool>(
+        &mut self,
+        sync: bool,
         mut master_frequency: f32,
         mut frequency: f32,
         mut pw: f32,
         waveshape: f32,
-
+        amount: f32,
         out: &mut [f32],
     ) {
         if master_frequency >= 0.25 {
@@ -67,6 +94,7 @@ impl VariableShapeOscillator {
         let mut pwm = Ramp::new(&mut self.pw, pw, out.len());
         let mut waveshape_modulation = Ramp::new(&mut self.waveshape, waveshape, out.len());
 
+        let mut phase_mod = Ramp::new(&mut self.phase_amount, amount, out.len());
         let mut next_sample = self.next_sample;
 
         for out_sample in out.iter_mut() {
@@ -88,7 +116,11 @@ impl VariableShapeOscillator {
 
             {
                 self.master_phase += master_frequency;
-                if self.master_phase >= 1.0 {
+                if !sync {
+                    if self.master_phase >= 1. {
+                        self.master_phase -= 1.;
+                    }
+                } else if self.master_phase >= 1.0 {
                     self.master_phase -= 1.0;
                     reset_time = self.master_phase / master_frequency;
 
@@ -167,7 +199,18 @@ impl VariableShapeOscillator {
             );
             self.previous_pw = pw;
 
-            *out_sample = 2.0 * this_sample - 1.0;
+            *out_sample = if PHASE {
+                let mut phasor = self.master_phase;
+                if sync {
+                    let w = 4. * (1. - phasor) * phasor;
+                    this_sample *= w * (2. - w);
+                    let p2 = phasor * phasor;
+                    phasor += (p2 * p2 - phasor) * (pw - 0.5).abs() * 2.;
+                }
+                phasor + phase_mod.next() * this_sample
+            } else {
+                2.0 * this_sample - 1.0
+            };
         }
 
         self.next_sample = next_sample;

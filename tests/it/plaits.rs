@@ -13,6 +13,14 @@ fn oscillators_track_upstream_through_pitch_and_curve_changes() {
         (11., include_str!("../reference/plaits_swarm.txt")),
         (12., include_str!("../reference/plaits_modal.txt")),
         (13., include_str!("../reference/plaits_string.txt")),
+        (
+            16.,
+            include_str!("../reference/plaits_virtual_analog_vcf.txt"),
+        ),
+        (
+            17.,
+            include_str!("../reference/plaits_phase_distortion.txt"),
+        ),
         (14., include_str!("../reference/plaits_particle.txt")),
         (6., include_str!("../reference/plaits_virtual_analog.txt")),
     ] {
@@ -141,7 +149,8 @@ fn check_engine(selection: f32, reference: &str, strike: bool) {
                     5 => (raw * [0.7, 0.6][lane]).clamp(-1., 1.),
                     6..=10 => (raw * 0.8).clamp(-1., 1.),
                     12..=13 | 15 => (raw * if lane == 0 { 1. } else { 0.8 }).clamp(-1., 1.),
-                    14 => raw.clamp(-1., 1.),
+                    17 => (raw * 0.7).clamp(-1., 1.),
+                    16 | 14 => raw.clamp(-1., 1.),
                     _ => raw,
                 };
                 // Vowel strikes also pass through the separate LPG after this raw-engine reference.

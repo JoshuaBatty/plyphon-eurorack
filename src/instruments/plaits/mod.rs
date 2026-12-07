@@ -1,5 +1,6 @@
 //! Selectable macro oscillator engines with independent main and auxiliary outputs.
 
+mod analog_vcf;
 mod block;
 mod chord;
 mod drums;
@@ -9,6 +10,7 @@ mod low_pass_gate;
 mod noise;
 mod oscillator;
 mod particle;
+mod phase_distortion;
 mod physical;
 mod speech;
 mod swarm;
@@ -79,6 +81,8 @@ pub(crate) struct OscillatorVoice {
     modal: physical::Modal,
     particles: particle::Particles,
     speech: speech::Speech,
+    vcf: analog_vcf::AnalogVcf,
+    phase_distortion: phase_distortion::PhaseDistortion,
     chord: chord::Chord,
     swarm: swarm::SwarmEngine,
     bass_drum: drums::BassDrumEngine,
@@ -110,7 +114,9 @@ impl OscillatorVoice {
             12 => self.modal.init(),
             13 => self.strings.init(ctx.aux.f32_mut()),
             14 => self.particles.init(ctx.aux.f32_mut()),
-            _ => self.speech.init(),
+            15 => self.speech.init(),
+            16 => self.vcf.init(),
+            _ => self.phase_distortion.init(),
         }
         if model >= 3 {
             self.block = block::Block::new();
@@ -120,7 +126,7 @@ impl OscillatorVoice {
 
 impl Unit for OscillatorVoice {
     fn init(&mut self, ctx: &mut ProcessCtx<'_>) -> DoneAction {
-        self.select(ctx.ins.control(4).round().clamp(0., 15.) as u32, ctx);
+        self.select(ctx.ins.control(4).round().clamp(0., 17.) as u32, ctx);
         if self.model == 0 {
             self.fm.init(ctx)
         } else {
@@ -131,7 +137,7 @@ impl Unit for OscillatorVoice {
     }
 
     fn process(&mut self, ctx: &mut ProcessCtx<'_>) -> DoneAction {
-        let model = ctx.ins.control(4).round().clamp(0., 15.) as u32;
+        let model = ctx.ins.control(4).round().clamp(0., 17.) as u32;
         if model != self.model {
             self.select(model, ctx);
         }
@@ -143,6 +149,8 @@ impl Unit for OscillatorVoice {
             12..=13 => [-1., 0.8],
             14 => [-2., 1.],
             15 => [-0.7, 0.8],
+            16 => [1., 1.],
+            17 => [0.7, 0.7],
             _ => [0.8, 0.8],
         };
         let mut speech_plays_word = false;
@@ -192,6 +200,8 @@ impl Unit for OscillatorVoice {
                             12 => self.modal.fill(&p, strike, accent, seed, lanes),
                             13 => self.strings.fill(&p, strike, accent, seed, lanes, memory),
                             14 => self.particles.fill(&p, strike, seed, lanes, memory),
+                            16 => self.vcf.fill(&p, lanes),
+                            17 => self.phase_distortion.fill(&p, lanes),
                             _ => self
                                 .speech
                                 .fill(&p, bank, strike, seed, accent, expression, lanes),
@@ -219,6 +229,11 @@ impl Unit for OscillatorVoice {
         }
         result
     }
+}
+
+fn soft_clip(input: f32) -> f32 {
+    let x = input.clamp(-3., 3.);
+    x * (27. + x * x) / (27. + 9. * x * x)
 }
 
 fn sine(phase: f32) -> f32 {
