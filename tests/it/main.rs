@@ -24,6 +24,7 @@ mod rings_fm;
 mod rings_poly;
 mod rings_reverb;
 mod stages;
+mod stages_cv;
 mod streams;
 mod tides;
 mod tides2;

@@ -1,6 +1,8 @@
 //! A group of up to six gated segments or one free-running modulation oscillator.
 //! Ramp and hold segments advance by elapsed time. A step waits for a new edge.
 
+pub(crate) mod cv;
+
 use bytemuck::{Pod, Zeroable};
 use plyphon_unit::unit::{DoneAction, ProcessCtx, Unit};
 
