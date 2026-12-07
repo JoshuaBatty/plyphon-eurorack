@@ -33,7 +33,6 @@ pub(super) struct Saws {
     time: u32,
     index: u32,
     resonance: i32,
-    line: [i16; 8192],
 }
 
 impl Saws {
@@ -75,7 +74,7 @@ impl Saws {
         }
     }
 
-    pub(super) fn tick(&mut self, model: u32, frame: u32, sync: bool) -> i32 {
+    pub(super) fn tick(&mut self, model: u32, frame: u32, sync: bool, line: &mut [i16]) -> i32 {
         if model == FIRST {
             if sync {
                 self.phases[1..].fill(0);
@@ -95,11 +94,11 @@ impl Saws {
         } else {
             let (input, _) = self.oscillator.tick(u8::from(sync), frame);
             let offset = self.index.wrapping_sub(self.time >> 16);
-            let a = i32::from(self.line[(offset & 8191) as usize]);
-            let b = i32::from(self.line[(offset.wrapping_sub(1) & 8191) as usize]);
+            let a = i32::from(line[(offset & 8191) as usize]);
+            let b = i32::from(line[(offset.wrapping_sub(1) & 8191) as usize]);
             let delayed = a + (((b - a) * ((self.time & 65535) as i32 >> 1)) >> 15);
             let feedback = ((delayed * self.resonance) >> 15) + (input >> 1);
-            self.line[self.index as usize] = feedback.clamp(-32767, 32767) as i16;
+            line[self.index as usize] = feedback.clamp(-32767, 32767) as i16;
             self.index = (self.index + 1) & 8191;
             ((input + delayed * 2) >> 1).clamp(-32767, 32767)
         }
