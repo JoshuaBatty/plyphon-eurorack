@@ -5,9 +5,7 @@ use plyphon_unit::unit::ProcessCtx;
 
 const ORGAN: [usize; 8] = [0, 1, 2, 3, 5, 7, 9, 11];
 
-fn sine(phase: f32) -> f32 {
-    crate::dsp::table(super::SINE, phase.fract() * 512.)
-}
+use super::sine;
 
 fn spectrum(
     amplitudes: &mut [f32],
@@ -64,17 +62,27 @@ impl Harmonics {
 
     pub(super) fn render(&mut self, ctx: &mut ProcessCtx<'_>) {
         let rate = ctx.audio.sample_rate as f32;
-        let f0 = (ctx.ins.control(0).clamp(8., 16000.) / rate).min(0.5);
+        let hz = ctx.ins.control(0).clamp(8., 16000.);
         let harmonics = ctx.ins.control(1).clamp(0., 1.);
         let timbre = ctx.ins.control(2).clamp(0., 1.);
         let morph = ctx.ins.control(3).clamp(0., 1.);
+        if let Some((out, aux)) = ctx.outs.audio_pair(0, 1) {
+            self.fill(rate, [hz, harmonics, timbre, morph], out, aux);
+        }
+    }
+
+    pub(super) fn fill(
+        &mut self,
+        rate: f32,
+        [hz, harmonics, timbre, morph]: [f32; 4],
+        out: &mut [f32],
+        aux: &mut [f32],
+    ) {
+        let f0 = (hz / rate).min(0.5);
         let slope = 0.01 + 1.99 * ((1. - 0.6 * harmonics) * morph).powi(3);
         let bumps = 16. * harmonics * harmonics;
         // The firmware updates the spectrum every twelve hardware samples.
         let interval = super::control_interval(rate);
-        let Some((out, aux)) = ctx.outs.audio_pair(0, 1) else {
-            return;
-        };
         for (main, organ) in out.iter_mut().zip(aux) {
             if self.remaining == 0 {
                 self.update(f0, timbre, slope, bumps, interval);

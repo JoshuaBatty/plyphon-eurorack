@@ -1,14 +1,16 @@
 //! The string delay, loop losses and two pickups shared by the string models.
 
-use super::{read, write, Filter, FILTER_SHIFT};
-use crate::dsp::filter::accurate_tangent;
+use super::{
+    delay::{at, dc_block, hermite, read, write},
+    filter::{accurate_tangent, Filter},
+};
 use bytemuck::{Pod, Zeroable};
 
-pub(super) const LINE_LENGTH: usize = 2048;
+pub(crate) const LINE_LENGTH: usize = 2048;
 
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
-pub(super) struct StringLoop {
+pub(crate) struct StringLoop {
     head: u32,
     loss_filter: Filter,
     // Delay, pickup position, dispersion, filter compensation, FIR brightness and gain.
@@ -21,7 +23,7 @@ pub(super) struct StringLoop {
     previous_pickups: [f32; 2],
 }
 
-pub(super) struct StringSettings {
+pub(crate) struct StringSettings {
     pub frequency: f32,
     pub brightness: f32,
     pub damping: f32,
@@ -30,11 +32,11 @@ pub(super) struct StringSettings {
 }
 
 impl StringLoop {
-    pub(super) fn start(&mut self, rate: f32) {
+    pub(crate) fn start(&mut self, rate: f32) {
         self.previous[0] = rate / 220.;
     }
 
-    pub(super) fn configure(
+    pub(crate) fn configure(
         &mut self,
         rate: f32,
         settings: StringSettings,
@@ -77,7 +79,23 @@ impl StringLoop {
         self.step = std::array::from_fn(|i| (targets[i] - self.previous[i]) / frames.max(1) as f32);
     }
 
-    pub(super) fn tick(
+    pub(crate) fn source_ticks(&self, frames: usize) -> usize {
+        if self.ratio == 1. {
+            return frames;
+        }
+        let mut phase = self.source_phase;
+        let mut count = 0;
+        for _ in 0..frames {
+            phase += self.ratio;
+            if phase > 1. {
+                phase -= 1.;
+                count += 1;
+            }
+        }
+        count
+    }
+
+    pub(crate) fn tick(
         &mut self,
         line: &mut [f32],
         excitation: f32,
@@ -106,5 +124,54 @@ impl StringLoop {
             self.previous_pickups[k]
                 + self.source_phase * (self.pickups[k] - self.previous_pickups[k])
         })
+    }
+}
+
+const FILTER_SHIFT: &[u8; 257 * 4] = include_bytes!("tables/filter-shift.f32le");
+
+#[repr(C)]
+#[derive(Clone, Copy, Pod, Zeroable)]
+pub(crate) struct Dispersion {
+    stretch: [f32; 1024],
+    stretch_head: u32,
+    bridge_dc: [f32; 2],
+    curved_bridge: f32,
+    dispersion_noise: f32,
+    pub(crate) noise_filter: f32,
+    pub(crate) bridge_pole: f32,
+}
+
+impl Dispersion {
+    pub(crate) fn feedback(
+        &mut self,
+        string: &[f32],
+        head: u32,
+        delay: f32,
+        dispersion: f32,
+        random: f32,
+    ) -> f32 {
+        let noise_filter = self.noise_filter;
+        let random = random / (0.2 + noise_filter);
+        self.dispersion_noise += noise_filter * (random - self.dispersion_noise);
+        let noise_amount = (4. * (dispersion - 0.75).max(0.)).powi(2) * 0.025;
+        let bend = (-dispersion).max(0.);
+        let delay = delay
+            * (1. + self.dispersion_noise * noise_amount - self.curved_bridge * bend * bend * 0.01);
+        let stretch = delay * dispersion.max(0.) * (2. - dispersion) * 0.475;
+        let main = delay - stretch;
+        let wave = if stretch >= 4. && main >= 4. {
+            let gain = -0.618 * dispersion / (0.15 + dispersion.abs());
+            let read = at(&self.stretch, self.stretch_head, stretch as i32);
+            let input = hermite(string, head, main) + gain * read;
+            write(&mut self.stretch, &mut self.stretch_head, input);
+            read - gain * input
+        } else {
+            hermite(string, head, delay)
+        };
+        let ac = dc_block(wave, &mut self.bridge_dc, self.bridge_pole);
+        let wave = wave + bend * (ac - wave);
+        let value = wave.abs() - 0.025;
+        self.curved_bridge = (value.abs() + value) * if wave > 0. { 1. } else { -1.5 };
+        wave
     }
 }
