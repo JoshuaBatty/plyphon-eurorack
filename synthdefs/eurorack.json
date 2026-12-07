@@ -412,7 +412,10 @@
         {"name": "smoothness", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "mode", "role": "dropdown", "options": ["Cycle", "Triggered"]},
         {"name": "out", "role": "output_bus"},
-        {"name": "output_stage", "role": "dropdown", "options": ["Classic", "Original Tides filter and folder"]}
+        {"name": "output_stage", "role": "dropdown", "options": ["Classic", "Original Tides filter and folder"]},
+        {"name": "function", "role": "dropdown", "options": ["Use mode", "Attack and decay", "Cycle", "Gate-held attack and release"]},
+        {"name": "input_clock", "role": "input_bus"},
+        {"name": "clock_ratio", "role": "value", "min": -11, "max": 11, "warp": "linear", "unit": "index"}
       ]
     },
     {
