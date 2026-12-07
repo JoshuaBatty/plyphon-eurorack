@@ -418,7 +418,7 @@ fn previous_plaits_unit_arities_keep_their_continuous_outputs() {
     use plyphon::{AddAction, Options, ROOT_GROUP_ID};
     use plyphon_eurorack::{register, SYNTHDEFS};
     let expected = render_at("eurorack.plaits", &[], &[0.; 512], 2, 48000., 64);
-    for count in [5, 9, 11, 14] {
+    for count in [5, 9, 11, 14, 16] {
         let (mut host, mut events, mut world) = plyphon::engine(Options {
             input_channels: 1,
             output_channels: 2,

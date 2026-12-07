@@ -33,7 +33,12 @@ and `timbre` and `morph` to change its tone.
 
 The low-pass gate (LPG) starts in **Open** mode. Route an input bus to `input_lpg` and
 select **Trigger** to play notes with a pulse. Select **Level CV** to control the level
-with a 0–1 signal. For voices that use the LPG, `decay` sets the release time and
+with a 0–1 signal. To supply both note events and velocity, select **Trigger**,
+route gate pulses to `input_lpg`, and send a 0–1 velocity signal to `input_level`.
+The engine reads this level on its synthesis clock. Hold it across each delayed
+trigger, or vary it continuously for voices that use the LPG. A patched
+`input_level` drives the LPG in Open mode as well. Its default bus is −1.
+For voices that use the LPG, `decay` sets the release time and
 `lpg_colour` opens the filter. The drum and physical models use their own envelopes.
 
 In Trigger mode, `pitch_modulation`, `timbre_modulation` and `morph_modulation`

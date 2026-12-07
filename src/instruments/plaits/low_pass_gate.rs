@@ -49,7 +49,16 @@ impl LowPassGate {
         model: u32,
         depth: &super::modulation::Depths,
     ) {
-        let mode = ctx.ins.control(6).round().clamp(0., 2.) as u32;
+        let level_port = super::level_port(ctx);
+        let mode = if level_port == Some(16) {
+            if base.patched {
+                3
+            } else {
+                2
+            }
+        } else {
+            ctx.ins.control(6).round().clamp(0., 2.) as u32
+        };
         if mode != self.mode {
             *self = Self {
                 mode,
@@ -70,6 +79,7 @@ impl LowPassGate {
         let seconds = interval as f32 / rate * (HARDWARE_RATE as f32 / 48_000.);
         let short_decay = 200. * seconds * semitones_to_ratio(-96. * decay);
         let tail = 20. * seconds * semitones_to_ratio(-72. * decay + 12. * colour) - short_decay;
+        let level_input = level_port.map(|p| (ctx.ins.audio(p), ctx.ins.control(p)));
         let input = ctx.ins.audio(5);
         let scalar = ctx.ins.control(5);
         let Some((main, aux)) = ctx.outs.audio_pair(0, 1) else {
@@ -79,15 +89,22 @@ impl LowPassGate {
         for (i, (a, b)) in main.iter_mut().zip(aux).enumerate() {
             let cv = input.get(i).copied().unwrap_or(scalar);
             let cv = if cv.is_finite() { cv } else { 0. };
-            if mode == 1 {
+            if base.patched {
                 self.trigger.observe(cv);
             }
             if self.remaining == 0 {
-                let level = if mode == 2 {
-                    (1.3 * cv / (0.3 + cv.abs())).clamp(0., 1.)
-                } else {
-                    let rise = self.trigger.tick();
+                let rise = base.patched && self.trigger.tick();
+                if base.patched {
                     depth.advance(&mut self.modulation, rise);
+                }
+                let level = if let Some((samples, scalar)) = level_input {
+                    let level = samples.get(i).copied().unwrap_or(scalar);
+                    if level.is_finite() {
+                        super::compressed_level(level)
+                    } else {
+                        0.
+                    }
+                } else {
                     let attack = if depth.raw[0] == 0. {
                         attack
                     } else {
