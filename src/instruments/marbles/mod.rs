@@ -1,8 +1,12 @@
 //! Marbles' sixteen-step déjà vu loop and clock generator.
 
 mod clock;
+mod output;
 mod ramp_extractor;
+mod scale;
+mod xy;
 pub(crate) use clock::TGenerator;
+pub(crate) use xy::XYGenerator;
 
 use bytemuck::{Pod, Zeroable};
 use plyphon_unit::unit::{DoneAction, ProcessCtx, Unit};
@@ -18,9 +22,13 @@ struct RandomLoop {
     seed: u32,
 }
 
+fn next_word(word: u32) -> u32 {
+    word.wrapping_mul(1664525).wrapping_add(1013904223)
+}
+
 impl RandomLoop {
     fn random<const FIRMWARE: bool>(&mut self) -> f32 {
-        self.seed = self.seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        self.seed = next_word(self.seed);
         if FIRMWARE {
             self.seed as f32 / WORD_RANGE
         } else {
@@ -36,10 +44,29 @@ impl RandomLoop {
     }
 
     fn next<const FIRMWARE: bool>(&mut self, memory: f32, length: u32) -> f32 {
+        let (_, index) = self.advance::<FIRMWARE>(memory, length, None);
+        let value = self.values[index as usize];
+        if FIRMWARE {
+            value.fract()
+        } else {
+            value
+        }
+    }
+    fn advance<const FIRMWARE: bool>(
+        &mut self,
+        memory: f32,
+        length: u32,
+        register: Option<f32>,
+    ) -> (Option<u32>, u32) {
         let probability = (2.0 * memory - 1.0).powi(2);
         let mutate = self.random::<FIRMWARE>() < probability;
+        let mut written = None;
         if mutate && memory <= 0.5 {
-            self.values[self.write as usize] = self.random::<FIRMWARE>();
+            written = Some(self.write);
+            self.values[self.write as usize] = match register {
+                Some(value) => 1.0 + value,
+                None => self.random::<FIRMWARE>(),
+            };
             self.write = (self.write + 1) % 16;
             self.step = length - 1;
         } else if mutate {
@@ -48,12 +75,7 @@ impl RandomLoop {
             self.step = (self.step + 1) % length;
         }
         let index = (self.write + 16 - length + self.step) % 16;
-        let value = self.values[index as usize];
-        if FIRMWARE {
-            value.fract()
-        } else {
-            value
-        }
+        (written, index)
     }
 }
 

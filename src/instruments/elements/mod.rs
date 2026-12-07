@@ -1,5 +1,6 @@
 //! Filtered mallet, plectrum and particle strikes for the Elements modal patch.
 
+pub(crate) mod body;
 mod particles;
 
 use crate::dsp::{filter::Filter, inlet};
