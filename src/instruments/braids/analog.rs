@@ -44,7 +44,7 @@ pub(super) fn interpolated(start: i32, end: i32, frame: u32) -> i32 {
 
 // A discontinuity spans the current sample and the next. Keeping both terms
 // also preserves the fractional reset time passed from a sync master.
-fn blep(t: u32) -> (i32, i32) {
+pub(super) fn blep(t: u32) -> (i32, i32) {
     let t = t.min(65535);
     let other = 65535 - t;
     (((t * t) >> 18) as i32, -(((other * other) >> 18) as i32))
