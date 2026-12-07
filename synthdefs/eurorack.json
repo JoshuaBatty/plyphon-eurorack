@@ -591,14 +591,19 @@
         {"name": "register_x", "role": "dropdown", "options": ["Random", "Register"]},
         {"name": "register_note", "role": "value", "min": -60, "max": 60, "warp": "linear", "unit": "semitones"},
         {"name": "input_register", "role": "input_bus"},
-        {"name": "scale", "role": "dropdown", "options": ["Major", "Minor", "Pentatonic", "Pelog", "Raag Bhairav", "Raag Shri"]},
+        {"name": "scale", "role": "dropdown", "options": ["Major", "Minor", "Pentatonic", "Pelog", "Raag Bhairav", "Raag Shri", "User"]},
         {"name": "spread_y", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "bias_y", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "steps_y", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "range_y", "role": "dropdown", "options": ["Narrow positive", "Positive", "Bipolar"]},
         {"name": "ratio_y", "role": "dropdown", "options": ["1:64", "1:48", "1:32", "1:24", "1:16", "1:12", "1:8", "1:6", "1:4", "1:3", "1:2", "1:1"]},
         {"name": "xy_units", "role": "dropdown", "options": ["Normalized", "Semitones"]},
-        {"name": "out_y", "role": "output_bus"}
+        {"name": "out_y", "role": "output_bus"},
+        {"name": "scale_edit", "role": "dropdown", "options": ["Play", "Learn", "Restore factory"]},
+        {"name": "learn_note", "role": "value", "min": -128, "max": 128, "warp": "linear", "unit": "semitones"},
+        {"name": "input_learn_note", "role": "input_bus"},
+        {"name": "learn_gate", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+        {"name": "input_learn_gate", "role": "input_bus"}
       ]
     },
     {

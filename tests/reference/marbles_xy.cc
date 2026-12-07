@@ -1,13 +1,38 @@
 // Compare complete X1/X2/X3/Y frames with the desktop build of the original generators.
 #include <cstdio>
 #include "marbles/random/x_y_generator.h"
+#include "marbles/scale_recorder.h"
 
 namespace marbles {
 // Extract this initializer from marbles/settings.cc when building the driver.
 #include "marbles_presets.inc"
 }
 
-int main() {
+void learned_scale() {
+  using namespace marbles;
+  ScaleRecorder recorder{};
+  recorder.Init();
+  for (float pitch : {0.12f, 4.4f, 7.9f, 12.0f, 11.95f, 4.5f, -11.8f, 4.45f, -0.12f}) {
+    recorder.NewNote(pitch / 12.0f);
+    recorder.AcceptNote();
+  }
+  Scale scale{};
+  if (!recorder.ExtractScale(&scale)) return;
+  Quantizer q{};
+  q.Init(scale);
+  for (float steps : {0.65f, 0.78f, 1.0f}) {
+    for (float pitch : {-8.0f, -4.0f, 0.3f, 4.4f, 7.9f, 10.5f}) {
+      float out = q.Process(pitch / 12.0f, 2.0f * steps - 1.0f, false);
+      std::printf("%.9g %.9g %.9g\n", steps, pitch, out * 12.0f);
+    }
+  }
+}
+
+int main(int argc, char**) {
+  if (argc > 1) {
+    learned_scale();
+    return 0;
+  }
   using namespace marbles;
   for (int scenario = 0; scenario < 8; ++scenario) {
     RandomGenerator t_rng{}, xy_rng{};
