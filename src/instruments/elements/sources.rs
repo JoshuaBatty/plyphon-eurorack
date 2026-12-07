@@ -132,6 +132,10 @@ pub(super) struct Sources {
     pad: u32,
 }
 impl Sources {
+    pub(super) fn string_noise(&mut self) -> f32 {
+        2. * random(&mut self.rng) - 1.
+    }
+
     pub(super) fn reset(&mut self) {
         *self = Self::zeroed();
         self.rng = 0x21;

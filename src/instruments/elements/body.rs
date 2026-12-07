@@ -25,6 +25,7 @@ const BOWED: usize = 8;
 #[derive(Clone, Copy, Pod, Zeroable)]
 struct Memory {
     air: AirMemory,
+    strings: super::strings::Strings,
     delays: [[f32; 1024]; BOWED],
     room: [i16; reverb::MEMORY],
 }
@@ -56,13 +57,13 @@ struct Body {
 }
 
 #[derive(Clone, Copy)]
-struct Settings {
-    frequency: f32,
-    geometry: f32,
-    brightness: f32,
-    damping: f32,
-    position: f32,
-    space: f32,
+pub(super) struct Settings {
+    pub(super) frequency: f32,
+    pub(super) geometry: f32,
+    pub(super) brightness: f32,
+    pub(super) damping: f32,
+    pub(super) position: f32,
+    pub(super) space: f32,
 }
 
 impl Body {
@@ -70,6 +71,7 @@ impl Body {
         *self = Self::zeroed();
         memory.delays.iter_mut().for_each(|d| d.fill(0.));
         memory.room.fill(0);
+        memory.strings.reset();
         memory.air = AirMemory::zeroed();
         self.sources.reset();
         self.room.reset(RATE);
@@ -119,6 +121,18 @@ impl Body {
         s: Settings,
         [raw, bow, mute, bleed]: [f32; 4],
     ) -> [f32; 2] {
+        if self.enabled >= 2 {
+            let [raw, center, side] = memory.strings.sample(
+                s,
+                self.enabled == 3,
+                raw,
+                mute,
+                self.tick,
+                &mut self.sources,
+            );
+            self.tick = (self.tick + 1) & 15;
+            return self.mix(memory, s, raw, center + bleed, side);
+        }
         if self.tick == 0 {
             self.configure(s, mute);
         }
@@ -160,7 +174,17 @@ impl Body {
         let difference = 0.13 * bow - feedback;
         let x = (difference * 6.).abs() + 0.75;
         self.bow_force = difference * (0.25 / x.powi(4)).clamp(0.0025, 0.245);
-        center += bleed;
+        self.mix(memory, s, raw, center + bleed, side)
+    }
+
+    fn mix(
+        &mut self,
+        memory: &mut Memory,
+        s: Settings,
+        raw: f32,
+        center: f32,
+        side: f32,
+    ) -> [f32; 2] {
         let space = s.space.min(1.);
         let raw_gain = (2. - space * 20.).clamp(0., 1.);
         let spread = (space - 0.1).max(0.);
@@ -222,6 +246,7 @@ impl Unit for Body {
             air: knob(21, 0.5, 0., 1.),
             strength: knob(3, 0.5, 0., 1.),
         });
+        let dc_model = knob(10, 1., 1., 3.).round() as u32;
         let audio = [0, 1, 2, 3].map(|port| ctx.ins.audio(port));
         let dc = [0, 1, 2, 3].map(|port| ctx.ins.control(port));
         let rate = ctx.audio.sample_rate;
@@ -233,8 +258,10 @@ impl Unit for Body {
             aux.fill(0.);
             return DoneAction::Nothing;
         };
-        if self.enabled == 0 {
+        let model = if knobs.is_some() { dc_model } else { 1 };
+        if self.enabled != model {
             self.reset(memory);
+            self.enabled = model;
         }
         for (i, (l, r)) in out.iter_mut().zip(aux).enumerate() {
             let source: [f32; 4] = std::array::from_fn(|k| {

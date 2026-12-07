@@ -3,6 +3,7 @@
 pub(crate) mod body;
 mod particles;
 mod sources;
+mod strings;
 
 use crate::dsp::{filter::Filter, inlet};
 use bytemuck::{Pod, Zeroable};

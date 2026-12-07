@@ -83,3 +83,8 @@ restarts playback. Strike Signature also sets the air sample offset.
 The reference drivers `elements_body.cc` and `elements_sources.cc`
 render the compiled original modal voice, including both external inputs,
 the individual exciters, repeated gates and a combined stereo patch.
+
+Select **String** for a single dispersive string. Geometry moves from a
+curved bridge to a stiff string. **Sympathetic strings** excites five
+strings with the same sources. Geometry selects one of eleven chord
+voicings. Position moves the second pickup on both string models.
