@@ -1,13 +1,20 @@
-// From the pinned eurorack checkout, compile with -DTEST -I. and link
-// plaits/dsp/engine/waveshaping_engine.cc, plaits/resources.cc and stmlib/dsp/units.cc.
-// Write stdout to plaits_waveshaping.txt. Each row is one pair before the output gain.
+// Compile from the pinned source with -DTEST -I. and link the engine's .cc,
+// plaits/resources.cc, stmlib/utils/random.cc and stmlib/dsp/units.cc.
+// Set ENGINE and ENGINE_HEADER for other engines. Each row is a pair before gain.
 #include <cstdio>
 #include <initializer_list>
-#include "plaits/dsp/engine/waveshaping_engine.h"
+#ifndef ENGINE
+#define ENGINE plaits::WaveshapingEngine
+#define ENGINE_HEADER "plaits/dsp/engine/waveshaping_engine.h"
+#endif
+#include ENGINE_HEADER
 
 int main() {
-  plaits::WaveshapingEngine engine;
-  engine.Init(nullptr);
+  static ENGINE engine;
+  alignas(16) static char memory[65536];
+  stmlib::BufferAllocator allocator(memory, sizeof(memory));
+  engine.Init(&allocator);
+  engine.LoadUserData(nullptr);
   engine.Reset();
   const float controls[][4] = {
     {57, 0.15f, 0, 0}, {69, 0.98f, 0.85f, 1},

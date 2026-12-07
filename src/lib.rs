@@ -69,9 +69,11 @@ const RIPPLES: &str = "EurorackRipples";
 const SHELVES: &str = "EurorackShelves";
 const CROSS_MOD: &str = "EurorackCrossMod";
 const WARPS_SHIFTER: &str = "EurorackWarpsShifter";
+const WARPS_VOCODER: &str = "EurorackWarpsVocoder";
 const STREAMS_GAIN: &str = "EurorackStreamsGain";
 const RESONATOR: &str = "EurorackResonator";
 const TAPE: &str = "EurorackTape";
+const BEADS_SYNTH: &str = "EurorackBeadsSynth";
 const BRANCHES: &str = "EurorackBranches";
 const T_GENERATOR: &str = "EurorackTGenerator";
 const DRUM_MAP: &str = "EurorackDrumMap";
@@ -111,7 +113,9 @@ pub const UNITS: &[&str] = &[
     WARPS_SHIFTER,
     SNARE_DRUM,
     FRAMES_LFO,
+    BEADS_SYNTH,
     PEAKS_DRUMS,
+    WARPS_VOCODER,
     PEAKS_FUNCTION,
 ];
 
@@ -134,6 +138,7 @@ pub fn register(registry: &mut UnitRegistry) {
     install::<instruments::tides2::Ramps>(registry, TIDES2_RAMPS, &[4], 4);
     install::<instruments::tides::OutputStage>(registry, TIDES_OUTPUT, &[7], 2);
     install::<instruments::warps::CrossMod>(registry, CROSS_MOD, &[5], 1);
+    install::<instruments::warps::vocoder::Vocoder>(registry, WARPS_VOCODER, &[4], 1);
     install::<instruments::warps::shifter::Shifter>(registry, WARPS_SHIFTER, &[8], 2);
     install::<instruments::peaks::Functions>(registry, PEAKS_FUNCTION, &[8], 1);
     install::<instruments::peaks::Drums>(registry, PEAKS_DRUMS, &[7], 1);
@@ -144,6 +149,10 @@ pub fn register(registry: &mut UnitRegistry) {
     install::<instruments::shelves::Shelves>(registry, SHELVES, &[11], 7);
     install::<dsp::modal_resonator::Resonator>(registry, RESONATOR, &[7, 8], 2);
     registry.register(TAPE, Box::new(dsp::grain_buffer::Constructor));
+    registry.register(
+        BEADS_SYNTH,
+        Box::new(instruments::beads::synth::Constructor),
+    );
     install::<instruments::branches::Branches>(registry, BRANCHES, &[8], 4);
     install::<instruments::marbles::TGenerator>(registry, T_GENERATOR, &[13], 3);
     install::<instruments::grids::DrumMap>(registry, DRUM_MAP, &[12, 17], 6);
