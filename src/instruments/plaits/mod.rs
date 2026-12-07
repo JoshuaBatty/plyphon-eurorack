@@ -1,9 +1,12 @@
 //! Selectable macro oscillator engines with independent main and auxiliary outputs.
 
 mod block;
+mod formant;
 mod harmonics;
 mod low_pass_gate;
 mod noise;
+mod oscillator;
+mod virtual_analog;
 mod waveshaping;
 mod wavetable;
 
@@ -61,6 +64,8 @@ pub(crate) struct OscillatorVoice {
     block: block::Block,
     noise: noise::Noise,
     wavetable: wavetable::Wavetable,
+    formant: formant::Formant,
+    va: virtual_analog::VirtualAnalogEngine,
     fm: FmVoice,
     harmonics: harmonics::Harmonics,
     waveshaping: waveshaping::Waveshaping,
@@ -68,15 +73,27 @@ pub(crate) struct OscillatorVoice {
     model: u64,
 }
 
+impl OscillatorVoice {
+    fn select(&mut self, model: u64) {
+        self.model = model;
+        match model {
+            0 => self.fm = FmVoice::zeroed(),
+            1 => self.harmonics = harmonics::Harmonics::zeroed(),
+            2 => self.waveshaping = waveshaping::Waveshaping::new(),
+            3 => self.noise = noise::Noise::new(),
+            4 => self.wavetable = wavetable::Wavetable::new(),
+            5 => self.formant = formant::Formant::zeroed(),
+            _ => self.va.init(),
+        }
+        if model >= 3 {
+            self.block = block::Block::new();
+        }
+    }
+}
+
 impl Unit for OscillatorVoice {
     fn init(&mut self, ctx: &mut ProcessCtx<'_>) -> DoneAction {
-        self.model = ctx.ins.control(4).round().clamp(0., 4.) as u64;
-        self.waveshaping = waveshaping::Waveshaping::new();
-        self.block = block::Block::new();
-        self.wavetable = wavetable::Wavetable::new();
-        if self.model == 3 {
-            self.noise = noise::Noise::new();
-        }
+        self.select(ctx.ins.control(4).round().clamp(0., 6.) as u64);
         if self.model == 0 {
             self.fm.init(ctx)
         } else {
@@ -87,17 +104,9 @@ impl Unit for OscillatorVoice {
     }
 
     fn process(&mut self, ctx: &mut ProcessCtx<'_>) -> DoneAction {
-        let model = ctx.ins.control(4).round().clamp(0., 4.) as u64;
+        let model = ctx.ins.control(4).round().clamp(0., 6.) as u64;
         if model != self.model {
-            self.fm = FmVoice::zeroed();
-            self.harmonics = harmonics::Harmonics::zeroed();
-            self.waveshaping = waveshaping::Waveshaping::new();
-            self.block = block::Block::new();
-            self.wavetable = wavetable::Wavetable::new();
-            if model == 3 {
-                self.noise = noise::Noise::new();
-            }
-            self.model = model;
+            self.select(model);
         }
         let result = match model {
             0 => self.fm.process(ctx),
@@ -118,7 +127,11 @@ impl Unit for OscillatorVoice {
                     });
                 } else {
                     self.block
-                        .render(ctx, p.patched, |_, _, lanes| self.wavetable.fill(&p, lanes));
+                        .render(ctx, p.patched, |_, _, lanes| match model {
+                            4 => self.wavetable.fill(&p, lanes),
+                            5 => self.formant.fill(&p, lanes),
+                            _ => self.va.fill(&p, lanes),
+                        });
                 }
                 DoneAction::Nothing
             }
@@ -126,17 +139,26 @@ impl Unit for OscillatorVoice {
         if ctx.ins.len() == 9 {
             self.gate.process(ctx);
         }
-        if model == 4 {
+        if model >= 4 {
             // The wavetable differentiator can produce a large startup transient.
             // Apply the original voice gain and output limits after the LPG.
-            for lane in 0..2 {
+            let gains = match model {
+                4 => [0.6, 0.6],
+                5 => [0.7, 0.6],
+                _ => [0.8, 0.8],
+            };
+            for (lane, gain) in gains.into_iter().enumerate() {
                 for sample in ctx.outs.audio(lane) {
-                    *sample = (*sample * 0.6).clamp(-1., 1.);
+                    *sample = (*sample * gain).clamp(-1., 1.);
                 }
             }
         }
         result
     }
+}
+
+fn sine(phase: f32) -> f32 {
+    crate::dsp::table(SINE, phase.fract() * 512.)
 }
 
 fn sine_pm(phase: u32, pm: f32) -> f32 {

@@ -5,6 +5,8 @@ fn oscillators_track_upstream_through_pitch_and_curve_changes() {
     for (model, reference) in [
         (2., include_str!("../reference/plaits_waveshaping.txt")),
         (4., include_str!("../reference/plaits_wavetable.txt")),
+        (5., include_str!("../reference/plaits_grain.txt")),
+        (6., include_str!("../reference/plaits_virtual_analog.txt")),
     ] {
         check_engine(model, reference);
     }
@@ -52,10 +54,11 @@ fn check_engine(selection: f32, reference: &str) {
             for lane in 0..2 {
                 let actual = output[2 * i + lane] / 0.35;
                 let raw = reference.next().unwrap();
-                let expected = if selection == 4. {
-                    (raw * 0.6).clamp(-1., 1.)
-                } else {
-                    raw
+                let expected = match selection as u32 {
+                    4 => (raw * 0.6).clamp(-1., 1.),
+                    5 => (raw * [0.7, 0.6][lane]).clamp(-1., 1.),
+                    6 => (raw * 0.8).clamp(-1., 1.),
+                    _ => raw,
                 };
                 assert!(
                     (actual - expected).abs() < 0.00002,
@@ -67,6 +70,24 @@ fn check_engine(selection: f32, reference: &str) {
     assert!(reference.next().is_none());
     while let Some(event) = events.poll() {
         assert!(!matches!(event, plyphon::Event::SynthFailed { .. }));
+    }
+}
+
+#[test]
+fn wavetable_formant_and_virtual_analog_follow_the_lpg_across_host_blocks() {
+    for model in 4..=6 {
+        for rate in [44100., 96000.] {
+            let params = [("model", model as f32), ("lpg_mode", 1.), ("input_lpg", 2.)];
+            let mut gate = [0.; 3072];
+            gate[150] = 1.;
+            let render = |block| render_at("eurorack.plaits", &params, &gate, 2, rate, block);
+            let out = render(16);
+            assert_eq!(out, render(128));
+            assert!(out[..300].iter().all(|&v| v == 0.));
+            for lane in 0..2 {
+                assert!(out[800 + lane..].iter().step_by(2).any(|v| v.abs() > 1e-3));
+            }
+        }
     }
 }
 
