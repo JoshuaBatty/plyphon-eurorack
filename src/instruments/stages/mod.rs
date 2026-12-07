@@ -2,6 +2,7 @@
 //! Ramp and hold segments advance by elapsed time. A step waits for a new edge.
 
 pub(crate) mod cv;
+pub(crate) mod oscillator;
 
 use bytemuck::{Pod, Zeroable};
 use plyphon_unit::unit::{DoneAction, ProcessCtx, Unit};

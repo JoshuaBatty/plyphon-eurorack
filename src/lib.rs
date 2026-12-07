@@ -84,6 +84,7 @@ const T_GENERATOR: &str = "EurorackTGenerator";
 const DRUM_MAP: &str = "EurorackDrumMap";
 const WAVETABLE: &str = "EurorackWavetable";
 const SEQUENCE: &str = "EurorackSequence";
+const STAGE_OSCILLATOR: &str = "EurorackStageOscillator";
 const STAGE_CV: &str = "EurorackStageCv";
 const SEGMENTS: &str = "EurorackSegments";
 const FM_VOICE: &str = "EurorackFmVoice";
@@ -100,6 +101,7 @@ pub const UNITS: &[&str] = &[
     SEQUENCE,
     SEGMENTS,
     STAGE_CV,
+    STAGE_OSCILLATOR,
     FM_VOICE,
     RESONATOR_VOICE,
     OSCILLATOR_VOICE,
@@ -184,6 +186,7 @@ pub fn register(registry: &mut UnitRegistry) {
     install::<instruments::grids::DrumMap>(registry, DRUM_MAP, &[12, 17], 6);
     registry.register(WAVETABLE, Box::new(instruments::braids::Constructor));
     install::<instruments::marbles::Sequence>(registry, SEQUENCE, &[4], 1);
+    install::<instruments::stages::oscillator::Oscillator>(registry, STAGE_OSCILLATOR, &[4], 2);
     install::<instruments::stages::cv::Cv>(registry, STAGE_CV, &[4], 2);
     install::<instruments::stages::Segments>(registry, SEGMENTS, &[22, 23], 2);
     install::<instruments::plaits::FmVoice>(registry, FM_VOICE, &[4], 2);
