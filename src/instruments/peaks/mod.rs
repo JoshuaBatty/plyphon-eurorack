@@ -1,6 +1,9 @@
 //! The Peaks drums share pulse excitation, resonant filters and a 48 kHz clock.
 
+mod functions;
 mod metallic;
+mod pulses;
+pub(crate) use functions::Functions;
 mod snare;
 pub(crate) use metallic::Drums;
 pub(crate) use snare::SnareDrum;
