@@ -1,6 +1,29 @@
-//! Clouds grain windows and stereo looping delay.
+//! Clouds grain windows, stereo looping delay and time stretch.
 
 pub(crate) mod looping_delay;
+pub(crate) mod stretch;
+
+/// Reads a group of consecutive stereo frames, wrapping at the end of the recording.
+fn samples<const N: usize>(tape: &[[f32; 2]], recorded: u32, first: i32) -> [[f32; 2]; N] {
+    let mut i = first.rem_euclid(tape.len() as i32) as usize;
+    std::array::from_fn(|_| {
+        let frame = if i < recorded as usize {
+            tape[i]
+        } else {
+            [0.; 2]
+        };
+        i += 1;
+        if i == tape.len() {
+            i = 0;
+        }
+        frame
+    })
+}
+
+fn read_hermite(tape: &[[f32; 2]], recorded: u32, first: i32, t: f32) -> [f32; 2] {
+    let frames = samples::<4>(tape, recorded, first);
+    std::array::from_fn(|ch| crate::dsp::hermite(frames.map(|s| s[ch]), t))
+}
 
 pub(crate) fn gain(age: f32, duration: u32, window: f32) -> f32 {
     let phase = age / duration as f32;
