@@ -60,7 +60,26 @@ At 32 kHz the processor uses 4,096 samples per transform and advances by
 At other rates the patch holds inputs and averages each native output over
 the host sample. The spectral memory is independent of the two-second tape.
 
+## Stereo reverb
+
+Set `original_reverb=1` for the Clouds reverb on any playback mode.
+Four all-pass diffusers feed two cross-coupled delay paths at 32 kHz.
+The delay network uses 12 fractional bits and two modulation oscillators.
+Feedback raises the damping cutoff. While frozen, feedback also increases
+the reverb amount. Mix remains the final dry/wet control.
+
 ## Reproduce the reference
+
+The room fixture drives the original looping player into the stereo reverb,
+then samples the tail after both input channels fall silent.
+
+```sh
+c++ -std=gnu++14 -DTEST -O2 -ffp-contract=off -include cstring -I"$upstream" \
+  tests/reference/clouds_room.cc "$upstream/stmlib/dsp/units.cc" -o target/clouds-room
+target/clouds-room > target/clouds_room.txt
+diff -u tests/reference/clouds_room.txt target/clouds_room.txt
+```
+
 
 The spectral fixture renders the upstream stereo phase vocoder through four
 patches, then freezes each one after 16,384 samples. It includes a gated

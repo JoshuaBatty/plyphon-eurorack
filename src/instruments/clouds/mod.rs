@@ -2,6 +2,7 @@
 
 mod analysis;
 pub(crate) mod looping_delay;
+pub(crate) mod room;
 pub(crate) mod spectral;
 pub(crate) mod stretch;
 
