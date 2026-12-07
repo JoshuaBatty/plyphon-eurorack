@@ -3,11 +3,13 @@
 mod analog;
 mod analog_voice;
 mod digital;
+mod drums;
 mod formants;
 mod harmonics;
 mod noise;
 mod radio;
 mod saws;
+mod struck;
 mod synthesis;
 mod waveline;
 

@@ -241,12 +241,16 @@ fn radio_models_match_the_native_macro_oscillator() {
 }
 
 fn check_digital(selection: u32, hashes: [u32; 6]) {
+    check_reference(selection, hashes, false);
+}
+pub(super) fn check_reference(selection: u32, hashes: [u32; 6], retrigger: bool) {
     use plyphon::{AddAction, Options, ROOT_GROUP_ID};
     use plyphon_eurorack::{register, SYNTHDEFS};
+    let channels = if retrigger { 2 } else { 1 };
     let (mut host, mut events, mut world) = plyphon::engine(Options {
         sample_rate: 96000.,
         block_size: 16,
-        input_channels: 1,
+        input_channels: channels,
         output_channels: 1,
         ..Default::default()
     });
@@ -260,13 +264,23 @@ fn check_digital(selection: u32, hashes: [u32; 6]) {
     def.params[model].default = selection as f32;
     let input = def.param_index("input_sync").unwrap();
     def.params[input].default = 1.;
+    if retrigger {
+        let index = def.param_index("input_strike").unwrap();
+        def.params[index].default = 2.;
+    }
     let controls = ["frequency", "timbre", "color"].map(|name| def.param_index(name).unwrap());
     host.add_synthdef(def);
     let node = host
         .synth_new("eurorack.braids", ROOT_GROUP_ID, AddAction::Tail)
         .unwrap();
     let frames = if selection == 38 { 96000 } else { 3072 };
-    let gates: Vec<_> = (0..frames).map(sync).collect();
+    let mut gates = Vec::with_capacity(frames * channels);
+    for i in 0..frames {
+        gates.push(sync(i));
+        if retrigger {
+            gates.push(f32::from(i == 17 * 24 || i == 82 * 24));
+        }
+    }
     for ((pitch, timbre, color), reference) in [
         (45 * 128 + 7, 0, 0),
         (69 * 128, 25971, 16384),
@@ -290,7 +304,7 @@ fn check_digital(selection: u32, hashes: [u32; 6]) {
             host.set_control(node, index, value).unwrap();
         }
         let mut out = vec![0.; frames];
-        world.fill_duplex(&mut out, 1, &gates, 1);
+        world.fill_duplex(&mut out, 1, &gates, channels);
         let hash = out.iter().fold(2166136261u32, |hash, x| {
             let word = (x * (32768. / 0.35)).round() as i16 as u16;
             (hash ^ u32::from(word)).wrapping_mul(16777619)
@@ -304,9 +318,10 @@ fn check_digital(selection: u32, hashes: [u32; 6]) {
 
 #[test]
 fn native_braids_oscillators_hold_the_same_samples_at_host_rates() {
-    for model in 7..=38 {
+    for model in 7..=43 {
         let params = [
             ("model", model as f32),
+            ("input_strike", if model >= 39 { 1. } else { -1. }),
             ("frequency", 880.),
             ("timbre", 0.62),
             ("color", 0.27),

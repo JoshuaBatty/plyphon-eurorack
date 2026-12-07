@@ -5,7 +5,7 @@
 #include <cstdlib>
 #include "braids/macro_oscillator.h"
 
-// Optional argument: numeric MacroOscillatorShape. Run once per shape.
+// Pass a MacroOscillatorShape. An optional second argument adds repeated strikes.
 int main(int argc, char** argv) {
   static braids::MacroOscillator osc;
   osc.Init();
@@ -30,6 +30,7 @@ int main(int argc, char** argv) {
         case 1: sync[1] = sync[8] = sync[21] = 1; break;
         case 2: sync[22] = 1; break;
       }
+      if (argc > 2 && (frame / 24 == 17 || frame / 24 == 82)) osc.Strike();
       osc.set_pitch(p[0]);
       // At maximum scan the original wave-line code reads past its 64 entries.
       // Keep this comparison inside the defined range of the reference.
