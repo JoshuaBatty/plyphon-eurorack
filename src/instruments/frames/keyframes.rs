@@ -3,12 +3,7 @@
 use super::{eased_word, word};
 use plyphon_unit::unit::{buffer_at, ProcessCtx};
 
-pub(super) fn buffer_gains(ctx: &ProcessCtx<'_>, frame: f32) -> Option<[f32; 4]> {
-    // Previously compiled graphs end at input 16.
-    if ctx.ins.len() < 18 {
-        return None;
-    }
-    let slot = ctx.ins.control(17);
+pub(super) fn rows<'a>(ctx: &'a ProcessCtx<'_>, slot: f32) -> Option<&'a [[f32; 5]]> {
     if !slot.is_finite() || slot < 0. || slot.fract() != 0. {
         return None;
     }
@@ -23,6 +18,15 @@ pub(super) fn buffer_gains(ctx: &ProcessCtx<'_>, frame: f32) -> Option<[f32; 4]>
         return None;
     }
 
+    Some(rows)
+}
+
+pub(super) fn buffer_gains(ctx: &ProcessCtx<'_>, frame: f32) -> Option<[f32; 4]> {
+    // Previously compiled graphs end at input 16.
+    if ctx.ins.len() < 18 {
+        return None;
+    }
+    let rows = rows(ctx, ctx.ins.control(17))?;
     let time = word(frame);
     let right = rows.partition_point(|r| word(r[0]) < time);
     let b = &rows[right.min(rows.len() - 1)];
