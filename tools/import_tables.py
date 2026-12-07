@@ -98,6 +98,30 @@ def import_tables(source):
             values = [int(word.removesuffix("UL"), 0) for word in words]
         tables[destination] = struct.pack("<" + fmt, *values)
 
+    tables["instruments/plaits/tables/fm-banks.syx"] = b"".join(
+        bytes(int(v) for v in read_table(resources["plaits"], f"syx_bank_{i}")) for i in range(3)
+    )
+    fm = (source / "plaits/dsp/fm/algorithms.cc").read_text(encoding="utf-8")
+    body = fm.split("Algorithms<6>::opcodes_[32][6] = {")[1].split("};")[0]
+    body = re.sub(r"//[^\n]*", "", body).replace("{", "").replace("}", "")
+    flags = {"NO_MOD": 0, "OUTPUT": 4, "FB": 112, "FB_SRC": 64, "FB_DST": 48}
+    opcodes = bytearray()
+    for operator in body.split(","):
+        code = 0
+        for token in operator.split("|"):
+            token = token.strip()
+            if not token:
+                continue
+            if token in flags:
+                code |= flags[token]
+            else:
+                kind, port = re.fullmatch(r"(ADD|MOD|OUT)\((\d)\)", token).groups()
+                code |= {"ADD": 4 + int(port), "MOD": int(port) << 4, "OUT": int(port)}[kind]
+        if operator.strip():
+            opcodes.append(code)
+    assert len(opcodes) == 32 * 6
+    tables["instruments/plaits/tables/fm-algorithms.u8"] = opcodes
+
     for name, data in speech_tables(source).items():
         tables["instruments/plaits/tables/" + name] = data
 
