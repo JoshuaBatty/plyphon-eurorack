@@ -59,6 +59,7 @@ const SNARE_DRUM: &str = "EurorackSnareDrum";
 const BASS_DRUM: &str = "EurorackBassDrum";
 const EDGES_NOISE: &str = "EurorackEdgesNoise";
 const YARNS_VOICE: &str = "EurorackYarnsVoice";
+const YARNS_TUNING: &str = "EurorackYarnsTuning";
 const TIDES2_RAMPS: &str = "EurorackTides2Ramps";
 const TIDES_GENERATOR: &str = "EurorackTidesGenerator";
 const TIDES_OUTPUT: &str = "EurorackTidesOutput";
@@ -120,6 +121,7 @@ pub const UNITS: &[&str] = &[
     STREAMS_GAIN,
     FRAME_CURVES,
     YARNS_VOICE,
+    YARNS_TUNING,
     TIDES_OUTPUT,
     TIDES_GENERATOR,
     ELEMENTS_STRIKE,
@@ -139,7 +141,8 @@ pub const UNITS: &[&str] = &[
 
 /// Adds the collection's native unit generators to a host's registry.
 pub fn register(registry: &mut UnitRegistry) {
-    install::<instruments::yarns::Oscillator>(registry, YARNS_VOICE, &[4], 1);
+    install::<instruments::yarns::Oscillator>(registry, YARNS_VOICE, &[4, 6], 1);
+    install::<instruments::yarns::tuning::Tuning>(registry, YARNS_TUNING, &[9], 4);
     registry.register(
         ELEMENTS_BODY,
         Box::new(instruments::elements::body::Constructor),

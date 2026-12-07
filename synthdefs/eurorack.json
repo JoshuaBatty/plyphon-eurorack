@@ -454,7 +454,8 @@
         {"name": "mode_a", "role": "dropdown", "options": ["Pitch CV", "Saw", "25% pulse", "Square", "Triangle", "Sine", "Gated saw", "Gated 25% pulse", "Gated square", "Gated triangle", "Gated sine"]},
         {"name": "mode_b", "role": "dropdown", "options": ["Pitch CV", "Saw", "25% pulse", "Square", "Triangle", "Sine", "Gated saw", "Gated 25% pulse", "Gated square", "Gated triangle", "Gated sine"]},
         {"name": "mode_c", "role": "dropdown", "options": ["Pitch CV", "Saw", "25% pulse", "Square", "Triangle", "Sine", "Gated saw", "Gated 25% pulse", "Gated square", "Gated triangle", "Gated sine"]},
-        {"name": "mode_d", "role": "dropdown", "options": ["Pitch CV", "Saw", "25% pulse", "Square", "Triangle", "Sine", "Gated saw", "Gated 25% pulse", "Gated square", "Gated triangle", "Gated sine"]}
+        {"name": "mode_d", "role": "dropdown", "options": ["Pitch CV", "Saw", "25% pulse", "Square", "Triangle", "Sine", "Gated saw", "Gated 25% pulse", "Gated square", "Gated triangle", "Gated sine"]},
+        {"name": "adaptive_tuning", "role": "dropdown", "options": ["Equal temperament", "Adaptive just intonation"]}
       ]
     },
     {
