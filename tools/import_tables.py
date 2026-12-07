@@ -53,6 +53,7 @@ def import_tables(source):
         ("peaks", "lut_env_increments", "instruments/peaks/tables/env-increments.u32le", "257I"),
         ("peaks", "lut_svf_cutoff", "instruments/peaks/tables/svf-cutoff.u16le", "257H"),
         ("peaks", "lut_svf_damp", "instruments/peaks/tables/svf-damp.u16le", "257H"),
+        ("marbles", "lut_raised_cosine", "instruments/marbles/tables/raised-cosine.f32le", "257f"),
         ("marbles", "lut_logit", "instruments/marbles/tables/logit.f32le", "257f"),
         ("rings", "lut_stiffness", "dsp/modal_resonator/tables/stiffness.f32le", "257f"),
         ("rings", "lut_4_decades", "dsp/modal_resonator/tables/decay.f32le", "257f"),

@@ -77,6 +77,7 @@ const TAPE: &str = "EurorackTape";
 const CLOUDS_SPECTRAL: &str = "EurorackCloudsSpectral";
 const BEADS_SYNTH: &str = "EurorackBeadsSynth";
 const BRANCHES: &str = "EurorackBranches";
+const XY_GENERATOR: &str = "EurorackXYGenerator";
 const T_RAMPS: &str = "EurorackTRamps";
 const T_GENERATOR: &str = "EurorackTGenerator";
 const DRUM_MAP: &str = "EurorackDrumMap";
@@ -102,6 +103,7 @@ pub const UNITS: &[&str] = &[
     BRANCHES,
     T_GENERATOR,
     T_RAMPS,
+    XY_GENERATOR,
     BLADES_CELL,
     RIPPLES,
     SHELVES,
@@ -168,6 +170,7 @@ pub fn register(registry: &mut UnitRegistry) {
         Box::new(instruments::beads::synth::Constructor),
     );
     install::<instruments::branches::Branches>(registry, BRANCHES, &[8], 4);
+    install::<instruments::marbles::XYGenerator>(registry, XY_GENERATOR, &[24], 4);
     install::<instruments::marbles::TGenerator>(registry, T_RAMPS, &[14], 7);
     install::<instruments::marbles::TGenerator>(registry, T_GENERATOR, &[13], 3);
     install::<instruments::grids::DrumMap>(registry, DRUM_MAP, &[12, 17], 6);

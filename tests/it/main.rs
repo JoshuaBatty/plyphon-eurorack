@@ -8,6 +8,7 @@ mod edges;
 mod elements;
 mod elements_body;
 mod frames;
+mod marbles;
 mod mixers;
 mod peaks;
 mod peaks_functions;

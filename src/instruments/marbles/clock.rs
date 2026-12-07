@@ -425,9 +425,13 @@ impl Unit for TGenerator {
                 > 0.0;
             let mut reset = reset_high && self.previous_reset == 0;
             let frequency = if external_clock {
-                let phase =
-                    self.external
-                        .process(sr, ratio, high, self.previous_clock != 0, &mut reset);
+                let phase = self.external.process::<true>(
+                    sr,
+                    ratio,
+                    high,
+                    self.previous_clock != 0,
+                    &mut reset,
+                );
                 let difference = phase - self.last_external;
                 self.last_external = phase;
                 difference + f32::from(difference < 0.0)
