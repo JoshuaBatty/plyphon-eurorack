@@ -1,6 +1,7 @@
 //! Wavetables and fixed-point digital macro oscillators.
 
 mod digital;
+mod harmonics;
 
 use bytemuck::{Pod, Zeroable};
 use plyphon_unit::unit::{DoneAction, ProcessCtx, Unit};
@@ -8,6 +9,7 @@ use plyphon_unit::unit::{DoneAction, ProcessCtx, Unit};
 const WAVES: &[u8; 256 * 129] = include_bytes!("tables/waves.u8");
 const BANKS: &[u8; 20 * 18] = include_bytes!("tables/banks.u8");
 const MAP: &[u8; 256] = include_bytes!("tables/wave-map.u8");
+const HARMONICS: u32 = 7;
 
 fn blend(a: f32, b: f32, t: f32) -> f32 {
     a + (b - a) * t
@@ -31,6 +33,7 @@ pub(crate) struct Wavetable {
     gate: f32,
     model: u32,
     digital: digital::Digital,
+    harmonics: harmonics::Harmonics,
 }
 
 impl Unit for Wavetable {
@@ -44,15 +47,22 @@ impl Unit for Wavetable {
     }
 
     fn process(&mut self, ctx: &mut ProcessCtx<'_>) -> DoneAction {
-        let model = ctx.ins.control(3).round().clamp(0., digital::TOY as f32) as u32;
+        let model = ctx.ins.control(3).round().clamp(0., HARMONICS as f32) as u32;
         if model != self.model && model >= digital::FM {
-            self.digital = digital::Digital::zeroed();
-            if model == digital::TRIPLE_RING {
-                self.digital.start_ring();
+            if model == HARMONICS {
+                self.harmonics = harmonics::Harmonics::zeroed();
+            } else {
+                self.digital = digital::Digital::zeroed();
+                if model == digital::TRIPLE_RING {
+                    self.digital.start_ring();
+                }
             }
         }
         self.model = model;
-        if model >= digital::FM {
+        if model == HARMONICS {
+            self.harmonics.render(ctx, &mut self.gate);
+            return DoneAction::Nothing;
+        } else if model >= digital::FM {
             self.digital.render(ctx, model, &mut self.gate);
             return DoneAction::Nothing;
         }

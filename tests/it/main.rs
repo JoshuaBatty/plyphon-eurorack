@@ -1,4 +1,5 @@
 mod analog;
+mod braids;
 mod clocked;
 mod clouds;
 mod collection;

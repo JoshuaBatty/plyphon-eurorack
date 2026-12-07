@@ -8,7 +8,7 @@ pub(super) const FM: u32 = 2;
 const FEEDBACK_FM: u32 = 3;
 const CHAOTIC_FM: u32 = 4;
 pub(super) const TRIPLE_RING: u32 = 5;
-pub(super) const TOY: u32 = 6;
+const TOY: u32 = 6;
 
 const SINE: &[u8; 514] = include_bytes!("tables/sine.i16le");
 const DRIVE: &[u8; 514] = include_bytes!("tables/overdrive.i16le");
@@ -19,16 +19,24 @@ fn word(table: &[u8], i: usize) -> i32 {
     i16::from_le_bytes([table[2 * i], table[2 * i + 1]]) as i32
 }
 
-fn sine(phase: u32) -> i32 {
+pub(super) fn sine(phase: u32) -> i32 {
     let i = (phase >> 24) as usize;
     let a = word(SINE, i);
     a + (((word(SINE, i + 1) - a) * ((phase >> 8) & 65535) as i32) >> 16)
 }
 
-fn increment(pitch: i32, rate: f64) -> u32 {
+pub(super) fn increment(pitch: i32, rate: f64) -> u32 {
     let at = |i: usize| u32::from_le_bytes(INCREMENTS[i * 4..][..4].try_into().unwrap());
     let (value, shifts) = crate::dsp::octave_increment(pitch.min(16383), 128, at);
     (f64::from(value >> shifts) * (96000. / rate)) as u32
+}
+
+/// Maps the graph's frequency and two knobs to Braids' fixed-point controls.
+pub(super) fn controls(ctx: &ProcessCtx<'_>) -> (i32, i32, i32) {
+    let hz = ctx.ins.control(0).clamp(8., 16000.);
+    let pitch = ((69. + 12. * (hz / 440.).log2()) * 128.).round() as i32;
+    let knob = |i| (ctx.ins.control(i).clamp(0., 1.) * 32767.).round() as i32;
+    (pitch, knob(1), knob(2))
 }
 
 #[repr(C)]
@@ -50,11 +58,7 @@ impl Digital {
     }
 
     pub(super) fn render(&mut self, ctx: &mut ProcessCtx<'_>, model: u32, last_gate: &mut f32) {
-        let hz = ctx.ins.control(0).clamp(8., 16000.);
-        let pitch = ((69. + 12. * (hz / 440.).log2()) * 128.).round() as i32;
-        let knob = |i| (ctx.ins.control(i).clamp(0., 1.) * 32767.).round() as i32;
-        let timbre = knob(1);
-        let color = knob(2);
+        let (pitch, timbre, color) = controls(ctx);
         let rate = ctx.audio.sample_rate;
         let carrier = increment(pitch, rate);
         let sync = ctx.ins.audio(4);
