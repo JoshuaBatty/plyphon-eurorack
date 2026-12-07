@@ -53,10 +53,20 @@ const WAVETABLE: &str = "EurorackWavetable";
 const SEQUENCE: &str = "EurorackSequence";
 const SEGMENTS: &str = "EurorackSegments";
 const FM_VOICE: &str = "EurorackFmVoice";
+const RESONATOR_VOICE: &str = "EurorackResonatorVoice";
+const OSCILLATOR_VOICE: &str = "EurorackOscillatorVoice";
 
 /// Native unit names used internally by the bundled instruments.
 pub const UNITS: &[&str] = &[
-    RESONATOR, TAPE, DRUM_MAP, WAVETABLE, SEQUENCE, SEGMENTS, FM_VOICE,
+    RESONATOR,
+    TAPE,
+    DRUM_MAP,
+    WAVETABLE,
+    SEQUENCE,
+    SEGMENTS,
+    FM_VOICE,
+    RESONATOR_VOICE,
+    OSCILLATOR_VOICE,
 ];
 
 /// Adds the collection's native unit generators to a host's registry.
@@ -68,4 +78,6 @@ pub fn register(registry: &mut UnitRegistry) {
     install::<instruments::marbles::Sequence>(registry, SEQUENCE, 4, 1);
     install::<instruments::stages::Segments>(registry, SEGMENTS, 22, 2);
     install::<instruments::plaits::FmVoice>(registry, FM_VOICE, 4, 2);
+    install::<instruments::rings::ResonatorVoice>(registry, RESONATOR_VOICE, 8, 2);
+    install::<instruments::plaits::OscillatorVoice>(registry, OSCILLATOR_VOICE, 5, 2);
 }

@@ -1,4 +1,6 @@
-//! Two-operator phase modulation voice with main and sub outputs.
+//! Selectable macro oscillator engines with independent main and auxiliary outputs.
+
+mod harmonics;
 
 use bytemuck::{Pod, Zeroable};
 use plyphon_unit::unit::{DoneAction, ProcessCtx, Unit};
@@ -7,6 +9,41 @@ const RATIOS: &[u8; 130 * 4] = include_bytes!("tables/fm-ratios.f32le");
 const SINE: &[u8; 641 * 4] = include_bytes!("tables/sine.f32le");
 const FIR: [f32; 4] = [0.02442415, 0.09297315, 0.16712938, 0.21547332];
 const TURN: f32 = 4294967296.0;
+
+#[repr(C)]
+#[derive(Copy, Clone, Pod, Zeroable)]
+pub(crate) struct OscillatorVoice {
+    fm: FmVoice,
+    harmonics: harmonics::Harmonics,
+    model: u32,
+}
+
+impl Unit for OscillatorVoice {
+    fn init(&mut self, ctx: &mut ProcessCtx<'_>) -> DoneAction {
+        self.model = u32::from(ctx.ins.control(4) >= 0.5);
+        if self.model == 0 {
+            self.fm.init(ctx)
+        } else {
+            ctx.outs.audio(0).fill(0.);
+            ctx.outs.audio(1).fill(0.);
+            DoneAction::Nothing
+        }
+    }
+
+    fn process(&mut self, ctx: &mut ProcessCtx<'_>) -> DoneAction {
+        let model = u32::from(ctx.ins.control(4) >= 0.5);
+        if model != self.model {
+            *self = Self::zeroed();
+            self.model = model;
+        }
+        if model == 0 {
+            self.fm.process(ctx)
+        } else {
+            self.harmonics.render(ctx);
+            DoneAction::Nothing
+        }
+    }
+}
 
 fn sine_pm(phase: u32, pm: f32) -> f32 {
     let increment = ((pm + 32.) * (TURN / 64.)) as u32;

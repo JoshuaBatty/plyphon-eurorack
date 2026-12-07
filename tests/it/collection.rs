@@ -12,8 +12,32 @@ pub(super) fn render_inputs(
     channels: usize,
     width: usize,
 ) -> Vec<f32> {
+    render_configured(name, params, input, channels, width, 48000., 64)
+}
+
+pub(super) fn render_at(
+    name: &str,
+    params: &[(&str, f32)],
+    input: &[f32],
+    width: usize,
+    sample_rate: f64,
+    block_size: usize,
+) -> Vec<f32> {
+    render_configured(name, params, input, 1, width, sample_rate, block_size)
+}
+
+pub(super) fn render_configured(
+    name: &str,
+    params: &[(&str, f32)],
+    input: &[f32],
+    channels: usize,
+    width: usize,
+    sample_rate: f64,
+    block_size: usize,
+) -> Vec<f32> {
     let (mut controller, mut nrt, mut world) = plyphon::engine(Options {
-        sample_rate: 48000.,
+        sample_rate,
+        block_size,
         input_channels: channels,
         output_channels: width,
         ..Default::default()

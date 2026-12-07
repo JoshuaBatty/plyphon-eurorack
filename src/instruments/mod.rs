@@ -6,4 +6,5 @@ pub(crate) mod clouds;
 pub(crate) mod grids;
 pub(crate) mod marbles;
 pub(crate) mod plaits;
+pub(crate) mod rings;
 pub(crate) mod stages;

@@ -1,7 +1,7 @@
 # plyphon-eurorack
 
 A standalone Rust library for Plyphon based on Émilie Gillet's Eurorack
-instruments. It includes seven native audio units, 27 compiled SuperCollider
+instruments. It includes native audio units, 27 compiled SuperCollider
 synth definitions and metadata for hosts that display controls and route
 audio or gates.
 
@@ -39,10 +39,10 @@ routing. Panel voltages are represented by floating-point signals.
 
 | Original | Implemented signal path |
 | --- | --- |
-| [Rings](src/instruments/rings) | One modal voice with the original stiffness and damping tables, odd/even outputs, strum and external excitation. String models and internal polyphony are pending. |
+| [Rings](src/instruments/rings) | One modal or inharmonic string voice with strum and external excitation. The string has two pickups, dispersion, a curved bridge and a filtered noise pluck. Sympathetic strings, alternate modes and internal polyphony are pending. |
 | [Shades](src/instruments/shades) | Original v3.0. Three attenuators or attenuverters, selectable reference jumpers and switched mix outputs. |
-| [Braids](src/instruments/braids) | Scanned wavetable banks and the 2-D wave map using the original sample data. Other macro-oscillator engines are pending. |
-| [Plaits](src/instruments/plaits) | Oversampled two-operator FM, main and sub outputs, and original sine and ratio tables. Other engines are pending. |
+| [Braids](src/instruments/braids) | Wavetable banks, wave map, FM, feedback FM, chaotic FM, triple ring modulation and digital toy. These seven models support oscillator sync. Other macro oscillators are pending. |
+| [Plaits](src/instruments/plaits) | Two-operator FM with sub output, or additive synthesis with 24 partials on the main output and eight organ drawbars on the auxiliary output. Other engines, trigger and low-pass gate are pending. |
 | [Grids](src/instruments/grids) | Original 25-node topographic map, Euclidean rhythms, accents and resets. Each incoming clock edge advances one sequencer step. |
 | [Marbles](src/instruments/marbles) | Clocked gate and CV generator with a seed and sixteen-value déjà vu loop. Gate models, scale learning and the full clock generator are pending. |
 | [Stages](src/instruments/stages) | One group with up to six ramp, hold or step segments, programmable loop and active-segment output. Hardware jack grouping and chaining are pending. |
@@ -69,11 +69,12 @@ routing. Panel voltages are represented by floating-point signals.
 | Volts | Physical 5 V power adapter. It has no audio or control signal to process. |
 
 For mixer control mappings, voltage scales and clipping levels, see the
-[mixer patch guide](src/dsp/mixer/README.md). The analogue paths implement
-signal behavior. Component tolerance, saturation and noise have not been
-measured against hardware. The sample-level firmware
-comparison currently covers the start of one Rings impulse response at
-48 kHz.
+[mixer patch guide](src/dsp/mixer/README.md).
+The analogue paths implement signal behavior. Component tolerance, saturation
+and noise have not been measured against hardware. The sample-level firmware
+comparisons cover Rings modal and string impulse responses at 48 kHz, five
+fixed-point Braids models at 96 kHz and both Plaits harmonic outputs at its
+47,872.34 Hz hardware clock. The comparisons use selected samples.
 
 ## Build and test
 

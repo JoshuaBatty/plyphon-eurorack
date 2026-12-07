@@ -5,9 +5,10 @@ here is [pichenettes/eurorack at f4cfa76](https://github.com/pichenettes/eurorac
 
 | Crate data or code | Original files | Notice |
 | --- | --- | --- |
-| Rings modal bank, stiffness and four-decade decay tables | `rings/dsp/resonator.cc`, `rings/dsp/part.cc`, `rings/resources.cc` | [LICENSE-Rings](LICENSE-Rings) |
-| Braids waves, 20 bank definitions and wave map | `braids/digital_oscillator.cc`, `braids/resources.cc` | [LICENSE-Braids](LICENSE-Braids) |
-| Plaits two-operator FM, sine, ratio and FIR tables | `plaits/dsp/engine/fm_engine.cc`, `plaits/resources.cc` | [LICENSE-Plaits](LICENSE-Plaits) |
+| Rings modal bank, inharmonic string, plucker, limiter and tuning tables | `rings/dsp/{resonator,part,string}.cc`, `rings/dsp/{string,plucker,limiter}.h`, `rings/resources.cc` | [LICENSE-Rings](LICENSE-Rings) |
+| Fractional delay, filter and fixed-point interpolation | `stmlib/dsp/{delay_line,filter}.h`, `stmlib/utils/{dsp,random}.h` | [LICENSE-2014](LICENSE-2014) and [LICENSE-Braids](LICENSE-Braids) |
+| Braids wavetable banks, wave map, three FM modes, triple ring modulation and digital toy | `braids/digital_oscillator.cc`, `braids/parameter_interpolation.h`, `braids/resources.cc` | [LICENSE-Braids](LICENSE-Braids) |
+| Plaits two-operator FM, harmonic oscillator, sine, ratio and FIR tables | `plaits/dsp/engine/{fm,additive}_engine.cc`, `plaits/dsp/oscillator/harmonic_oscillator.h`, `plaits/resources.cc` | [LICENSE-Plaits](LICENSE-Plaits) |
 | Grids pattern map, Euclidean masks and interpolation | `grids/resources.cc`, `grids/pattern_generator.cc` | [NOTICE-Grids](NOTICE-Grids) and [crate licence](../LICENSE) |
 | Marbles random loop | `marbles/random/random_sequence.h` | Copyright 2015 Emilie Gillet, MIT. See [LICENSE-Rings](LICENSE-Rings) for the notice. |
 | Beads grain envelope and Stages segment behavior | `beads/dsp/grain_envelope.h`, `stages/segment_generator.cc` | Copyright 2017 Emilie Gillet, MIT. See [LICENSE-2017](LICENSE-2017). |
