@@ -111,7 +111,7 @@ pub const UNITS: &[&str] = &[
 pub fn register(registry: &mut UnitRegistry) {
     install::<instruments::yarns::Oscillator>(registry, YARNS_VOICE, &[4], 1);
     install::<instruments::elements::Strike>(registry, ELEMENTS_STRIKE, &[6], 3);
-    install::<instruments::edges::Noise>(registry, EDGES_NOISE, &[2], 1);
+    install::<instruments::edges::DigitalOscillator>(registry, EDGES_NOISE, &[2, 3], 1);
     install::<instruments::streams::Compressor>(registry, STREAMS_GAIN, &[5], 1);
     registry.register(
         FRAME_CURVES,
