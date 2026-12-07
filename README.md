@@ -40,7 +40,7 @@ routing. Panel voltages are represented by floating-point signals.
 
 | Original | Implemented signal path |
 | --- | --- |
-| [Rings](src/instruments/rings) | Modal, inharmonic string and eight-string sympathetic models. Select **Sympathetic strings** (model 2) and tune the bank with Structure. The internal plucker feeds seven strings from the first string’s pickups. Select **External input** to drive all eight strings from audio. Both string models output two pickups. Separate tonic and note inputs, internal polyphony and alternate models (including quantized chords) are pending. |
+| [Rings](src/instruments/rings) | Modal, inharmonic string and eight-string sympathetic models. Select **Sympathetic strings** (model 2) and tune the bank with Structure. The internal plucker feeds seven strings from the first string’s pickups. Select **External input** to drive all eight strings from audio. **Quantized chords** (model 3) uses the same two pickups and exciters. Structure selects octave, fifth, sus4, minor, m7, m9, m11, 6/9, M9, M7 and major at 0.1 intervals. Each boundary has a ±0.01 deadband. Frequency sets the played note. Separate tonic and note inputs, internal polyphony, FM and string reverb are pending. |
 | [Shades](src/instruments/shades) | Original v3.0. Three attenuators or attenuverters, selectable reference jumpers and switched mix outputs. |
 | [Braids](src/instruments/braids) | Wavetable banks, wave map, FM, feedback FM, chaotic FM, triple ring modulation, digital toy and **Harmonics (HARM)** (model 7). All eight support oscillator sync. HARM mixes twelve sine partials. Timbre moves the main spectral peak. Color sets the peak width and the level of a second peak. HARM runs on the original 96 kHz clock. Other macro oscillators are pending. |
 | [Plaits](src/instruments/plaits) | Two-operator FM with sub output, 24 additive partials with an eight-drawbar organ, or **Waveshaping** (model 2). In Waveshaping, Morph skews a triangle, Harmonics blends five transfer curves and Timbre drives two wavefolders. The auxiliary output blends a sine with the second folder. The low-pass gate defaults to **Open**. Route a pulse to `input_lpg` and select **Trigger** for a pluck, or select **Level CV** to control both outputs with a 0–1 amplitude signal. Decay sets the release and LPG colour opens the filter. Other engines and internal pitch, timbre and morph envelopes are pending. |
@@ -73,8 +73,8 @@ For mixer control mappings, voltage scales and clipping levels, see the
 [mixer patch guide](src/dsp/mixer/README.md).
 The analogue paths implement signal behavior. Component tolerance, saturation
 and noise have not been measured against hardware. The sample-level firmware
-comparisons cover Rings modal and string impulse responses and a seeded
-sympathetic pluck at 48 kHz, six
+comparisons cover Rings modal and string impulse responses, a sympathetic pluck
+and both pickups for all eleven quantized chords at 48 kHz, six
 fixed-point Braids models at 96 kHz and both Plaits harmonic and waveshaping outputs at its
 47,872.34 Hz hardware clock, including trigger and level-controlled low-pass
 gate responses. The HARM comparison covers complete renders through changes in pitch,

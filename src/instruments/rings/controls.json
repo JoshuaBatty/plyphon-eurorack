@@ -2,7 +2,7 @@
   "name": "eurorack.rings",
   "display_name": "Modal Resonator",
   "category": "Eurorack/Voices",
-  "summary": "Excite the modal bank, a dispersive string or eight sympathetic strings. In sympathetic mode Structure tunes the string bank. Choose external audio or the strum-driven plucker.",
+  "summary": "Excite the modal bank, a dispersive string or eight sympathetic strings. Structure tunes the sympathetic bank continuously or selects one of eleven chords in Quantized chords mode. Choose external audio or the strum-driven plucker.",
   "params": [
     {"name": "input_excitation", "role": "input_bus"},
     {"name": "input_strum", "role": "input_bus"},
@@ -12,7 +12,7 @@
     {"name": "damping", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
     {"name": "position", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
     {"name": "out", "role": "output_bus"},
-    {"name": "model", "role": "dropdown", "options": ["Modal", "Inharmonic string", "Sympathetic strings"]},
+    {"name": "model", "role": "dropdown", "options": ["Modal", "Inharmonic string", "Sympathetic strings", "Quantized chords"]},
     {"name": "sympathetic_exciter", "role": "dropdown", "options": ["External input", "Internal plucker"]}
   ]
 }
