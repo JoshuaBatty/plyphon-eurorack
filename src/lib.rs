@@ -71,6 +71,7 @@ const SHELVES: &str = "EurorackShelves";
 const CROSS_MOD: &str = "EurorackCrossMod";
 const WARPS_SHIFTER: &str = "EurorackWarpsShifter";
 const WARPS_VOCODER: &str = "EurorackWarpsVocoder";
+const STREAMS_PROCESSOR: &str = "EurorackStreamsProcessor";
 const STREAMS_GAIN: &str = "EurorackStreamsGain";
 const RESONATOR: &str = "EurorackResonator";
 const TAPE: &str = "EurorackTape";
@@ -125,6 +126,7 @@ pub const UNITS: &[&str] = &[
     WARPS_VOCODER,
     PEAKS_FUNCTION,
     CLOUDS_SPECTRAL,
+    STREAMS_PROCESSOR,
 ];
 
 /// Adds the collection's native unit generators to a host's registry.
@@ -136,6 +138,7 @@ pub fn register(registry: &mut UnitRegistry) {
     );
     install::<instruments::elements::Strike>(registry, ELEMENTS_STRIKE, &[6], 3);
     install::<instruments::edges::DigitalOscillator>(registry, EDGES_NOISE, &[2, 3], 1);
+    install::<instruments::streams::processor::Processor>(registry, STREAMS_PROCESSOR, &[7], 3);
     install::<instruments::streams::Compressor>(registry, STREAMS_GAIN, &[5], 1);
     registry.register(
         FRAME_CURVES,

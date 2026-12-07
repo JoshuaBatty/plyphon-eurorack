@@ -1,4 +1,7 @@
-//! Independent Streams compressor detector and exponential VCA gain.
+//! Streams excitation processors, compressor detector and VCA response.
+
+pub(crate) mod processor;
+mod vactrol;
 
 use crate::dsp::inlet;
 use bytemuck::{Pod, Zeroable};
