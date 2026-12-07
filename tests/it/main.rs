@@ -9,6 +9,7 @@ mod elements;
 mod frames;
 mod mixers;
 mod peaks;
+mod peaks_functions;
 mod plaits;
 mod plaits_noise;
 mod resonator;
