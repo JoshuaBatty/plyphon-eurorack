@@ -355,12 +355,12 @@
       "name": "eurorack.peaks",
       "display_name": "Dual Trigger Processor",
       "category": "Eurorack/Modulation",
-      "summary": "Peaks-inspired dual processor. Each channel selects an envelope, resettable LFO, kick, snare or resonant bass drum. Bass drum pitch, punch, tone and decay are shared by both channels. Gate duration holds the envelope sustain.",
+      "summary": "Peaks-inspired dual processor. Each channel selects an envelope, resettable LFO, kick, snare or one of two original resonant drums. Bass drum and snare controls are shared by both channels. Gate duration holds the envelope sustain.",
       "params": [
         {"name": "input_trig_a", "role": "input_bus"},
         {"name": "input_trig_b", "role": "input_bus"},
-        {"name": "mode_a", "role": "dropdown", "options": ["Envelope", "LFO", "Kick", "Snare", "Resonant bass drum"]},
-        {"name": "mode_b", "role": "dropdown", "options": ["Envelope", "LFO", "Kick", "Snare", "Resonant bass drum"]},
+        {"name": "mode_a", "role": "dropdown", "options": ["Envelope", "LFO", "Kick", "Snare", "Resonant bass drum", "Resonant snare drum"]},
+        {"name": "mode_b", "role": "dropdown", "options": ["Envelope", "LFO", "Kick", "Snare", "Resonant bass drum", "Resonant snare drum"]},
         {"name": "attack", "role": "value", "min": 0.001, "max": 3, "warp": "linear", "unit": "s"},
         {"name": "decay", "role": "value", "min": 0.01, "max": 5, "warp": "linear", "unit": "s"},
         {"name": "sustain", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
@@ -371,7 +371,11 @@
         {"name": "bd_pitch", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "bd_punch", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "bd_tone", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
-        {"name": "bd_decay", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""}
+        {"name": "bd_decay", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+        {"name": "sd_frequency", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+        {"name": "sd_tone", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+        {"name": "sd_snappy", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+        {"name": "sd_decay", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""}
       ]
     },
     {
