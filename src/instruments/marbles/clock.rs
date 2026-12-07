@@ -6,7 +6,6 @@ use plyphon_unit::unit::{DoneAction, ProcessCtx, Unit};
 
 const DISTRIBUTIONS: &[u8; 5 * 9 * 387 * 4] = include_bytes!("tables/distributions.f32le");
 const LOGIT: &[u8; 257 * 4] = include_bytes!("tables/logit.f32le");
-const PITCH: &[u8; 512 * 4] = include_bytes!("tables/pitch-ratio.f32le");
 const INPUT_RATIOS: [[u32; 2]; 9] = [
     [1, 4],
     [1, 3],
@@ -52,9 +51,7 @@ fn pulse_width(u: f32, average: f32, variation: f32) -> f32 {
 
 fn jitter_ratio(uniform: f32, amount: f32) -> f32 {
     let beta = table(distribution(4, 3), uniform * 128.0);
-    let pitch = 128.0 + (beta * 2.0 - 1.0) * (amount * amount * amount * amount * 36.0);
-    let word = |i: usize| f32::from_le_bytes(PITCH[4 * i..4 * i + 4].try_into().unwrap());
-    word(pitch as usize) * word(256 + (pitch.fract() * 256.0) as usize)
+    crate::dsp::lookup_pitch_ratio((beta * 2.0 - 1.0) * (amount * amount * amount * amount * 36.0))
 }
 
 #[repr(C)]

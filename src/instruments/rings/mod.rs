@@ -3,7 +3,7 @@
 mod string_loop;
 mod sympathetic;
 
-use crate::dsp::{filter::Filter, modal_resonator::Resonator};
+use crate::dsp::{bipolar_noise as noise, filter::Filter, modal_resonator::Resonator};
 use bytemuck::{Pod, Zeroable};
 use plyphon_dsp::rate::Rate;
 use plyphon_unit::unit::registry::{BuildContext, UnitDef};
@@ -34,11 +34,6 @@ fn hermite(line: &[f32], head: u32, delay: f32) -> f32 {
     let n = delay.floor() as i32;
     let f = delay - n as f32;
     crate::dsp::hermite([-1, 0, 1, 2].map(|i| at(line, head, n + i)), f)
-}
-
-fn noise(seed: &mut u32) -> f32 {
-    *seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
-    *seed as f32 * (2. / 4294967296.) - 1.
 }
 
 fn dirty_cutoff(f: f32) -> f32 {

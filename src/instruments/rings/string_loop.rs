@@ -1,8 +1,8 @@
 //! The string delay, loop losses and two pickups shared by the string models.
 
 use super::{read, write, Filter, FILTER_SHIFT};
+use crate::dsp::filter::accurate_tangent;
 use bytemuck::{Pod, Zeroable};
-use std::f32::consts::PI;
 
 pub(super) const LINE_LENGTH: usize = 2048;
 
@@ -65,13 +65,7 @@ impl StringLoop {
         fir_brightness += infinite * (1. - fir_brightness);
         f += infinite * (0.4999 - f);
         cutoff += infinite * (128. - cutoff);
-        let x = PI * f;
-        let z = x * x;
-        let g = x
-            * (1.
-                + z * (0.3333314
-                    + z * (0.1333924 + z * (0.05337406 + z * (0.002900525 + z * 0.009516809)))));
-        self.loss_filter.configure(g, 0.5);
+        self.loss_filter.configure(accurate_tangent(f), 0.5);
         let targets = [
             delay,
             0.5 - 0.98 * (position - 0.5).abs(),

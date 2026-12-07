@@ -1,6 +1,6 @@
 //! Plaits' optocoupler envelope and the two output filters.
 
-use super::HARDWARE_RATE;
+use super::{Trigger, HARDWARE_RATE};
 use crate::dsp::{filter::Filter, semitones_to_ratio};
 use bytemuck::{Pod, Zeroable};
 use plyphon_unit::unit::ProcessCtx;
@@ -11,9 +11,7 @@ pub(super) struct LowPassGate {
     filters: [Filter; 2],
     mode: u32,
     remaining: u32,
-    gate_high: u32,
-    pending: u32,
-    trigger_history: u32,
+    trigger: Trigger,
     rising: u32,
     state: f32,
     gain: f32,
@@ -24,10 +22,7 @@ pub(super) struct LowPassGate {
 impl LowPassGate {
     /// Produces the pitch-dependent attack level on each envelope tick.
     fn ping(&mut self, attack: f32) -> f32 {
-        // Reading tap five just after writing delays a trigger by four ticks.
-        self.trigger_history = (self.trigger_history << 1) | self.pending;
-        self.pending = 0;
-        if self.trigger_history & (1 << 4) != 0 {
+        if self.trigger.tick() {
             self.rising = 1;
         }
         if self.rising == 0 {
@@ -61,7 +56,7 @@ impl LowPassGate {
         let decay = super::finite_control(ctx, 7, 0.5).clamp(0., 1.);
         let colour = super::finite_control(ctx, 8, 0.).clamp(0., 1.);
         // The envelope uses nominal 48 kHz; the actual oscillator clock is slightly lower.
-        let seconds = interval as f32 / rate * (HARDWARE_RATE / 48_000.);
+        let seconds = interval as f32 / rate * (HARDWARE_RATE as f32 / 48_000.);
         let short_decay = 200. * seconds * semitones_to_ratio(-96. * decay);
         let tail = 20. * seconds * semitones_to_ratio(-72. * decay + 12. * colour) - short_decay;
         let input = ctx.ins.audio(5);
@@ -73,14 +68,8 @@ impl LowPassGate {
         for (i, (a, b)) in main.iter_mut().zip(aux).enumerate() {
             let cv = input.get(i).copied().unwrap_or(scalar);
             let cv = if cv.is_finite() { cv } else { 0. };
-            // Latch short audio-rate pulses between the envelope's control ticks.
             if mode == 1 {
-                if self.gate_high == 0 && cv > 0.3 {
-                    self.pending = 1;
-                    self.gate_high = 1;
-                } else if cv < 0.1 {
-                    self.gate_high = 0;
-                }
+                self.trigger.observe(cv);
             }
             if self.remaining == 0 {
                 let level = if mode == 2 {
@@ -99,8 +88,8 @@ impl LowPassGate {
                 self.state += coefficient * (level - self.state);
                 self.gain_step = (self.state - self.gain) / interval as f32;
                 self.bleed = (closed + (1. - closed) * colour) * colour * colour;
-                let cutoff =
-                    ((0.003 + 0.3 * state4 + colour * 0.04) * HARDWARE_RATE / rate).min(0.499);
+                let cutoff = ((0.003 + 0.3 * state4 + colour * 0.04) * HARDWARE_RATE as f32 / rate)
+                    .min(0.499);
                 let x = std::f32::consts::PI * cutoff;
                 let g = x * (1. + 0.3736 * x * x);
                 for filter in &mut self.filters {

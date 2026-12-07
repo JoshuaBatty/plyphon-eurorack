@@ -27,11 +27,25 @@ pub(crate) fn table(bytes: &[u8], index: f32) -> f32 {
     at(i) + (at(i + 1) - at(i)) * (index - i as f32)
 }
 
+/// Advances the stmlib random generator and maps its word to a bipolar sample.
+pub(crate) fn bipolar_noise(seed: &mut u32) -> f32 {
+    *seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+    *seed as f32 * (2. / 4294967296.) - 1.
+}
+
 /// Converts a pitch interval to a frequency ratio at the 1/256-semitone resolution
 /// of the original coarse and fine pitch tables.
 pub(crate) fn semitones_to_ratio(semitones: f32) -> f32 {
     let pitch = semitones + 128.;
     ((pitch.floor() - 128.) / 12.).exp2() * ((pitch.fract() * 256.).floor() / (12. * 256.)).exp2()
+}
+
+/// Reads the original stmlib pitch table for clock increments that must match bit-for-bit.
+pub(crate) fn lookup_pitch_ratio(semitones: f32) -> f32 {
+    const PITCH: &[u8; 512 * 4] = include_bytes!("tables/pitch-ratio.f32le");
+    let pitch = semitones.clamp(-128., 127.) + 128.;
+    let word = |i: usize| f32::from_le_bytes(PITCH[4 * i..4 * i + 4].try_into().unwrap());
+    word(pitch as usize) * word(256 + (pitch.fract() * 256.) as usize)
 }
 
 /// Interpolates between the two middle samples using their neighbours for slope.
