@@ -16,4 +16,9 @@ The Rust implementations adapt the algorithms to Plyphon sample rates and
 buffers. The packed resources contain the upstream lookup values in
 little-endian order. To reproduce them, run
 `python tools/import_tables.py /path/to/eurorack` from the crate directory.
+The Shades, Blinds and Veils graphs implement the published panel behavior.
+Émilie Gillet's original hardware drawings are licensed under CC BY-SA 3.0.
+The [mixer patch guide](../src/dsp/mixer/README.md) links each drawing and
+the Veils designer's response model.
+
 Plyphon is distributed under GPL-3.0-or-later.

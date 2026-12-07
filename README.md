@@ -40,7 +40,7 @@ routing. Panel voltages are represented by floating-point signals.
 | Original | Implemented signal path |
 | --- | --- |
 | [Rings](src/instruments/rings) | One modal voice with the original stiffness and damping tables, odd/even outputs, strum and external excitation. String models and internal polyphony are pending. |
-| [Shades](src/instruments/shades) | Three signed gains, input offsets and three cumulative mix taps. |
+| [Shades](src/instruments/shades) | Original v3.0. Three attenuators or attenuverters, selectable reference jumpers and switched mix outputs. |
 | [Braids](src/instruments/braids) | Scanned wavetable banks and the 2-D wave map using the original sample data. Other macro-oscillator engines are pending. |
 | [Plaits](src/instruments/plaits) | Oversampled two-operator FM, main and sub outputs, and original sine and ratio tables. Other engines are pending. |
 | [Grids](src/instruments/grids) | Original 25-node topographic map, Euclidean rhythms, accents and resets. Each incoming clock edge advances one sequencer step. |
@@ -59,17 +59,19 @@ routing. Panel voltages are represented by floating-point signals.
 | [Streams](src/instruments/streams) | Two dynamics channels with VCA, envelope follower and compressor responses. |
 | [Warps](src/instruments/warps) | Crossfade, folding, ring modulation, comparison and channel vocoder. |
 | [Blades](src/instruments/blades) | Two driven morphing filters with continuously variable parallel-to-series routing. |
-| [Blinds](src/instruments/blinds) | Four bipolar gain stages with an optional cumulative mix. |
+| [Blinds](src/instruments/blinds) | v6.0. Four bipolar multipliers with +5 V input normals, signed gain modulation and switched mix outputs. |
 | [Ears](src/instruments/ears) | External-input gain, envelope follower and gate. A physical contact mic can supply the input. |
 | [Kinks](src/instruments/kinks) | Inversion, rectification, min/max, noise and sample-and-hold. |
 | [Links](src/instruments/links) | A multiple, a two-input sum and a three-input average. |
 | [Ripples](src/instruments/ripples) | Two-pole band-pass and low-pass, four-pole low-pass and a gain-controlled output. |
 | [Shelves](src/instruments/shelves) | Low and high shelving bands and two parametric bands. |
-| [Veils](src/instruments/veils) | Four variable-response VCAs with optional cascaded mixing. |
+| [Veils](src/instruments/veils) | 2020 v11.0. Four VCAs with +8 V CV normals, CV amount sliders, positive offsets, variable response and switched mix outputs. |
 | Volts | Physical 5 V power adapter. It has no audio or control signal to process. |
 
-The analogue paths implement signal behavior. Component tolerance, saturation
-and noise have not been measured against hardware. The sample-level firmware
+For mixer control mappings, voltage scales and clipping levels, see the
+[mixer patch guide](src/dsp/mixer/README.md). The analogue paths implement
+signal behavior. Component tolerance, saturation and noise have not been
+measured against hardware. The sample-level firmware
 comparison currently covers the start of one Rings impulse response at
 48 kHz.
 

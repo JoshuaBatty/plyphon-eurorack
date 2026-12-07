@@ -2,7 +2,7 @@
   "name": "eurorack.shades",
   "display_name": "Triple Attenuverter",
   "category": "Eurorack/Utilities",
-  "summary": "Shades. Three signed gains. Outputs carry the first channel, the first two summed, and the full mix. Set an offset for an unpatched signal.",
+  "summary": "Shades v3. Three attenuators or attenuverters. Select the input bus or a jumper reference per channel. A patched output breaks the mix to the next channel.",
   "params": [
     {"name": "input_a", "role": "input_bus"},
     {"name": "input_b", "role": "input_bus"},
@@ -13,6 +13,14 @@
     {"name": "offset_a", "role": "value", "min": -1, "max": 1, "warp": "linear", "unit": ""},
     {"name": "offset_b", "role": "value", "min": -1, "max": 1, "warp": "linear", "unit": ""},
     {"name": "offset_c", "role": "value", "min": -1, "max": 1, "warp": "linear", "unit": ""},
-    {"name": "out", "role": "output_bus"}
+    {"name": "out", "role": "output_bus"},
+    {"name": "source_a", "role": "dropdown", "options": ["Input bus", "+5 V normal", "+10 V normal", "No jumper (0 V)"]},
+    {"name": "source_b", "role": "dropdown", "options": ["Input bus", "+5 V normal", "+10 V normal", "No jumper (0 V)"]},
+    {"name": "source_c", "role": "dropdown", "options": ["Input bus", "+5 V normal", "+10 V normal", "No jumper (0 V)"]},
+    {"name": "mode_a", "role": "dropdown", "options": ["Attenuverter", "Attenuator"]},
+    {"name": "mode_b", "role": "dropdown", "options": ["Attenuverter", "Attenuator"]},
+    {"name": "mode_c", "role": "dropdown", "options": ["Attenuverter", "Attenuator"]},
+    {"name": "break_a", "role": "dropdown", "options": ["Feed next", "Patched"]},
+    {"name": "break_b", "role": "dropdown", "options": ["Feed next", "Patched"]}
   ]
 }
