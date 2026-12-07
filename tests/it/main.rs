@@ -1,6 +1,7 @@
 mod analog;
 mod beads;
 mod braids;
+mod braids_percussion;
 mod clocked;
 mod clouds;
 mod collection;
@@ -8,8 +9,10 @@ mod edges;
 mod elements;
 mod elements_body;
 mod frames;
+mod marbles;
 mod mixers;
 mod peaks;
+mod peaks_functions;
 mod plaits;
 mod plaits_noise;
 mod resonator;

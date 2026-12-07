@@ -1,12 +1,16 @@
 // Run against the pinned eurorack checkout. Build with -DTEST -I. and link
 // braids/digital_oscillator.cc, braids/resources.cc and stmlib/utils/random.cc.
 #include <cstdio>
+#include <cstdlib>
 #include "braids/digital_oscillator.h"
 
-int main() {
+// Pass the numeric DigitalOscillatorShape. A second argument adds four strikes per row.
+int main(int argc, char** argv) {
   static braids::DigitalOscillator osc;
   osc.Init();
-  osc.set_shape(braids::OSC_SHAPE_HARMONICS);
+  osc.set_shape(argc > 1
+      ? static_cast<braids::DigitalOscillatorShape>(std::atoi(argv[1]))
+      : braids::OSC_SHAPE_HARMONICS);
   const int settings[][3] = {
     {45*128 + 7, 0, 0}, {69*128, 25971, 16384},
     {105*128 + 1, 31247, 32767}, {116*128 + 13, 17, 8500},
@@ -22,6 +26,7 @@ int main() {
         case 1: sync[1] = sync[8] = sync[21] = 1; break;
         case 2: sync[22] = 1; break;
       }
+      if (argc > 2 && (frame == 48 || frame == 864 || frame == 1776 || frame == 2376)) osc.Strike();
       osc.set_pitch(p[0]);
       osc.set_parameters(p[1], p[2]);
       osc.Render(sync, out, 24);
