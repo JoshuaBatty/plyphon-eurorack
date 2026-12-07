@@ -2,6 +2,7 @@
 
 mod harmonics;
 mod low_pass_gate;
+mod noise;
 mod waveshaping;
 
 use bytemuck::{Pod, Zeroable};
@@ -11,10 +12,10 @@ const RATIOS: &[u8; 130 * 4] = include_bytes!("tables/fm-ratios.f32le");
 const SINE: &[u8; 641 * 4] = include_bytes!("tables/sine.f32le");
 const FIR: [f32; 4] = [0.02442415, 0.09297315, 0.16712938, 0.21547332];
 const TURN: f32 = 4294967296.0;
-const HARDWARE_RATE: f32 = 47_872.34;
+const HARDWARE_RATE: f64 = 47_872.34;
 
 fn control_interval(rate: f32) -> u32 {
-    (rate * (12. / HARDWARE_RATE)).round().max(1.) as u32
+    (rate * (12. / HARDWARE_RATE as f32)).round().max(1.) as u32
 }
 
 fn finite_control(ctx: &ProcessCtx<'_>, port: usize, default: f32) -> f32 {
@@ -26,9 +27,36 @@ fn finite_control(ctx: &ProcessCtx<'_>, port: usize, default: f32) -> f32 {
     }
 }
 
+/// Latches short pulses and delivers each rising edge four control ticks later.
+#[repr(C)]
+#[derive(Copy, Clone, Pod, Zeroable)]
+struct Trigger {
+    history: u32,
+    pending: u16,
+    high: u16,
+}
+
+impl Trigger {
+    fn observe(&mut self, cv: f32) {
+        if self.high == 0 && cv > 0.3 {
+            self.pending = 1;
+            self.high = 1;
+        } else if cv < 0.1 {
+            self.high = 0;
+        }
+    }
+
+    fn tick(&mut self) -> bool {
+        self.history = (self.history << 1) | u32::from(self.pending);
+        self.pending = 0;
+        self.history & (1 << 4) != 0
+    }
+}
+
 #[repr(C)]
 #[derive(Copy, Clone, Pod, Zeroable)]
 pub(crate) struct OscillatorVoice {
+    noise: noise::Noise,
     fm: FmVoice,
     harmonics: harmonics::Harmonics,
     waveshaping: waveshaping::Waveshaping,
@@ -38,8 +66,11 @@ pub(crate) struct OscillatorVoice {
 
 impl Unit for OscillatorVoice {
     fn init(&mut self, ctx: &mut ProcessCtx<'_>) -> DoneAction {
-        self.model = ctx.ins.control(4).round().clamp(0., 2.) as u32;
+        self.model = ctx.ins.control(4).round().clamp(0., 3.) as u32;
         self.waveshaping = waveshaping::Waveshaping::new();
+        if self.model == 3 {
+            self.noise = noise::Noise::new();
+        }
         if self.model == 0 {
             self.fm.init(ctx)
         } else {
@@ -50,11 +81,14 @@ impl Unit for OscillatorVoice {
     }
 
     fn process(&mut self, ctx: &mut ProcessCtx<'_>) -> DoneAction {
-        let model = ctx.ins.control(4).round().clamp(0., 2.) as u32;
+        let model = ctx.ins.control(4).round().clamp(0., 3.) as u32;
         if model != self.model {
             self.fm = FmVoice::zeroed();
             self.harmonics = harmonics::Harmonics::zeroed();
             self.waveshaping = waveshaping::Waveshaping::new();
+            if model == 3 {
+                self.noise = noise::Noise::new();
+            }
             self.model = model;
         }
         let result = match model {
@@ -63,8 +97,12 @@ impl Unit for OscillatorVoice {
                 self.harmonics.render(ctx);
                 DoneAction::Nothing
             }
-            _ => {
+            2 => {
                 self.waveshaping.render(ctx);
+                DoneAction::Nothing
+            }
+            _ => {
+                self.noise.render(ctx);
                 DoneAction::Nothing
             }
         };

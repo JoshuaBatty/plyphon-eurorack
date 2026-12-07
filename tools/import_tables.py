@@ -116,7 +116,7 @@ def import_tables(source):
 
     units = (source / "stmlib/dsp/units.cc").read_text(encoding="utf-8")
     ratios = read_table(units, "lut_pitch_ratio_high") + read_table(units, "lut_pitch_ratio_low")
-    tables["instruments/marbles/tables/pitch-ratio.f32le"] = struct.pack(
+    tables["dsp/tables/pitch-ratio.f32le"] = struct.pack(
         "<512f", *(float(v.removesuffix("f")) for v in ratios)
     )
 

@@ -2,6 +2,15 @@
 
 use bytemuck::{Pod, Zeroable};
 
+/// The stmlib accurate tangent approximation for a cutoff in cycles per sample.
+pub(crate) fn accurate_tangent(f: f32) -> f32 {
+    let x = std::f32::consts::PI * f;
+    let z = x * x;
+    x * (1.
+        + z * (0.3333314
+            + z * (0.1333924 + z * (0.05337406 + z * (0.002900525 + z * 0.009516809)))))
+}
+
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
 pub(crate) struct Filter {
@@ -20,11 +29,17 @@ impl Filter {
     }
 
     pub(crate) fn tick(&mut self, input: f32) -> (f32, f32) {
+        let (_, bp, lp) = self.multimode(input);
+        (bp, lp)
+    }
+
+    /// Returns high-pass, band-pass and low-pass outputs from one filter step.
+    pub(crate) fn multimode(&mut self, input: f32) -> (f32, f32, f32) {
         let hp = (input - self.r * self.state1 - self.g * self.state1 - self.state2) * self.h;
         let bp = self.g * hp + self.state1;
         self.state1 = self.g * hp + bp;
         let lp = self.g * bp + self.state2;
         self.state2 = self.g * bp + lp;
-        (bp, lp)
+        (hp, bp, lp)
     }
 }

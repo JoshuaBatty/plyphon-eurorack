@@ -10,6 +10,7 @@ mod frames;
 mod mixers;
 mod peaks;
 mod plaits;
+mod plaits_noise;
 mod resonator;
 mod rings_chords;
 mod stages;
