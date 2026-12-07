@@ -131,6 +131,8 @@ def import_tables(source):
         tables["instruments/plaits/tables/" + name] = data
 
     for file, names, fmt in [
+        ("fm-pitch.f32le", ["lut_midi_to_increment_high", "lut_midi_to_f_high", "lut_midi_to_f_low"], "256f"),
+        ("fm-detune.f32le", ["lut_detune_quantizer"], "65f"),
         ("envelope.f32le", ["lut_env_increments","lut_env_expo","lut_env_quartic"], "258f"),
         ("exciter-filter.f32le", ["lut_approx_svf_gain","lut_approx_svf_g","lut_approx_svf_r","lut_approx_svf_h"], "257f"),
         ("accent.f32le", ["lut_accent_gain_coarse","lut_accent_gain_fine"], "257f"),
@@ -143,8 +145,13 @@ def import_tables(source):
             for name in names
         )
 
+    decimator = (source / "elements/dsp/ominous_voice.cc").read_text(encoding="utf-8")
+    tables["instruments/elements/tables/fm-fir.f32le"] = struct.pack(
+        "<101f", *(float(v.removesuffix("f")) for v in read_table(decimator, "kDownsamplingFilter"))
+    )
+
     sine = read_table(resources["rings"], "lut_sine")[:4097]
-    tables["instruments/rings/tables/fm-sine.f32le"] = struct.pack(
+    tables["dsp/tables/fm-sine.f32le"] = struct.pack(
         "<4097f", *(float(v.removesuffix("f")) for v in sine)
     )
 

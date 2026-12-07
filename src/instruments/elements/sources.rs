@@ -15,7 +15,7 @@ const BOUNDARY: [usize; 10] = [
     0, 17099, 20852, 30369, 63050, 85807, 95952, 106297, 117606, 128013,
 ];
 
-fn number(bytes: &[u8], index: usize) -> f32 {
+pub(super) fn number(bytes: &[u8], index: usize) -> f32 {
     f32::from_le_bytes(bytes[4 * index..4 * index + 4].try_into().unwrap())
 }
 fn sample(bytes: &[u8], index: usize, fraction: f32) -> f32 {
@@ -33,7 +33,7 @@ fn random(seed: &mut u32) -> f32 {
 
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
-struct Envelope {
+pub(super) struct Envelope {
     stage: u32,
     start: f32,
     value: f32,
@@ -50,6 +50,14 @@ impl Envelope {
             let a = (1. - shape) * 0.75 + 0.15;
             (a, a * 1.8, 1., 1.)
         };
+        self.adsr(a, dr, s, [high, rise, fall]) * gain
+    }
+
+    pub(super) fn reset(&mut self) {
+        self.stage = 3;
+    }
+
+    pub(super) fn adsr(&mut self, a: f32, dr: f32, s: f32, [high, rise, fall]: [bool; 3]) -> f32 {
         let levels = [0., 1., s, 0.];
         if rise {
             self.start = if self.stage == 3 { 0. } else { self.value };
@@ -75,7 +83,7 @@ impl Envelope {
         if !(high && stage == 2) {
             self.phase += table(ENV, [a, dr, dr][stage] * 256.);
         }
-        self.value * gain
+        self.value
     }
 }
 
@@ -140,7 +148,7 @@ impl Sources {
         *self = Self::zeroed();
         self.rng = 0x21;
         self.bow_state = 0.5;
-        self.envelope.stage = 3;
+        self.envelope.reset();
     }
 
     fn prepare(&mut self, k: Knobs, bright: f32, high: bool, rise: bool, fall: bool) {

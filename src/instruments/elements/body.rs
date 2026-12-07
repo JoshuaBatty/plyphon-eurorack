@@ -1,4 +1,4 @@
-//! Elements' 52 modal filters, eight bowed waveguides and stereo space at 32 kHz.
+//! Elements' native 32 kHz voices, exciters, stereo pickups and reverb.
 
 use super::sources::{AirMemory, Knobs, Sources};
 use crate::dsp::{
@@ -26,6 +26,7 @@ const BOWED: usize = 8;
 struct Memory {
     air: AirMemory,
     strings: super::strings::Strings,
+    ominous: super::ominous::Ominous,
     delays: [[f32; 1024]; BOWED],
     room: [i16; reverb::MEMORY],
 }
@@ -39,6 +40,7 @@ struct Body {
     sources: Sources,
     gate: u32,
     edges: u32,
+    voice_gates: [u32; 2],
     filters: [Filter; MODES],
     bowed: [Filter; BOWED],
     loss: [f32; BOWED],
@@ -72,6 +74,7 @@ impl Body {
         memory.delays.iter_mut().for_each(|d| d.fill(0.));
         memory.room.fill(0);
         memory.strings.reset();
+        memory.ominous.reset();
         memory.air = AirMemory::zeroed();
         self.sources.reset();
         self.room.reset(RATE);
@@ -191,7 +194,12 @@ impl Body {
         let side = side * spread.min(0.7);
         let l = center + side;
         let clip = |x: f32| x * (27. + x * x) / (27. + 9. * x * x);
-        let dry = [clip(center - side), clip(l + (raw - l) * raw_gain)];
+        let dry = [center - side, l + (raw - l) * raw_gain];
+        let dry = if self.enabled == 4 {
+            dry
+        } else {
+            dry.map(clip)
+        };
         let mix = (spread - 0.5).max(0.);
         let freeze = s.space >= 1.75;
         let wet = self.room.tick(
@@ -246,7 +254,7 @@ impl Unit for Body {
             air: knob(21, 0.5, 0., 1.),
             strength: knob(3, 0.5, 0., 1.),
         });
-        let dc_model = knob(10, 1., 1., 3.).round() as u32;
+        let dc_model = knob(10, 1., 1., 4.).round() as u32;
         let audio = [0, 1, 2, 3].map(|port| ctx.ins.audio(port));
         let dc = [0, 1, 2, 3].map(|port| ctx.ins.control(port));
         let rate = ctx.audio.sample_rate;
@@ -259,9 +267,8 @@ impl Unit for Body {
             return DoneAction::Nothing;
         };
         let model = if knobs.is_some() { dc_model } else { 1 };
-        if self.enabled != model {
+        if self.enabled == 0 {
             self.reset(memory);
-            self.enabled = model;
         }
         for (i, (l, r)) in out.iter_mut().zip(aux).enumerate() {
             let source: [f32; 4] = std::array::from_fn(|k| {
@@ -286,24 +293,48 @@ impl Unit for Body {
                 self.input_area += f64::from(source[0]) * width / rate;
                 self.blow_area += f64::from(source[2]) * width / rate;
                 if tick {
-                    let excitation = if let Some(k) = knobs {
+                    let external = [self.input_area as f32, self.blow_area as f32];
+                    self.held = if let Some(k) = knobs {
                         let rise = self.edges & 1 != 0;
                         let fall = !rise && self.edges & 2 != 0;
                         if rise || fall {
                             self.edges &= if rise { !1 } else { !2 };
                             self.tick = 0;
                         }
-                        self.sources.sample(
-                            &mut memory.air,
-                            k,
-                            [settings.frequency, settings.damping, settings.brightness],
-                            [rise || self.gate != 0, rise, fall],
-                            [self.input_area as f32, self.blow_area as f32],
-                        )
+                        let high = rise || self.gate != 0;
+                        if self.tick == 0 {
+                            self.enabled = model;
+                        }
+                        let previous = &mut self.voice_gates[usize::from(self.enabled == 4)];
+                        let gates = [
+                            high,
+                            rise || (high && *previous == 0),
+                            fall || (!high && *previous != 0),
+                        ];
+                        *previous = u32::from(high);
+                        if self.enabled == 4 {
+                            let [raw, center, side] = memory
+                                .ominous
+                                .sample(settings, k, gates, external, self.tick);
+                            self.tick = (self.tick + 1) & 15;
+                            self.mix(memory, settings, raw, center, side)
+                        } else {
+                            let excitation = self.sources.sample(
+                                &mut memory.air,
+                                k,
+                                [settings.frequency, settings.damping, settings.brightness],
+                                gates,
+                                external,
+                            );
+                            self.sample(memory, settings, excitation)
+                        }
                     } else {
-                        [self.input_area as f32, source[1], source[2], source[3]]
+                        self.sample(
+                            memory,
+                            settings,
+                            [external[0], source[1], source[2], source[3]],
+                        )
                     };
-                    self.held = self.sample(memory, settings, excitation);
                     self.blow_area = 0.;
                     self.input_area = 0.;
                 }
