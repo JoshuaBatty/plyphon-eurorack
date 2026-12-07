@@ -118,3 +118,14 @@ pub(crate) fn wave_1024(table: &[u8; 1025 * 2], phase: u32) -> i32 {
     let a = at(index);
     a + (((at(index + 1) - a) * ((phase >> 6) & 65535) as i32) >> 16)
 }
+
+/// Compands a signed PCM sample through the eight-bit mu-law recording codec.
+pub(crate) fn mulaw_pcm(pcm: i16) -> f32 {
+    let signed = i32::from(pcm) >> 2;
+    let biased = signed.abs().min(8159) + 33;
+    let biased = biased.min(8191);
+    let segment = (biased.ilog2() as i32 - 5).min(7);
+    let mantissa = (biased >> (segment + 1)) & 15;
+    let magnitude = (((mantissa << 3) + 132) << segment) - 132;
+    (if signed < 0 { -magnitude } else { magnitude }) as f32 / 32768.
+}

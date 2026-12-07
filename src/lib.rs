@@ -82,6 +82,7 @@ const TAPE: &str = "EurorackTape";
 const CLOUDS_SPECTRAL: &str = "EurorackCloudsSpectral";
 const CLOUDS_TAPE: &str = "EurorackCloudsTape";
 const CLOUDS_ROOM: &str = "EurorackCloudsRoom";
+const BEADS_RECORDER: &str = "EurorackBeadsRecorder";
 const BEADS_SYNTH: &str = "EurorackBeadsSynth";
 const BRANCHES: &str = "EurorackBranches";
 const XY_GENERATOR: &str = "EurorackXYGenerator";
@@ -143,6 +144,7 @@ pub const UNITS: &[&str] = &[
     CLOUDS_TAPE,
     WARPS_PANEL,
     EDGES_TIMERS,
+    BEADS_RECORDER,
 ];
 
 /// Adds the collection's native unit generators to a host's registry.
@@ -195,6 +197,10 @@ pub fn register(registry: &mut UnitRegistry) {
     registry.register(
         CLOUDS_SPECTRAL,
         Box::new(instruments::clouds::spectral::Constructor),
+    );
+    registry.register(
+        BEADS_RECORDER,
+        Box::new(instruments::beads::recorder::Constructor),
     );
     registry.register(
         BEADS_SYNTH,
