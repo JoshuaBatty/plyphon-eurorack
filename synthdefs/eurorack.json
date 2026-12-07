@@ -602,7 +602,7 @@
       "name": "eurorack.elements",
       "display_name": "Excited Modal Voice",
       "category": "Eurorack/Voices",
-      "summary": "Elements-inspired bowed, blown and struck voice. The three exciters and external input feed a modal body. Space controls the stereo reverb return.",
+      "summary": "Bow, blow, strike and external audio excite a stereo modal body. Select the noise strike, a filtered mallet with release damping, or a plectrum with two pulses.",
       "params": [
         {"name": "input_gate", "role": "input_bus"},
         {"name": "input_external", "role": "input_bus"},
@@ -615,7 +615,11 @@
         {"name": "damping", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "position", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "space", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
-        {"name": "out", "role": "output_bus"}
+        {"name": "out", "role": "output_bus"},
+        {"name": "strike_model", "role": "dropdown", "options": ["Noise strike", "Mallet", "Plectrum"]},
+        {"name": "strike_shape", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+        {"name": "strike_timbre", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+        {"name": "strike_signature", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""}
       ]
     }
   ]

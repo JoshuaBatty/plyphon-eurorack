@@ -57,6 +57,7 @@ const BASS_DRUM: &str = "EurorackBassDrum";
 const EDGES_NOISE: &str = "EurorackEdgesNoise";
 const YARNS_VOICE: &str = "EurorackYarnsVoice";
 const TIDES_OUTPUT: &str = "EurorackTidesOutput";
+const ELEMENTS_STRIKE: &str = "EurorackElementsStrike";
 const FRAME_CURVES: &str = "EurorackFrameCurves";
 const BLADES_CELL: &str = "EurorackBladesCell";
 const RIPPLES: &str = "EurorackRipples";
@@ -99,11 +100,13 @@ pub const UNITS: &[&str] = &[
     FRAME_CURVES,
     YARNS_VOICE,
     TIDES_OUTPUT,
+    ELEMENTS_STRIKE,
 ];
 
 /// Adds the collection's native unit generators to a host's registry.
 pub fn register(registry: &mut UnitRegistry) {
     install::<instruments::yarns::Oscillator>(registry, YARNS_VOICE, &[4], 1);
+    install::<instruments::elements::Strike>(registry, ELEMENTS_STRIKE, &[6], 3);
     install::<instruments::edges::Noise>(registry, EDGES_NOISE, &[2], 1);
     install::<instruments::streams::Compressor>(registry, STREAMS_GAIN, &[5], 1);
     registry.register(
@@ -121,7 +124,7 @@ pub fn register(registry: &mut UnitRegistry) {
     install::<instruments::blades::Cell>(registry, BLADES_CELL, &[6], 1);
     install::<instruments::ripples::Ripples>(registry, RIPPLES, &[5], 7);
     install::<instruments::shelves::Shelves>(registry, SHELVES, &[11], 7);
-    install::<dsp::modal_resonator::Resonator>(registry, RESONATOR, &[7], 2);
+    install::<dsp::modal_resonator::Resonator>(registry, RESONATOR, &[7, 8], 2);
     registry.register(TAPE, Box::new(dsp::grain_buffer::Constructor));
     install::<instruments::branches::Branches>(registry, BRANCHES, &[8], 4);
     install::<instruments::marbles::TGenerator>(registry, T_GENERATOR, &[13], 3);

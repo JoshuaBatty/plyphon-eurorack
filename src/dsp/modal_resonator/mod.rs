@@ -77,8 +77,14 @@ impl Unit for Resonator {
         let structure = control(3, 0.25, 0.0, 1.0);
         let brightness = control(4, 0.5, 0.0, 1.0);
         let damping = control(5, 0.3, 0.0, 1.0);
+        let subtract_contact = |mute: f32| (damping - mute.max(0.)).max(0.);
+        let (contact, mut damped) = if ctx.ins.len() == 8 {
+            (ctx.ins.audio(7), subtract_contact(ctx.ins.control(7)))
+        } else {
+            (&[][..], damping)
+        };
         let position = control(6, 0.25, 0.0, 1.0);
-        let count = self.configure(frequency, structure, brightness, damping);
+        let mut count = self.configure(frequency, structure, brightness, damped);
         let cutoff = brightness * (2.0 - brightness);
         let external_cutoff = 0.4 * ((cutoff - 1.0) * 9.0).exp2();
         let strike_cutoff = (frequency * ((cutoff - 0.5) * 8.0).exp2()).clamp(0.00001, 0.499);
@@ -92,6 +98,13 @@ impl Unit for Resonator {
         };
         let step = (position - self.position) / odd.len().max(1) as f32;
         for i in 0..odd.len() {
+            if let Some(&mute) = contact.get(i) {
+                let next = subtract_contact(mute);
+                if next != damped {
+                    damped = next;
+                    count = self.configure(frequency, structure, brightness, damped);
+                }
+            }
             let gate = gates.get(i).copied().unwrap_or(gate_dc);
             let strike = gate > 0.0 && self.gate <= 0.0;
             self.gate = gate;
