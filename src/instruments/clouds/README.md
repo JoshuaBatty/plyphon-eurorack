@@ -22,9 +22,7 @@ The delay ports the Clouds looping sample reader, including its four-point
 Hermite interpolation and twelve-bit fractional addresses. The splice time
 and delay glide scale with the host sample rate. The tape stores host
 floating-point samples and recording resumes directly on unfreeze.
-Density, texture and spread shape the granular mode. The hardware
-diffuser, live delay pitch shifter, tone filters and low-resolution recording
-are outside the tape modes.
+Density, texture and spread shape the granular mode. The native tape settings below add the original processing.
 
 ## Time stretch
 
@@ -60,6 +58,29 @@ At 32 kHz the processor uses 4,096 samples per transform and advances by
 At other rates the patch holds inputs and averages each native output over
 the host sample. The spectral memory is independent of the two-second tape.
 
+## Native tape
+
+Select `tape_quality` 1–4 to record 16-bit stereo, 16-bit mono, eight-bit
+stereo or eight-bit mono. The 16-bit tape runs at 32 kHz. The eight-bit
+tape runs at 16 kHz and uses mu-law compression with 45-tap resampling
+filters. Recording times are approximately 1.02, 1.86, 4.09 and 7.42
+seconds. A quality change starts an empty recording. Switching between
+grain, delay and stretch modes preserves the tape.
+
+In granular mode, density spans the original knob over the numerical
+range 0–80. Low values schedule periodic grains, high values schedule
+random grains, and the center leaves seeding to the trigger. Size uses
+the normalized grain size curve. The upper quarter of texture adds stereo
+diffusion. In the delay and stretch modes, density sets diffusion and
+texture sweeps the resonant low-pass and high-pass filters. The live and
+tap-synchronized loop uses two crossfading pitch heads. Feedback returns
+the filtered wet signal before reverb. Freeze captures a short input tail
+to crossfade when recording resumes.
+
+The tape processes 32-sample blocks at 32 kHz, adding 1 ms of wet latency.
+The patch holds host inputs between native ticks and averages the output
+over each host sample. Spectral mode uses its own capture memory.
+
 ## Stereo reverb
 
 Set `original_reverb=1` for the Clouds reverb on any playback mode.
@@ -69,6 +90,19 @@ Feedback raises the damping cutoff. While frozen, feedback also increases
 the reverb amount. Mix remains the final dry/wet control.
 
 ## Reproduce the reference
+
+The tape fixture samples the original processor immediately before reverb.
+Eight patches cover the four media in grain and delay modes through freeze
+and thaw. Run each patch in a fresh process so all delay memory starts at zero.
+
+```sh
+c++ -std=gnu++14 -DTEST -O2 -ffp-contract=off -include cstring -I"$upstream" \
+  tests/reference/clouds_tape.cc "$upstream"/clouds/dsp/{granular_processor,correlator,mu_law}.cc \
+  "$upstream"/clouds/dsp/pvoc/*.cc "$upstream/clouds/resources.cc" \
+  "$upstream/stmlib/utils/random.cc" "$upstream"/stmlib/dsp/{units,atan}.cc -o target/clouds-tape
+for m in 2 0; do for q in 0 1 2 3; do target/clouds-tape "$m" "$q"; done; done > target/clouds_tape.txt
+diff -u tests/reference/clouds_tape.txt target/clouds_tape.txt
+```
 
 The room fixture drives the original looping player into the stereo reverb,
 then samples the tail after both input channels fall silent.
