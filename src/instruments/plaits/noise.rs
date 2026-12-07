@@ -75,7 +75,6 @@ pub(super) struct Noise {
     clocks: [ClockedNoise; 2],
     filters: [Filter; 2],
     previous: [f32; 4],
-    peak: [f32; 2],
 }
 
 impl Noise {
@@ -85,7 +84,6 @@ impl Noise {
                 frequency: 0.001,
                 ..ClockedNoise::zeroed()
             }; 2],
-            peak: [0.5; 2],
             ..Self::zeroed()
         }
     }
@@ -103,7 +101,6 @@ impl Noise {
         let steps: [f32; 4] =
             std::array::from_fn(|i| (settings.filter[i] - self.previous[i]) / BLOCK as f32);
         for (i, (a, b)) in a.into_iter().zip(b).enumerate() {
-            let mut frame = [0.; 2];
             for (v, step) in self.previous.iter_mut().zip(steps) {
                 *v += step;
             }
@@ -114,16 +111,9 @@ impl Noise {
             // The first bandpass uses the same input and integrator states as the main output.
             let (hp, bp, lp) = self.filters[0].multimode(a * gain);
             let balance = 1. - 2. * mode;
-            frame[0] =
+            lanes[0][i] =
                 balance.min(0.) * hp + (1. - 2. * (mode - 0.5).abs()) * bp + balance.max(0.) * lp;
-            frame[1] = bp + self.filters[1].tick(b * gain).0;
-            for (sample, peak) in frame.iter_mut().zip(&mut self.peak) {
-                let level = sample.abs();
-                *peak += (level - *peak) * if level > *peak { 0.05 } else { 0.00002 };
-                *sample = *sample * peak.max(1.).recip() * 0.8;
-            }
-            lanes[0][i] = frame[0];
-            lanes[1][i] = frame[1];
+            lanes[1][i] = bp + self.filters[1].tick(b * gain).0;
         }
     }
 }

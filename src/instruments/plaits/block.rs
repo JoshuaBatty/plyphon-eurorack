@@ -40,6 +40,7 @@ pub(super) struct Block {
     trigger: Trigger,
     frame: u32,
     seed: u32,
+    peak: [f32; 2],
     lanes: [[f32; SIZE]; 2],
 }
 
@@ -48,6 +49,7 @@ impl Block {
         Self {
             frame: SIZE as u32 - 1,
             seed: 0x21,
+            peak: [0.5; 2],
             ..Self::zeroed()
         }
     }
@@ -56,6 +58,7 @@ impl Block {
         &mut self,
         ctx: &mut ProcessCtx<'_>,
         patched: bool,
+        gains: [f32; 2],
         mut fill: impl FnMut(bool, &mut u32, f32, &mut [[f32; SIZE]; 2]),
     ) {
         let level = ctx.ins.len() >= 9 && ctx.ins.control(6).round() == 2.;
@@ -98,6 +101,19 @@ impl Block {
                             0.8
                         };
                         fill(self.trigger.tick(), &mut self.seed, accent, &mut self.lanes);
+                        for ((samples, peak), drive) in
+                            self.lanes.iter_mut().zip(&mut self.peak).zip(gains)
+                        {
+                            if drive < 0. {
+                                for sample in samples {
+                                    let x = *sample * -drive;
+                                    let level = x.abs();
+                                    *peak += (level - *peak)
+                                        * if level > *peak { 0.05 } else { 0.00002 };
+                                    *sample = x * peak.max(1.).recip() * 0.8;
+                                }
+                            }
+                        }
                         self.frame = 0;
                     }
                 }
@@ -109,4 +125,9 @@ impl Block {
             *b = (sum[1] / HARDWARE_RATE) as f32;
         }
     }
+}
+
+pub(super) fn random(seed: &mut u32) -> f32 {
+    *seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+    *seed as f32 / 4294967296.
 }

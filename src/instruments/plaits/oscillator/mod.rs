@@ -1,7 +1,9 @@
 //! Band-limited oscillator primitives and interpolation between block controls.
 
+mod divide_down;
 mod grainlet;
 mod variable_saw;
+pub(super) use divide_down::StringSynthOscillator;
 mod variable_shape;
 mod z;
 
@@ -29,10 +31,10 @@ impl<'a> Ramp<'a> {
     }
 }
 
-fn this_blep_sample(t: f32) -> f32 {
+pub(super) fn this_blep_sample(t: f32) -> f32 {
     0.5 * t * t
 }
-fn next_blep_sample(t: f32) -> f32 {
+pub(super) fn next_blep_sample(t: f32) -> f32 {
     -this_blep_sample(1. - t)
 }
 fn this_integrated_blep_sample(t: f32) -> f32 {
