@@ -1,7 +1,7 @@
-# Clouds looping delay
+# Clouds tape playback
 
 Set `playback` to **Looping delay** to use the stereo recording as a delay.
-Both playback modes share the same two seconds of tape. You can record in
+All playback modes share the same two seconds of tape. You can record in
 granular mode, freeze it, then change modes to loop the same sound.
 
 | Control | Recording | Frozen |
@@ -23,8 +23,26 @@ Hermite interpolation and twelve-bit fractional addresses. The splice time
 and delay glide scale with the host sample rate. The tape stores host
 floating-point samples and recording resumes directly on unfreeze.
 Density, texture and spread shape the granular mode. The hardware
-diffuser, live pitch shifter, tone filters, low-resolution recording,
-time-stretch and spectral engines are outside this delay path.
+diffuser, live delay pitch shifter, tone filters, low-resolution recording
+and spectral mode are outside this port.
+
+## Time stretch
+
+Set `playback=2` to follow a section of the tape with two overlapping
+windows. At each splice the player compares the signs of the summed stereo
+waveforms to find a matching start point. Both channels use the same splice.
+`position` selects the section, from recent audio to older audio. `size`
+sets the window length on a normalized scale with targets from 4 to 128 ms.
+Pitch changes slew by up to one octave per splice. Freeze holds the recording
+while playback continues. A rising `input_trigger` sweeps from the oldest
+available position back toward the knob over the trigger interval (10 ms to 10 s).
+The existing feedback, reverb and mix controls apply to this mode.
+
+The reader uses the host's floating-point tape and scales window lengths
+and correlation spacing from 4 to 192 kHz. Trigger timing uses a 1 ms clock.
+Each audio frame captures up to 32 stereo signs or checks eight candidate
+offsets of at most 52 words each. A live splice can differ from the
+original foreground search as the recording advances during sign capture.
 
 ## Reproduce the reference
 
@@ -48,4 +66,21 @@ c++ -std=c++14 -DTEST -O2 -ffp-contract=off -I"$upstream" \
   -o target/clouds-reference
 target/clouds-reference > target/clouds_loop.txt
 diff -u tests/reference/clouds_loop.txt target/clouds_loop.txt
+```
+
+The stretch fixture compares 35 stereo frames from a frozen tape through
+three triggers and a change from +12 to −5.1234 semitones. The pinned
+`window.h` leaves a newly started window marked done, producing silence.
+Use the unmodified earlier header that rearms the window. The player,
+correlator and audio-buffer sources are identical at these revisions.
+
+```sh
+mkdir -p target/reference/clouds/dsp
+git -C "$upstream" show 61d7146d9319bd1f24a17ebd54a2fc0679c311c4:clouds/dsp/window.h \
+  > target/reference/clouds/dsp/window.h
+c++ -std=c++14 -DTEST -O2 -ffp-contract=off -Itarget/reference -I"$upstream" \
+  tests/reference/clouds_stretch.cc "$upstream/clouds/dsp/correlator.cc" \
+  "$upstream/stmlib/dsp/units.cc" -o target/clouds-stretch
+target/clouds-stretch > target/clouds_stretch.txt
+diff -u tests/reference/clouds_stretch.txt target/clouds_stretch.txt
 ```

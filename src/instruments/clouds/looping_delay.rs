@@ -121,19 +121,6 @@ impl LoopingDelay {
 fn read_tape(buffer: &[[f32; 2]], head: u32, recorded: u32, delay: f32) -> [f32; 2] {
     // Keep the original twelve-bit fractional address even on long host buffers.
     let address = ((i64::from(head) - 4) << 12) - (delay * 4096.) as i64;
-    let mut i = (address >> 12).rem_euclid(buffer.len() as i64) as usize;
     let t = (address & 4095) as f32 / 4096.;
-    let [xm1, x0, x1, x2] = std::array::from_fn(|_| {
-        let sample = if i < recorded as usize {
-            buffer[i]
-        } else {
-            [0.; 2]
-        };
-        i += 1;
-        if i == buffer.len() {
-            i = 0;
-        }
-        sample
-    });
-    std::array::from_fn(|ch| crate::dsp::hermite([xm1[ch], x0[ch], x1[ch], x2[ch]], t))
+    super::read_hermite(buffer, recorded, (address >> 12) as i32, t)
 }

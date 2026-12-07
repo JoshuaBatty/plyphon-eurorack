@@ -5,6 +5,7 @@
 use crate::instruments::{beads, clouds};
 use bytemuck::{Pod, Zeroable};
 use clouds::looping_delay::{LoopingDelay, Settings};
+use clouds::stretch::{Stretch, StretchSettings};
 use plyphon_dsp::rate::Rate;
 use plyphon_unit::unit::registry::{BuildContext, UnitDef};
 use plyphon_unit::unit::{unit_spec_aux, BuiltUnit, DoneAction, ProcessCtx, Unit};
@@ -56,7 +57,8 @@ struct Tape {
     last_gate: f32,
     feedback: [f32; 2],
     looper: LoopingDelay,
-    looping: u32,
+    stretch: Stretch,
+    playback: u32,
 }
 
 impl Unit for Tape {
@@ -83,10 +85,15 @@ impl Unit for Tape {
         let oscillator = read(12) >= 0.5;
         let beads = read(13) >= 0.5;
         let rate = ctx.audio.sample_rate as f32;
-        let looping = ctx.ins.len() == 15 && read(14) >= 0.5;
-        if looping != (self.looping != 0) {
-            self.looping = u32::from(looping);
+        let playback = if ctx.ins.len() == 15 {
+            read(14).round().clamp(0., 2.) as u32
+        } else {
+            0
+        };
+        if playback != self.playback {
+            self.playback = playback;
             self.looper = LoopingDelay::zeroed();
+            self.stretch = Stretch::zeroed();
             self.grains.fill(Grain::zeroed());
             self.feedback = [0.; 2];
             self.until_trigger = 0.;
@@ -95,7 +102,9 @@ impl Unit for Tape {
         let buffer = ctx.aux.f32_mut();
         let frames = buffer.len() / 2;
         let loop_settings =
-            looping.then(|| Settings::new(rate, frames, position, read(5), read(7)));
+            (playback == 1).then(|| Settings::new(rate, frames, position, read(5), read(7)));
+        let stretch =
+            (playback == 2).then(|| StretchSettings::new(rate, position, read(5), read(7)));
         let Some((left, right)) = ctx.outs.audio_pair(0, 1) else {
             return DoneAction::Nothing;
         };
@@ -123,6 +132,17 @@ impl Unit for Tape {
             let trigger = triggers.get(i).copied().unwrap_or_else(|| read(2));
             let manual = trigger > 0. && self.last_gate <= 0.;
             self.last_gate = trigger;
+            if let Some(settings) = &stretch {
+                self.feedback = self.stretch.tick(
+                    buffer.as_chunks::<2>().0,
+                    self.write,
+                    self.recorded,
+                    settings,
+                    manual,
+                );
+                [left[i], right[i]] = self.feedback;
+                continue;
+            }
             if let Some(settings) = &loop_settings {
                 self.feedback =
                     self.looper
