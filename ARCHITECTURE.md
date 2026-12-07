@@ -7,13 +7,19 @@ Each instrument owns one folder under `src/instruments/<id>/`. The
 
 ## What belongs in a port
 
-Port the signal path a Plyphon patch can hear or use as control voltage.
+Port the signal path a Plyphon patch can hear or use to modulate another
+software instrument.
 This includes oscillators, filters, envelopes, clocks, gates and the tables
 those algorithms read. Use the upstream repository as the reference for
 the sound and for any optional comparison tests. Leave firmware images,
 board support, device startup, panel scanning and embedded build tooling
 upstream. Building and rendering this crate must work without a firmware
 checkout or an embedded toolchain.
+
+The Rust host owns the audio engine and its buffers. A host with Python
+scripting can translate notes and automation into Plyphon control changes
+or sampled gate and modulation streams. Keep the instrument interface
+usable from a plain Rust host as well.
 
 Keep each pull request under 5,000 added and deleted lines combined,
 including generated text. Split large instruments by independently testable
