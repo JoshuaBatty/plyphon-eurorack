@@ -70,6 +70,7 @@ def import_tables(source):
         ("braids", "ws_moderate_overdrive", "instruments/braids/tables/overdrive.i16le", "257h"),
         ("braids", "lut_fm_frequency_quantizer", "instruments/braids/tables/fm-ratios.u16le", "129H"),
         ("braids", "lut_oscillator_increments", "instruments/braids/tables/increments.u32le", "97I"),
+        ("braids", "lut_oscillator_delays", "instruments/braids/tables/delays.u32le", "97I"),
         ("braids", "lut_bell", "instruments/braids/tables/bell.u16le", "257H"),
         ("braids", "wav_formant_sine", "instruments/braids/tables/formant-sine.i16le", "256h"),
         ("braids", "wav_formant_square", "instruments/braids/tables/formant-square.i16le", "256h"),

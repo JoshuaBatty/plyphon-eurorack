@@ -124,6 +124,26 @@ fn formant_models_match_the_native_macro_oscillator() {
     }
 }
 
+#[test]
+fn swarm_and_comb_match_the_native_macro_oscillator() {
+    for (index, hashes) in [
+        (
+            28,
+            [
+                0x9f1f4d41, 0xdebb71ab, 0x1f331297, 0x79fddb53, 0x473ca218, 0x6c10a338,
+            ],
+        ),
+        (
+            29,
+            [
+                0x819cd5ed, 0x7c5d3081, 0x09e6d370, 0x05277e7a, 0xadc0afab, 0x528c184b,
+            ],
+        ),
+    ] {
+        check_digital(index, hashes);
+    }
+}
+
 fn check_digital(selection: u32, hashes: [u32; 6]) {
     use plyphon::{AddAction, Options, ROOT_GROUP_ID};
     use plyphon_eurorack::{register, SYNTHDEFS};
@@ -181,7 +201,7 @@ fn check_digital(selection: u32, hashes: [u32; 6]) {
 
 #[test]
 fn native_braids_oscillators_hold_the_same_samples_at_host_rates() {
-    for model in 7..=27 {
+    for model in 7..=29 {
         let params = [
             ("model", model as f32),
             ("frequency", 880.),

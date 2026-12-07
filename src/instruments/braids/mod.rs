@@ -5,6 +5,7 @@ mod analog_voice;
 mod digital;
 mod formants;
 mod harmonics;
+mod saws;
 mod synthesis;
 
 use bytemuck::{Pod, Zeroable};
