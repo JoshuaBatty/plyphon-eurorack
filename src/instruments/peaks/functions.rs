@@ -43,6 +43,7 @@ pub(crate) struct Functions {
     ball: Ball,
     envelope: Envelope,
     lfo: Lfo,
+    radio: super::radio::Radio,
     seed: u32,
     model: u32,
     high: u32,
@@ -75,6 +76,7 @@ impl Functions {
             }
             12 => self.envelope.tick(flags, p),
             13 | 14 => self.lfo.tick(flags, p, self.model == 14, &mut self.seed),
+            15 | 16 => self.radio.tick(flags, p, &mut self.seed, self.model == 16),
             _ => 0,
         }
     }

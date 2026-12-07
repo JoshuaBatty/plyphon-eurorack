@@ -4,6 +4,7 @@ mod functions;
 mod metallic;
 mod modulation;
 mod pulses;
+mod radio;
 pub(crate) use functions::Functions;
 mod snare;
 mod tables;
