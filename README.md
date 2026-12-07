@@ -52,7 +52,7 @@ routing. Panel voltages are represented by floating-point signals.
 | [Elements](src/instruments/elements) | Bow, blow and strike exciters feeding a modal body with stereo space. Exciter and reverb models are host implementations. |
 | [Branches](src/instruments/branches) | Two Bernoulli routers with the firmware probability curve and shared random generator. Each channel has probability CV and independent toss/toggle and gate/latch modes. Gate 2 can follow gate 1. |
 | [Edges](src/instruments/edges) | Three pulse voices and seven choices on the fourth output. Set Wave to **Galois noise** (4), **NES long noise** (5) or **NES short noise** (6) for the original shift registers. Their nominal clock runs at twice `freq_d`. The original wavetable and timer oscillators are pending. |
-| [Frames](src/instruments/frames) | Interpolation between two editable four-channel frames and a summed mix. |
+| [Frames](src/instruments/frames) | Two editable four-channel frames and a summed mix. Each lane has step, linear, quartic in, quartic out, sine and bounce transitions. Step changes at the midpoint. Bounce retains the original jumps on falling table intervals. Their size depends on the two gain values. |
 | [Peaks](src/instruments/peaks) | Two channels with envelope, resettable LFO, kick and snare models. Either channel can also play the original Peaks resonant bass drum with pitch, punch, tone and decay controls. |
 | [Tides](src/instruments/tides) | Variable-slope envelope or oscillator with unipolar, bipolar and gate outputs. |
 | [Tides 2018](src/instruments/tides2) | Four related outputs with variable phase, ratio or amplitude. |

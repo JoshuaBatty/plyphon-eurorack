@@ -12,6 +12,7 @@ use plyphon_unit::unit::{unit_spec, BuiltUnit, Unit};
 use plyphon_unit::BuildError;
 
 struct Constructor<T> {
+    rate: Rate,
     inputs: &'static [usize],
     outputs: usize,
     initial: fn() -> T,
@@ -19,7 +20,7 @@ struct Constructor<T> {
 
 impl<T: Unit> UnitDef for Constructor<T> {
     fn build(&self, ctx: &BuildContext<'_>) -> Result<BuiltUnit, BuildError> {
-        if ctx.rate != Rate::Audio {
+        if ctx.rate != self.rate {
             return Err(BuildError::UnsupportedRate(ctx.rate));
         }
         if !self.inputs.contains(&ctx.input_rates.len()) || ctx.num_outputs != self.outputs {
@@ -38,6 +39,7 @@ fn install<T: Unit>(
     registry.register(
         name,
         Box::new(Constructor {
+            rate: Rate::Audio,
             inputs,
             outputs,
             initial: T::zeroed,
@@ -53,6 +55,7 @@ pub const METADATA: &[u8] = include_bytes!("../synthdefs/eurorack.json");
 
 const BASS_DRUM: &str = "EurorackBassDrum";
 const EDGES_NOISE: &str = "EurorackEdgesNoise";
+const FRAME_CURVES: &str = "EurorackFrameCurves";
 const BLADES_CELL: &str = "EurorackBladesCell";
 const RIPPLES: &str = "EurorackRipples";
 const SHELVES: &str = "EurorackShelves";
@@ -91,12 +94,22 @@ pub const UNITS: &[&str] = &[
     BASS_DRUM,
     EDGES_NOISE,
     STREAMS_GAIN,
+    FRAME_CURVES,
 ];
 
 /// Adds the collection's native unit generators to a host's registry.
 pub fn register(registry: &mut UnitRegistry) {
     install::<instruments::edges::Noise>(registry, EDGES_NOISE, &[2], 1);
     install::<instruments::streams::Compressor>(registry, STREAMS_GAIN, &[5], 1);
+    registry.register(
+        FRAME_CURVES,
+        Box::new(Constructor {
+            rate: Rate::Control,
+            inputs: &[17],
+            outputs: 4,
+            initial: || instruments::frames::Curves,
+        }),
+    );
     install::<instruments::warps::CrossMod>(registry, CROSS_MOD, &[5], 1);
     install::<instruments::peaks::BassDrum>(registry, BASS_DRUM, &[6], 1);
     install::<instruments::blades::Cell>(registry, BLADES_CELL, &[6], 1);

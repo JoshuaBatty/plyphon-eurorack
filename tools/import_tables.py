@@ -27,7 +27,7 @@ def import_tables(source):
     tables = {}
     resources = {
         module: (source / module / "resources.cc").read_text(encoding="utf-8")
-        for module in ("rings", "braids", "plaits", "grids", "marbles", "warps", "peaks", "edges", "streams")
+        for module in ("rings", "braids", "plaits", "grids", "marbles", "warps", "peaks", "edges", "streams", "frames")
     }
     for module, name, destination, fmt in [
         ("edges", "lut_res_oscillator_increments", "instruments/edges/tables/increments.u16le", "97H"),
@@ -54,6 +54,12 @@ def import_tables(source):
         else:
             values = [int(word.removesuffix("UL"), 0) for word in words]
         tables[destination] = struct.pack("<" + fmt, *values)
+
+    shapes = ("in_quartic", "out_quartic", "in_out_sine", "in_out_bounce")
+    tables["instruments/frames/tables/easing.u16le"] = b"".join(
+        struct.pack("<1025H", *(int(word) for word in read_table(resources["frames"], f"lut_easing_{shape}")))
+        for shape in shapes
+    )
 
     fold = read_table(resources["warps"], "lut_bipolar_fold")
     tables["instruments/warps/tables/fold.i16le"] = struct.pack(
