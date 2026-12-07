@@ -43,7 +43,7 @@ routing. Panel voltages are represented by floating-point signals.
 | [Rings](src/instruments/rings) | Modal, inharmonic string and eight-string sympathetic models. Select **Sympathetic strings** (model 2) and tune the bank with Structure. The internal plucker feeds seven strings from the first string’s pickups. Select **External input** to drive all eight strings from audio. Both string models output two pickups. Separate tonic and note inputs, internal polyphony and alternate models (including quantized chords) are pending. |
 | [Shades](src/instruments/shades) | Original v3.0. Three attenuators or attenuverters, selectable reference jumpers and switched mix outputs. |
 | [Braids](src/instruments/braids) | Wavetable banks, wave map, FM, feedback FM, chaotic FM, triple ring modulation and digital toy. These seven models support oscillator sync. Other macro oscillators are pending. |
-| [Plaits](src/instruments/plaits) | Two-operator FM with sub output, or additive synthesis with 24 partials on the main output and eight organ drawbars on the auxiliary output. Other engines, trigger and low-pass gate are pending. |
+| [Plaits](src/instruments/plaits) | Two-operator FM with sub output, or 24 additive partials with an eight-drawbar organ on the auxiliary output. The low-pass gate defaults to **Open**. Route a pulse to `input_lpg` and select **Trigger** for a pluck, or select **Level CV** to control both outputs with a 0–1 amplitude signal. Decay sets the release and LPG colour opens the filter. Other engines and internal pitch, timbre and morph envelopes are pending. |
 | [Grids](src/instruments/grids) | Original drum map and Euclidean patterns. Choose one step per edge or 4, 8 or 24 clock pulses per quarter note. Outputs can follow the clock gate or emit 1 ms triggers. The internal BPM clock supports swing. The host supplies MIDI clocks and tap tempo. |
 | [Marbles](src/instruments/marbles) | Seven T gate models, jitter, variable gate widths, external clock recovery, division and multiplication. The original patch mode remains the default. Three held CVs follow T2. The X/Y voltage models, Y output and scale learning are pending. |
 | [Stages](src/instruments/stages) | One group with up to six ramp, hold or step segments, programmable loop and active-segment output. Free-running LFO mode morphs from a descending saw through triangle and sine to a square wave. It uses `time1` for the period and `level1` for shape. Hardware jack grouping and chaining are pending. |
@@ -76,7 +76,8 @@ and noise have not been measured against hardware. The sample-level firmware
 comparisons cover Rings modal and string impulse responses and a seeded
 sympathetic pluck at 48 kHz, five
 fixed-point Braids models at 96 kHz and both Plaits harmonic outputs at its
-47,872.34 Hz hardware clock. These voice comparisons use selected samples.
+47,872.34 Hz hardware clock, including trigger and level-controlled low-pass
+gate responses. These voice comparisons use selected samples.
 The clock tests compare Grids patterns at three clock resolutions and
 Marbles T gate streams at 32 kHz with the firmware cores. Branches advances
 its random generator once per host sample. Marbles emits gates as soon as
