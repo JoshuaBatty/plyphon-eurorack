@@ -1,6 +1,6 @@
 # Elements strike exciters
 
-Select **Mallet** or **Plectrum** with `strike_model`, then patch a gate to
+Select **Mallet**, **Plectrum** or **Particles** with `strike_model`, then patch a gate to
 `input_gate`. Each rising edge excites the existing stereo modal body.
 The default **Noise strike** keeps the original patch.
 
@@ -10,21 +10,30 @@ The default **Noise strike** keeps the original patch.
 | Strike timbre | Sets the low-pass filter and matching pulse amplitude. | Applies the same filter to the negative contact pulse and positive release pulse. |
 | Strike signature | The mallet has one positive pulse. | Sets the initial pulse from 5% to 25% of the release pulse. |
 
+**Particles** (`strike_model=3`) produces repeated impacts while the gate
+stays high. Each rising edge starts a fresh burst. `strike_shape` sets the
+energy lost on each impact, from fast decay at zero to sustained rattling
+at one. `strike_timbre` controls the same pulse and filter as the mallet.
+Particles leave the body ringing freely. Signature applies to the plectrum.
+Each synth owns the original random sequence seeded at `0x21` and advances
+it across bursts. Impact times follow the 32 kHz clock, rounded up to the
+next host sample with fractional time carried across impacts.
+
 The `strike` control raises the exciter drive up to 0.8. Above 0.8 it
 also mixes the direct strike into both pickups. The resonator follows
 the mallet's release damping or the plectrum's contact damping on a
 2 kHz control clock. Short gates can start a strike at any host frame.
 Filter cutoff, impulse area and plectrum timing scale with the sample rate.
 
-These two models implement the synthesized strike exciters with unity
-accent. The sample-player and particle strike models, hardware accent
+These models implement the synthesized strike exciters with unity
+accent. The sampled strikes, hardware accent
 input, and factory body and space processing are outside this port.
 Bow, blow, noise strike, external audio and reverb retain the host patch's
 signal paths.
 
 ## Reproduce the reference
 
-The fixture contains the original exciter's audio and damping at 40
+The mallet/plectrum fixture contains the original exciter's audio and damping at 40
 points in four patches. It includes timbre endpoints and a second pick
 strike before the first pick releases. The patch test isolates the direct
 sound by subtracting the public stereo output at two strike levels with
@@ -43,3 +52,10 @@ c++ -std=c++14 -DTEST -include cstring -O2 -ffp-contract=off -I"$upstream" \
 target/elements-reference > target/elements_strike.txt
 diff -u tests/reference/elements_strike.txt target/elements_strike.txt
 ```
+
+To reproduce the particle fixture, substitute `elements_particles` for
+`elements_strike` in the commands above. Its driver runs the original raw
+and filtered kernels on identical seeded gates, with shape 0.65 and 1.
+Each row records the shape, impact frame, raw impulse and filtered samples
+at offsets 0, 3 and 11. The patch tests compare both the filtered strikes
+and the timing of held and retriggered notes.

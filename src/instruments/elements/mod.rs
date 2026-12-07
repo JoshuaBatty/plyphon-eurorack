@@ -1,4 +1,6 @@
-//! Filtered mallet and two-pulse plectrum strikes for the Elements modal patch.
+//! Filtered mallet, plectrum and particle strikes for the Elements modal patch.
+
+mod particles;
 
 use crate::dsp::{filter::Filter, inlet};
 use bytemuck::{Pod, Zeroable};
@@ -8,12 +10,29 @@ use plyphon_unit::unit::{DoneAction, ProcessCtx, Unit};
 #[derive(Clone, Copy, Pod, Zeroable)]
 pub(crate) struct Strike {
     until_control_tick: f64,
+    particles: particles::Particles,
     filter: Filter,
     damping: f32,
     remaining: u32,
     model: u32,
     high: u32,
     mute: f32,
+}
+
+impl Strike {
+    fn write_outputs(
+        &mut self,
+        ctx: &mut ProcessCtx<'_>,
+        i: usize,
+        impulse: f32,
+        drive: f32,
+        bleed: f32,
+    ) {
+        let hit = self.filter.tick(impulse).1;
+        ctx.outs.audio(0)[i] = hit * drive * 0.5;
+        ctx.outs.audio(1)[i] = self.mute * drive * 0.125;
+        ctx.outs.audio(2)[i] = hit * bleed;
+    }
 }
 
 impl Unit for Strike {
@@ -27,8 +46,11 @@ impl Unit for Strike {
     fn process(&mut self, ctx: &mut ProcessCtx<'_>) -> DoneAction {
         let model = ctx.ins.control(1) as u32;
         if model != self.model {
-            *self = Self::zeroed();
-            self.model = model;
+            *self = Self {
+                model,
+                particles: self.particles,
+                ..Self::zeroed()
+            };
         }
         if model == 0 {
             return self.init(ctx);
@@ -61,6 +83,11 @@ impl Unit for Strike {
             let high = inlet(ctx, 0, i) > 0.;
             let rising = high && self.high == 0;
             self.high = u32::from(high);
+            if model == 3 {
+                let impulse = self.particles.tick(high, rising, shape, pulse, rate);
+                self.write_outputs(ctx, i, impulse, drive, bleed);
+                continue;
+            }
             let mut impulse = 0.;
             if rising {
                 if model == 1 {
@@ -101,10 +128,7 @@ impl Unit for Strike {
                     impulse = pulse;
                 }
             }
-            let hit = self.filter.tick(impulse).1;
-            ctx.outs.audio(0)[i] = hit * drive * 0.5;
-            ctx.outs.audio(1)[i] = self.mute * drive * 0.125;
-            ctx.outs.audio(2)[i] = hit * bleed;
+            self.write_outputs(ctx, i, impulse, drive, bleed);
         }
         DoneAction::Nothing
     }
