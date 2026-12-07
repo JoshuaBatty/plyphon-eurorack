@@ -1,6 +1,60 @@
+#[test]
+fn factory_synth_matches_both_channels_of_the_original_dry_voice_and_reverb() {
+    let probes = [
+        0, 1, 11, 27, 143, 598, 600, 703, 1199, 1535, 2191, 4093, 6973, 12023,
+    ];
+    for row in include_str!("../reference/beads_synth.txt").lines() {
+        let v: Vec<f32> = row.split_whitespace().map(|s| s.parse().unwrap()).collect();
+        let q = v[0] as usize;
+        let params = [
+            ("source", 3.),
+            ("density", 0.),
+            ("time", 0.37),
+            ("wave_drift", 0.7),
+            ("pitch", -7.125),
+            ("mix", 0.25),
+            ("wave_bank", if q == 0 { 0. } else { 11. }),
+            ("reverb", if q % 2 == 1 { 0.9 } else { 0. }),
+            ("wave_quality", v[0]),
+        ];
+        for (rate, hold) in [(48000., 1), (96000., 2)] {
+            let input = vec![0.; 12288 * hold];
+            let output = render_at("eurorack.beads", &params, &input, 2, rate, 64);
+            assert_eq!(
+                output,
+                render_at("eurorack.beads", &params, &input, 2, rate, 16)
+            );
+            for (i, target) in probes.iter().zip(v[1..].as_chunks::<2>().0) {
+                for ch in 0..2 {
+                    let actual = output[i * hold * 2 + ch];
+                    assert!(
+                        (actual - target[ch]).abs() < 0.00004,
+                        "quality {q}, sample {i}, channel {ch}: {actual} vs {}",
+                        target[ch]
+                    );
+                }
+            }
+        }
+    }
+}
+
 use super::collection::render_at;
 use plyphon::{AddAction, Options, ROOT_GROUP_ID};
 use plyphon_eurorack::{register, SYNTHDEFS};
+
+#[test]
+fn factory_mix_routes_the_seeded_grains_at_the_wet_endpoint() {
+    let mut seed = vec![0.; 4096];
+    seed[300] = 1.;
+    let params = [("source", 3.), ("mix", 1.), ("reverb", 0.), ("density", 0.)];
+    let wet = render_at("eurorack.beads", &params, &seed, 2, 48000., 64);
+    let mut grain_params = params;
+    grain_params[0].1 = 2.;
+    let grains = render_at("eurorack.beads", &grain_params, &seed, 2, 48000., 64);
+    assert!(wet[..600].iter().all(|&x| x == 0.));
+    assert!(wet.iter().any(|&x| x.abs() > 0.1));
+    assert!(wet.iter().zip(grains).all(|(a, b)| (a - b).abs() < 0.00001));
+}
 
 fn render_grains(p: &[f32], block_size: usize) -> Vec<f32> {
     let (mut host, mut events, mut world) = plyphon::engine(Options {
