@@ -56,7 +56,8 @@ def import_tables(source):
         ("rings", "lut_stiffness", "dsp/modal_resonator/tables/stiffness.f32le", "257f"),
         ("rings", "lut_4_decades", "dsp/modal_resonator/tables/decay.f32le", "257f"),
         ("rings", "lut_svf_shift", "instruments/rings/tables/filter-shift.f32le", "257f"),
-        ("plaits", "lut_fm_frequency_quantizer", "instruments/plaits/tables/fm-ratios.f32le", "130f"),
+        ("plaits", "lut_fm_frequency_quantizer", "dsp/tables/fm-ratios.f32le", "130f"),
+        ("plaits", "wav_integrated_waves", "instruments/plaits/tables/waves.i16le", "25344h"),
         ("plaits", "lut_sine", "instruments/plaits/tables/sine.f32le", "641f"),
         ("plaits", "lut_fold", "instruments/plaits/tables/fold.f32le", "516f"),
         ("plaits", "lut_fold_2", "instruments/plaits/tables/fold-2.f32le", "516f"),
@@ -74,6 +75,21 @@ def import_tables(source):
         else:
             values = [int(word.removesuffix("UL"), 0) for word in words]
         tables[destination] = struct.pack("<" + fmt, *values)
+
+    sine = read_table(resources["rings"], "lut_sine")[:4097]
+    tables["instruments/rings/tables/fm-sine.f32le"] = struct.pack(
+        "<4097f", *(float(v.removesuffix("f")) for v in sine)
+    )
+
+    bank = resources["warps"]
+    bands = [float(x) for name in read_table(bank, "filter_bank_table") for x in read_table(bank, name)]
+    fir = (source / "warps/dsp/sample_rate_conversion_filters.h").read_text(encoding="utf-8")
+    filters = []
+    for factor, length in [(3, 36), (4, 48)]:
+        for direction in ["DOWN", "UP"]:
+            body = fir.split(f"struct SRC_FIR<SRC_{direction}, {factor}, {length}>", 1)[1]
+            filters.extend(float(x) for x in read_table(body, "h"))
+    tables["instruments/warps/tables/vocoder.f32le"] = struct.pack("<224f", *bands, *filters)
 
     # Both Edges triangle banks point to the same sine in their upper zones.
     tables["instruments/edges/tables/triangles.u8"] = b"".join(

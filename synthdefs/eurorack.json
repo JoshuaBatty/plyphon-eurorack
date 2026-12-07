@@ -5,7 +5,7 @@
       "name": "eurorack.rings",
       "display_name": "Modal Resonator",
       "category": "Eurorack/Voices",
-      "summary": "Excite the modal bank, a dispersive string or eight sympathetic strings. Structure tunes the sympathetic bank continuously or selects one of eleven chords in Quantized chords mode. Choose external audio or the strum-driven plucker.",
+      "summary": "Excite the modal bank, a dispersive string or eight sympathetic strings. Structure tunes the sympathetic bank continuously or selects one of eleven chords in Quantized chords mode. FM voice follows external audio or a strummed envelope. Structure sets the operator ratio and Position sets feedback.",
       "params": [
         {"name": "input_excitation", "role": "input_bus"},
         {"name": "input_strum", "role": "input_bus"},
@@ -15,7 +15,7 @@
         {"name": "damping", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "position", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "out", "role": "output_bus"},
-        {"name": "model", "role": "dropdown", "options": ["Modal", "Inharmonic string", "Sympathetic strings", "Quantized chords"]},
+        {"name": "model", "role": "dropdown", "options": ["Modal", "Inharmonic string", "Sympathetic strings", "Quantized chords", "FM voice", "String and reverb"]},
         {"name": "sympathetic_exciter", "role": "dropdown", "options": ["External input", "Internal plucker"]}
       ]
     },
@@ -489,7 +489,8 @@
         {"name": "shift", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "shift_cv", "role": "value", "min": -1, "max": 1, "warp": "linear", "unit": ""},
         {"name": "shift_feedback", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
-        {"name": "shift_mix", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""}
+        {"name": "shift_mix", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+        {"name": "vocoder_release", "role": "value", "min": -1, "max": 1, "warp": "linear", "unit": ""}
       ]
     },
     {
@@ -502,7 +503,7 @@
         {"name": "frequency", "role": "value", "min": 8, "max": 16000, "warp": "exponential", "unit": "Hz"},
         {"name": "timbre", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "color", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
-        {"name": "model", "role": "dropdown", "options": ["Bank", "Map", "FM", "Feedback FM", "Chaotic FM", "Triple ring modulation", "Digital toy", "Harmonics (HARM)"]},
+        {"name": "model", "role": "dropdown", "options": ["Bank", "Map", "FM", "Feedback FM", "Chaotic FM", "Triple ring modulation", "Digital toy", "Harmonics (HARM)", "Digital low-pass", "Digital peak", "Digital band-pass", "Digital high-pass"]},
         {"name": "out", "role": "output_bus"}
       ]
     },
@@ -517,7 +518,7 @@
         {"name": "timbre", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "morph", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "out", "role": "output_bus"},
-        {"name": "model", "role": "dropdown", "options": ["Two-operator FM", "Harmonic oscillator", "Waveshaping", "Filtered noise"]},
+        {"name": "model", "role": "dropdown", "options": ["Two-operator FM", "Harmonic oscillator", "Waveshaping", "Filtered noise", "Wavetable", "Granular formant", "Virtual analog"]},
         {"name": "input_lpg", "role": "input_bus"},
         {"name": "lpg_mode", "role": "dropdown", "options": ["Open", "Trigger", "Level CV"]},
         {"name": "decay", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
@@ -564,13 +565,14 @@
         {"name": "shape", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "scatter", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "reverse", "role": "dropdown", "options": ["Forward", "Reverse"]},
-        {"name": "source", "role": "dropdown", "options": ["Tape", "Oscillator", "Factory wavetable"]},
+        {"name": "source", "role": "dropdown", "options": ["Tape", "Oscillator", "Factory wavetable", "Factory wavetable synth"]},
         {"name": "feedback", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "reverb", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "mix", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "out", "role": "output_bus"},
         {"name": "wave_bank", "role": "dropdown", "options": ["A Sine harmonics", "B Triangle stacks", "C Drawbars", "D Triangle and saw", "E Bursts and formants", "F Formants", "G Digital and metal", "H Braids waves", "I FM 2:1", "J FM 1:0.5", "K FM 1:3", "L FM 1:8"]},
-        {"name": "wave_quality", "role": "dropdown", "options": ["4-bit", "6-bit", "7-bit", "16-bit"]}
+        {"name": "wave_quality", "role": "dropdown", "options": ["4-bit", "6-bit", "7-bit", "16-bit"]},
+        {"name": "wave_drift", "role": "value", "min": -1, "max": 1, "warp": "linear", "unit": ""}
       ]
     },
     {
