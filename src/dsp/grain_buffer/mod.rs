@@ -89,7 +89,7 @@ impl Unit for Tape {
         let wavetable = (ctx.ins.len() == 17 && beads && read(12) >= 1.5)
             .then(|| beads::WaveSettings::new(read(15), read(16), read(7), rate));
         let playback = if ctx.ins.len() >= 15 {
-            read(14).round().clamp(0., 2.) as u32
+            read(14).round().clamp(0., if beads { 2. } else { 3. }) as u32
         } else {
             0
         };
@@ -131,6 +131,11 @@ impl Unit for Tape {
                 }
                 self.write = (self.write + 1) % frames as u32;
                 self.recorded = (self.recorded + 1).min(frames as u32);
+            }
+            if playback == 3 {
+                left[i] = 0.;
+                right[i] = 0.;
+                continue;
             }
             let trigger = triggers.get(i).copied().unwrap_or_else(|| read(2));
             let manual = trigger > 0. && self.last_gate <= 0.;

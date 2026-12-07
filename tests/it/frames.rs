@@ -292,3 +292,97 @@ fn poly_lfo_processes_the_four_inputs_and_offset_before_summing() {
         assert!((output[4] - output[..4].iter().sum::<f32>()).abs() < 0.000001);
     }
 }
+
+#[test]
+fn frame_buffer_scans_all_64_frames_and_tracks_host_edits() {
+    let (mut host, mut events, mut world) = plyphon::engine(Options {
+        input_channels: 0,
+        output_channels: 5,
+        block_size: 16,
+        ..Default::default()
+    });
+    register(host.registry_mut());
+    let mut def = frames_definition();
+    let position = def.param_index("frame").unwrap();
+    let curves = ["curve_a", "curve_b", "curve_c", "curve_d"].map(|s| def.param_index(s).unwrap());
+    for (p, v) in [
+        ("offset", 1.),
+        ("frame_buffer", 3.),
+        ("input_a", 5.),
+        ("input_b", 5.),
+        ("input_c", 5.),
+        ("input_d", 5.),
+    ] {
+        let i = def.param_index(p).unwrap();
+        def.params[i].default = v;
+    }
+    let norm = |n: usize| n as f32 / 65535.;
+    let mut data = Vec::new();
+    for i in 0..64 {
+        data.push(norm(400 + i * 980));
+        for lane in 0..4 {
+            data.push(norm((i * 20113 + lane * 17027) & 65535));
+        }
+    }
+    host.buffer_set(3, Box::new(plyphon::Buffer::from_interleaved(data, 5, 1.)))
+        .unwrap();
+    host.add_synthdef(def);
+    let node = host
+        .synth_new("eurorack.frames", ROOT_GROUP_ID, AddAction::Tail)
+        .unwrap();
+    let mut render = || {
+        let mut audio = [0.; 160];
+        world.fill_duplex(&mut audio, 5, &[], 0);
+        *audio.last_chunk::<5>().unwrap()
+    };
+
+    for (i, row) in include_str!("../reference/frames_keyframes.txt")
+        .lines()
+        .enumerate()
+    {
+        let words = row
+            .split_whitespace()
+            .map(|n| n.parse::<usize>().unwrap())
+            .collect::<Vec<_>>();
+        host.set_control(node, position, norm(words[0])).unwrap();
+        for (lane, index) in curves.into_iter().enumerate() {
+            host.set_control(node, index, ((i + lane) % 6) as f32)
+                .unwrap();
+        }
+        let out = render();
+        for lane in 0..4 {
+            assert!((out[lane] * 65535. - words[lane + 1] as f32).abs() < 0.02);
+        }
+        assert!((out[4] - out[..4].iter().sum::<f32>()).abs() < 1e-6);
+    }
+    // Endpoints hold. A buffered edit and an atomic sequence replacement are audible on the next block.
+    host.set_control(node, position, 1.).unwrap();
+    assert_eq!(render()[0], norm((63 * 20113) & 65535));
+    host.buffer_set_sample(3, 63 * 5 + 1, 0.5).unwrap();
+    assert_eq!(render()[0], norm(32768));
+    let row = vec![0.5, 1., 0., 1., 0.];
+    host.buffer_set(3, Box::new(plyphon::Buffer::from_interleaved(row, 5, 1.)))
+        .unwrap();
+    host.set_control(node, position, 0.).unwrap();
+    assert_eq!(render(), [1., 0., 1., 0., 2.]);
+
+    // A missing, malformed, oversized or unsorted table uses the original endpoints.
+    for (channels, data) in [
+        (4, vec![0.; 8]),
+        (5, vec![0.; 325]),
+        (5, vec![0.5; 10]),
+        (5, vec![f32::NAN; 5]),
+    ] {
+        host.buffer_set(
+            3,
+            Box::new(plyphon::Buffer::from_interleaved(data, channels, 1.)),
+        )
+        .unwrap();
+        assert_eq!(render(), [1., 0., 0., 0., 1.]);
+    }
+    host.buffer_free(3).unwrap();
+    assert_eq!(render(), [1., 0., 0., 0., 1.]);
+    while let Some(event) = events.poll() {
+        assert!(!matches!(event, plyphon::Event::SynthFailed { .. }));
+    }
+}
