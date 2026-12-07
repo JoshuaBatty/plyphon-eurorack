@@ -46,7 +46,7 @@ for individual controls are listed in the bank metadata.
 
 | Original | Implemented signal path |
 | --- | --- |
-| [Rings](src/instruments/rings/README.md) | Six resonator models include modal, dispersive and sympathetic strings, quantized chords, FM and string reverb. Use one to four voices with audio excitation, strums and an optional semitone input. |
+| [Rings](src/instruments/rings/README.md) | A chord string synth with six effects joins six resonator models including modal, dispersive and sympathetic strings, quantized chords, FM and string reverb. Use one to four voices with audio excitation, strums and an optional semitone input. |
 | [Shades](src/instruments/shades) | Original v3.0. Three attenuators or attenuverters, selectable reference jumpers and switched mix outputs. |
 | [Braids](src/instruments/braids) | All 48 macro oscillators, including virtual analog, wavetable and vocal synthesis, strings and winds, percussion, noise, digital modulation and Morse code. Frequency is in Hz. Timbre and Color have model-specific effects. Use Sync for oscillator reset and Strike for percussion, strings, winds or a new consonant. See the [model selector](src/instruments/braids/controls.json) for the full list in host order. |
 | [Plaits](src/instruments/plaits) | All 24 Plaits models with main and auxiliary outputs. The default is two-operator FM. [Model and control guide](src/instruments/plaits/README.md). |
