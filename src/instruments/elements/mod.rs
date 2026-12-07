@@ -1,6 +1,10 @@
 //! Filtered mallet, plectrum and particle strikes for the Elements modal patch.
 
+pub(crate) mod body;
+mod ominous;
 mod particles;
+mod sources;
+mod strings;
 
 use crate::dsp::{filter::Filter, inlet};
 use bytemuck::{Pod, Zeroable};

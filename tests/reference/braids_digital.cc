@@ -4,7 +4,7 @@
 #include <cstdlib>
 #include "braids/digital_oscillator.h"
 
-// Optional argument: numeric DigitalOscillatorShape. Run once per shape.
+// Pass the numeric DigitalOscillatorShape. A second argument adds four strikes per row.
 int main(int argc, char** argv) {
   static braids::DigitalOscillator osc;
   osc.Init();
@@ -26,6 +26,7 @@ int main(int argc, char** argv) {
         case 1: sync[1] = sync[8] = sync[21] = 1; break;
         case 2: sync[22] = 1; break;
       }
+      if (argc > 2 && (frame == 48 || frame == 864 || frame == 1776 || frame == 2376)) osc.Strike();
       osc.set_pitch(p[0]);
       osc.set_parameters(p[1], p[2]);
       osc.Render(sync, out, 24);
