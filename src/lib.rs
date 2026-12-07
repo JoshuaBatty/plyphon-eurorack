@@ -70,6 +70,7 @@ const WARPS_SHIFTER: &str = "EurorackWarpsShifter";
 const STREAMS_GAIN: &str = "EurorackStreamsGain";
 const RESONATOR: &str = "EurorackResonator";
 const TAPE: &str = "EurorackTape";
+const BEADS_SYNTH: &str = "EurorackBeadsSynth";
 const BRANCHES: &str = "EurorackBranches";
 const T_GENERATOR: &str = "EurorackTGenerator";
 const DRUM_MAP: &str = "EurorackDrumMap";
@@ -109,6 +110,7 @@ pub const UNITS: &[&str] = &[
     WARPS_SHIFTER,
     SNARE_DRUM,
     FRAMES_LFO,
+    BEADS_SYNTH,
 ];
 
 /// Adds the collection's native unit generators to a host's registry.
@@ -138,6 +140,10 @@ pub fn register(registry: &mut UnitRegistry) {
     install::<instruments::shelves::Shelves>(registry, SHELVES, &[11], 7);
     install::<dsp::modal_resonator::Resonator>(registry, RESONATOR, &[7, 8], 2);
     registry.register(TAPE, Box::new(dsp::grain_buffer::Constructor));
+    registry.register(
+        BEADS_SYNTH,
+        Box::new(instruments::beads::synth::Constructor),
+    );
     install::<instruments::branches::Branches>(registry, BRANCHES, &[8], 4);
     install::<instruments::marbles::TGenerator>(registry, T_GENERATOR, &[13], 3);
     install::<instruments::grids::DrumMap>(registry, DRUM_MAP, &[12, 17], 6);

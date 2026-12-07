@@ -551,13 +551,14 @@
         {"name": "shape", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "scatter", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "reverse", "role": "dropdown", "options": ["Forward", "Reverse"]},
-        {"name": "source", "role": "dropdown", "options": ["Tape", "Oscillator", "Factory wavetable"]},
+        {"name": "source", "role": "dropdown", "options": ["Tape", "Oscillator", "Factory wavetable", "Factory wavetable synth"]},
         {"name": "feedback", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "reverb", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "mix", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "out", "role": "output_bus"},
         {"name": "wave_bank", "role": "dropdown", "options": ["A Sine harmonics", "B Triangle stacks", "C Drawbars", "D Triangle and saw", "E Bursts and formants", "F Formants", "G Digital and metal", "H Braids waves", "I FM 2:1", "J FM 1:0.5", "K FM 1:3", "L FM 1:8"]},
-        {"name": "wave_quality", "role": "dropdown", "options": ["4-bit", "6-bit", "7-bit", "16-bit"]}
+        {"name": "wave_quality", "role": "dropdown", "options": ["4-bit", "6-bit", "7-bit", "16-bit"]},
+        {"name": "wave_drift", "role": "value", "min": -1, "max": 1, "warp": "linear", "unit": ""}
       ]
     },
     {
