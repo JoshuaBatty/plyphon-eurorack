@@ -1,14 +1,14 @@
 //! Digital oscillators running at Braids' 96 kHz sample and 4 kHz control rates.
 
 use super::digital::{controls, increment, sine};
-use super::{analog_voice, formants};
+use super::{analog_voice, formants, saws};
 use bytemuck::{Pod, Zeroable};
 use plyphon_unit::unit::ProcessCtx;
 
 const RATE: f64 = 96_000.;
 const BLOCK: u32 = 24;
 const FIRST_FILTER: u32 = 8;
-pub(super) const LAST: u32 = 27;
+pub(super) const LAST: u32 = 29;
 
 #[repr(C)]
 #[derive(Copy, Clone, Pod, Zeroable)]
@@ -25,6 +25,7 @@ pub(super) struct Synthesis {
     filter: DigitalFilter,
     analog: analog_voice::Voice,
     formants: formants::Formants,
+    saws: saws::Saws,
     last_strike: f32,
     strike: u32,
 }
@@ -33,6 +34,7 @@ impl Synthesis {
     pub(super) fn start(&mut self) {
         self.strike = 1;
         self.formants.start();
+        self.saws.start();
     }
 
     pub(super) fn render(&mut self, ctx: &mut ProcessCtx<'_>, last_gate: &mut f32, model: u32) {
@@ -75,7 +77,17 @@ impl Synthesis {
                         self.carrier = increment(self.pitch, RATE);
                         self.timbre = timbre;
                         self.color = color;
-                        if model >= formants::FIRST {
+                        if model >= saws::FIRST {
+                            self.saws.update(
+                                model,
+                                self.pitch,
+                                pitch,
+                                timbre,
+                                color,
+                                self.strike != 0,
+                            );
+                            self.strike = 0;
+                        } else if model >= formants::FIRST {
                             self.formants.update(
                                 model,
                                 self.carrier,
@@ -91,7 +103,9 @@ impl Synthesis {
                             self.filter.update(self.pitch, self.timbre);
                         }
                     }
-                    self.output = if model >= formants::FIRST {
+                    self.output = if model >= saws::FIRST {
+                        self.saws.tick(model, self.frame, self.pending != 0)
+                    } else if model >= formants::FIRST {
                         self.formants.tick(model, self.frame, self.pending != 0)
                     } else if model >= analog_voice::FIRST {
                         self.analog.tick(model, self.frame, self.pending as u8)
