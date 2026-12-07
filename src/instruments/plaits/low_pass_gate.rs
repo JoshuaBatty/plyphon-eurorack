@@ -108,7 +108,7 @@ impl LowPassGate {
                     let attack = if depth.raw[0] == 0. {
                         attack
                     } else {
-                        let p = depth.apply(base, model, self.modulation);
+                        let p = depth.apply(base, model, self.modulation, i);
                         2. * super::block::frequency(p.note)
                             * HARDWARE_RATE as f32
                             * interval as f32

@@ -96,7 +96,7 @@ impl Chip {
         p: &Parameters,
         strike: bool,
         seed: &mut u32,
-        envelope: f32,
+        envelope: Option<f32>,
         lanes: &mut [[f32; SIZE]; 2],
     ) {
         let f = frequency(p.note);
@@ -146,7 +146,7 @@ impl Chip {
             }
         }
         self.bass.render(f * 0.5 * transpose, aux);
-        if p.patched {
+        if let Some(envelope) = envelope {
             let s = envelope.abs();
             let decay = 1. - 2. / 48000. * ratio(60. * s) * s;
             let amount = (envelope * 20.).clamp(0., 1.);

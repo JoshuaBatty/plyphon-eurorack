@@ -66,7 +66,7 @@ impl Block {
         ctx: &mut ProcessCtx<'_>,
         patched: bool,
         gains: [f32; 2],
-        mut fill: impl FnMut(bool, bool, &mut u32, f32, &mut [[f32; SIZE]; 2], &mut [f32]),
+        mut fill: impl FnMut(usize, bool, bool, &mut u32, f32, &mut [[f32; SIZE]; 2], &mut [f32]),
     ) {
         let level = super::level_port(ctx).map(|i| (ctx.ins.audio(i), ctx.ins.control(i)));
         let gates = if patched { ctx.ins.audio(5) } else { &[] };
@@ -102,6 +102,7 @@ impl Block {
                             }
                         });
                         fill(
+                            i,
                             self.trigger.tick(),
                             self.trigger.history & (1 << 20) != 0,
                             &mut self.seed,

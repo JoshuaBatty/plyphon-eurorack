@@ -161,9 +161,8 @@ impl Unit for OscillatorVoice {
     fn init(&mut self, ctx: &mut ProcessCtx<'_>) -> DoneAction {
         self.select(ctx.ins.control(4).round().clamp(0., 23.) as u32, ctx);
         if self.model == 0
-            && !(ctx.ins.len() >= 14
-                && ctx.ins.control(6).round() == 1.
-                && modulation::Depths::read(ctx).raw != [0.; 3])
+            && !modulation::Depths::read(ctx)
+                .active(ctx.ins.len() >= 9 && ctx.ins.control(6).round() == 1.)
         {
             self.fm.init(ctx)
         } else {
@@ -200,7 +199,7 @@ impl Unit for OscillatorVoice {
         if !base.patched {
             self.decay_envelope = 0.;
         }
-        let host_clock = model <= 2 && !(base.patched && depth.raw != [0.; 3]);
+        let host_clock = model <= 2 && !depth.active(base.patched);
         if !host_clock && self.direct != 0 {
             // Resume the running note when a live depth edit moves an oscillator
             // from the host clock to Plaits’ twelve-sample synthesis blocks.
@@ -230,7 +229,9 @@ impl Unit for OscillatorVoice {
                 let expression = if model == 15 && base.patched && ctx.ins.len() >= 11 {
                     [9, 10].map(|i| {
                         let legacy = finite_control(ctx, i, 0.).clamp(-1., 1.);
-                        if legacy != 0. {
+                        if depth.external[if i == 9 { 0 } else { 2 }].is_some() {
+                            0.
+                        } else if legacy != 0. {
                             legacy
                         } else {
                             depth.raw[if i == 9 { 0 } else { 2 }]
@@ -239,15 +240,15 @@ impl Unit for OscillatorVoice {
                 } else {
                     [0.; 2]
                 };
-                let noise = (model == 3 && (!base.patched || depth.raw == [0.; 3]))
+                let noise = (model == 3 && !depth.active(base.patched))
                     .then(|| noise::Settings::new(&base));
                 self.block.render(
                     ctx,
                     base.patched,
                     gains,
-                    |strike, high, seed, accent, lanes, memory| {
+                    |frame, strike, high, seed, accent, lanes, memory| {
                         depth.advance(&mut self.decay_envelope, strike);
-                        let p = depth.apply(base, model, self.decay_envelope);
+                        let p = depth.apply(base, model, self.decay_envelope, frame);
                         match model {
                             0..=2 => {
                                 let hz = block::frequency(p.note) * HARDWARE_RATE as f32;
@@ -290,7 +291,13 @@ impl Unit for OscillatorVoice {
                             ),
                             21 => self.terrain.fill(&p, resource.map(|s| s.as_slice()), lanes),
                             22 => self.machine.fill(&p, lanes, memory),
-                            23 => self.chip.fill(&p, strike, seed, depth.raw[1], lanes),
+                            23 => self.chip.fill(
+                                &p,
+                                strike,
+                                seed,
+                                (p.patched && depth.external[1].is_none()).then_some(depth.raw[1]),
+                                lanes,
+                            ),
                             16 => self.vcf.fill(&p, lanes),
                             17 => self.phase_distortion.fill(&p, lanes),
                             _ => self
@@ -426,7 +433,8 @@ impl UnitDef for Constructor {
         if ctx.rate != Rate::Audio {
             return Err(BuildError::UnsupportedRate(ctx.rate));
         }
-        if ctx.num_outputs != 2 || !matches!(ctx.input_rates.len(), 5 | 9 | 11 | 14 | 16 | 18) {
+        if ctx.num_outputs != 2 || !matches!(ctx.input_rates.len(), 5 | 9 | 11 | 14 | 16 | 18 | 24)
+        {
             return Err(BuildError::WrongInputCount);
         }
         Ok(unit_spec_aux(
