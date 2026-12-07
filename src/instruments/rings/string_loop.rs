@@ -77,6 +77,22 @@ impl StringLoop {
         self.step = std::array::from_fn(|i| (targets[i] - self.previous[i]) / frames.max(1) as f32);
     }
 
+    pub(super) fn source_ticks(&self, frames: usize) -> usize {
+        if self.ratio == 1. {
+            return frames;
+        }
+        let mut phase = self.source_phase;
+        let mut count = 0;
+        for _ in 0..frames {
+            phase += self.ratio;
+            if phase > 1. {
+                phase -= 1.;
+                count += 1;
+            }
+        }
+        count
+    }
+
     pub(super) fn tick(
         &mut self,
         line: &mut [f32],
