@@ -1,7 +1,7 @@
 # Clouds tape playback
 
 Set `playback` to **Looping delay** to use the stereo recording as a delay.
-All playback modes share the same two seconds of tape. You can record in
+The three tape modes share two seconds of audio. You can record in
 granular mode, freeze it, then change modes to loop the same sound.
 
 | Control | Recording | Frozen |
@@ -23,8 +23,8 @@ Hermite interpolation and twelve-bit fractional addresses. The splice time
 and delay glide scale with the host sample rate. The tape stores host
 floating-point samples and recording resumes directly on unfreeze.
 Density, texture and spread shape the granular mode. The hardware
-diffuser, live delay pitch shifter, tone filters, low-resolution recording
-and spectral mode are outside this port.
+diffuser, live delay pitch shifter, tone filters and low-resolution recording
+are outside the tape modes.
 
 ## Time stretch
 
@@ -44,7 +44,40 @@ Each audio frame captures up to 32 stereo signs or checks eight candidate
 offsets of at most 52 words each. A live splice can differ from the
 original foreground search as the recording advances during sign capture.
 
+## Spectral textures
+
+Set `playback=3` to capture the stereo input in the frequency domain.
+`position` writes and blends two spectral textures per channel. Freeze holds
+the stored magnitudes and advances the captured phases. Pitch transposes
+the bins, size warps their frequencies and texture quantizes or reshapes their
+magnitudes. The numerical density range of 0–80 controls refresh and phase
+randomization. A gate on `input_trigger` applies one of four spectral glitches.
+Short pulses are latched until the next frame. Feedback passes through a
+high-pass filter and soft limiter. Reverb and mix use the patch's stereo routing.
+
+At 32 kHz the processor uses 4,096 samples per transform and advances by
+1,024 samples. It stores 16-bit input and overlap-add output samples.
+At other rates the patch holds inputs and averages each native output over
+the host sample. The spectral memory is independent of the two-second tape.
+
 ## Reproduce the reference
+
+The spectral fixture renders the upstream stereo phase vocoder through four
+patches, then freezes each one after 16,384 samples. It includes a gated
+glitch on a transposed texture. The patch uses the original forward transform
+and Plyphon's normalized inverse transform. The stereo checkpoints allow
+two output quantization steps for numerical differences. Build with the
+pinned checkout and stmlib described below.
+
+```sh
+mkdir -p target
+c++ -std=gnu++14 -DTEST -O2 -ffp-contract=off -include cstring -I"$upstream" \
+  tests/reference/clouds_spectral.cc "$upstream"/clouds/dsp/pvoc/*.cc \
+  "$upstream/clouds/resources.cc" "$upstream/stmlib/utils/random.cc" \
+  "$upstream/stmlib/dsp/units.cc" "$upstream/stmlib/dsp/atan.cc" -o target/clouds-spectral
+target/clouds-spectral > target/clouds_spectral.txt
+diff -u tests/reference/clouds_spectral.txt target/clouds_spectral.txt
+```
 
 The reference driver configures the original looping sample player with a
 two-second stereo buffer at 32 kHz. It records past the end of the buffer,

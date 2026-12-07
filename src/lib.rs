@@ -53,12 +53,15 @@ pub const SYNTHDEFS: &[u8] = include_bytes!("../synthdefs/eurorack.scsyndef");
 /// Parameter roles, control ranges and display names for the collection.
 pub const METADATA: &[u8] = include_bytes!("../synthdefs/eurorack.json");
 
+const PEAKS_FUNCTION: &str = "EurorackPeaksFunction";
+const PEAKS_DRUMS: &str = "EurorackPeaksDrums";
 const SNARE_DRUM: &str = "EurorackSnareDrum";
 const BASS_DRUM: &str = "EurorackBassDrum";
 const EDGES_NOISE: &str = "EurorackEdgesNoise";
 const YARNS_VOICE: &str = "EurorackYarnsVoice";
 const TIDES2_RAMPS: &str = "EurorackTides2Ramps";
 const TIDES_OUTPUT: &str = "EurorackTidesOutput";
+const ELEMENTS_BODY: &str = "EurorackElementsBody";
 const ELEMENTS_STRIKE: &str = "EurorackElementsStrike";
 const FRAMES_LFO: &str = "EurorackFramesLfo";
 const FRAME_CURVES: &str = "EurorackFrameCurves";
@@ -67,10 +70,15 @@ const RIPPLES: &str = "EurorackRipples";
 const SHELVES: &str = "EurorackShelves";
 const CROSS_MOD: &str = "EurorackCrossMod";
 const WARPS_SHIFTER: &str = "EurorackWarpsShifter";
+const WARPS_VOCODER: &str = "EurorackWarpsVocoder";
 const STREAMS_GAIN: &str = "EurorackStreamsGain";
 const RESONATOR: &str = "EurorackResonator";
 const TAPE: &str = "EurorackTape";
+const CLOUDS_SPECTRAL: &str = "EurorackCloudsSpectral";
+const BEADS_SYNTH: &str = "EurorackBeadsSynth";
 const BRANCHES: &str = "EurorackBranches";
+const XY_GENERATOR: &str = "EurorackXYGenerator";
+const T_RAMPS: &str = "EurorackTRamps";
 const T_GENERATOR: &str = "EurorackTGenerator";
 const DRUM_MAP: &str = "EurorackDrumMap";
 const WAVETABLE: &str = "EurorackWavetable";
@@ -94,6 +102,8 @@ pub const UNITS: &[&str] = &[
     OSCILLATOR_VOICE,
     BRANCHES,
     T_GENERATOR,
+    T_RAMPS,
+    XY_GENERATOR,
     BLADES_CELL,
     RIPPLES,
     SHELVES,
@@ -105,15 +115,25 @@ pub const UNITS: &[&str] = &[
     YARNS_VOICE,
     TIDES_OUTPUT,
     ELEMENTS_STRIKE,
+    ELEMENTS_BODY,
     TIDES2_RAMPS,
     WARPS_SHIFTER,
     SNARE_DRUM,
     FRAMES_LFO,
+    BEADS_SYNTH,
+    PEAKS_DRUMS,
+    WARPS_VOCODER,
+    PEAKS_FUNCTION,
+    CLOUDS_SPECTRAL,
 ];
 
 /// Adds the collection's native unit generators to a host's registry.
 pub fn register(registry: &mut UnitRegistry) {
     install::<instruments::yarns::Oscillator>(registry, YARNS_VOICE, &[4], 1);
+    registry.register(
+        ELEMENTS_BODY,
+        Box::new(instruments::elements::body::Constructor),
+    );
     install::<instruments::elements::Strike>(registry, ELEMENTS_STRIKE, &[6], 3);
     install::<instruments::edges::DigitalOscillator>(registry, EDGES_NOISE, &[2, 3], 1);
     install::<instruments::streams::Compressor>(registry, STREAMS_GAIN, &[5], 1);
@@ -121,7 +141,7 @@ pub fn register(registry: &mut UnitRegistry) {
         FRAME_CURVES,
         Box::new(Constructor {
             rate: Rate::Control,
-            inputs: &[17],
+            inputs: &[17, 18],
             outputs: 4,
             initial: || instruments::frames::Curves,
         }),
@@ -130,7 +150,10 @@ pub fn register(registry: &mut UnitRegistry) {
     install::<instruments::tides2::Ramps>(registry, TIDES2_RAMPS, &[4], 4);
     install::<instruments::tides::OutputStage>(registry, TIDES_OUTPUT, &[7], 2);
     install::<instruments::warps::CrossMod>(registry, CROSS_MOD, &[5], 1);
+    install::<instruments::warps::vocoder::Vocoder>(registry, WARPS_VOCODER, &[4], 1);
     install::<instruments::warps::shifter::Shifter>(registry, WARPS_SHIFTER, &[8], 2);
+    install::<instruments::peaks::Functions>(registry, PEAKS_FUNCTION, &[8], 1);
+    install::<instruments::peaks::Drums>(registry, PEAKS_DRUMS, &[7], 1);
     install::<instruments::peaks::SnareDrum>(registry, SNARE_DRUM, &[7], 1);
     install::<instruments::peaks::BassDrum>(registry, BASS_DRUM, &[6], 1);
     install::<instruments::blades::Cell>(registry, BLADES_CELL, &[6], 1);
@@ -138,7 +161,17 @@ pub fn register(registry: &mut UnitRegistry) {
     install::<instruments::shelves::Shelves>(registry, SHELVES, &[11], 7);
     install::<dsp::modal_resonator::Resonator>(registry, RESONATOR, &[7, 8], 2);
     registry.register(TAPE, Box::new(dsp::grain_buffer::Constructor));
+    registry.register(
+        CLOUDS_SPECTRAL,
+        Box::new(instruments::clouds::spectral::Constructor),
+    );
+    registry.register(
+        BEADS_SYNTH,
+        Box::new(instruments::beads::synth::Constructor),
+    );
     install::<instruments::branches::Branches>(registry, BRANCHES, &[8], 4);
+    install::<instruments::marbles::XYGenerator>(registry, XY_GENERATOR, &[24, 27], 4);
+    install::<instruments::marbles::TGenerator>(registry, T_RAMPS, &[14], 7);
     install::<instruments::marbles::TGenerator>(registry, T_GENERATOR, &[13], 3);
     install::<instruments::grids::DrumMap>(registry, DRUM_MAP, &[12, 17], 6);
     registry.register(WAVETABLE, Box::new(instruments::braids::Constructor));
@@ -146,5 +179,5 @@ pub fn register(registry: &mut UnitRegistry) {
     install::<instruments::stages::Segments>(registry, SEGMENTS, &[22, 23], 2);
     install::<instruments::plaits::FmVoice>(registry, FM_VOICE, &[4], 2);
     registry.register(RESONATOR_VOICE, Box::new(instruments::rings::Constructor));
-    install::<instruments::plaits::OscillatorVoice>(registry, OSCILLATOR_VOICE, &[5, 9], 2);
+    registry.register(OSCILLATOR_VOICE, Box::new(instruments::plaits::Constructor));
 }
