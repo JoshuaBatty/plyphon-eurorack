@@ -56,10 +56,19 @@ impl Block {
         &mut self,
         ctx: &mut ProcessCtx<'_>,
         patched: bool,
-        mut fill: impl FnMut(bool, &mut u32, &mut [[f32; SIZE]; 2]),
+        mut fill: impl FnMut(bool, &mut u32, f32, &mut [[f32; SIZE]; 2]),
     ) {
-        let gates = if patched { ctx.ins.audio(5) } else { &[] };
-        let dc = if patched { ctx.ins.control(5) } else { 0. };
+        let level = ctx.ins.len() >= 9 && ctx.ins.control(6).round() == 2.;
+        let gates = if patched || level {
+            ctx.ins.audio(5)
+        } else {
+            &[]
+        };
+        let dc = if patched || level {
+            ctx.ins.control(5)
+        } else {
+            0.
+        };
         if !patched {
             self.trigger = Trigger::zeroed();
         }
@@ -82,7 +91,13 @@ impl Block {
                 if tick {
                     self.frame += 1;
                     if self.frame == SIZE as u32 {
-                        fill(self.trigger.tick(), &mut self.seed, &mut self.lanes);
+                        let cv = gates.get(i).copied().unwrap_or(dc);
+                        let accent = if level && cv.is_finite() {
+                            (1.3 * cv / (0.3 + cv.abs())).clamp(0., 1.)
+                        } else {
+                            0.8
+                        };
+                        fill(self.trigger.tick(), &mut self.seed, accent, &mut self.lanes);
                         self.frame = 0;
                     }
                 }

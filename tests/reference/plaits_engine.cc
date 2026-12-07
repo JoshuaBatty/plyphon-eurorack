@@ -9,7 +9,8 @@
 #endif
 #include ENGINE_HEADER
 
-int main() {
+// Pass any argument to strike at sample 0 and 180 of each segment.
+int main(int argc, char**) {
   static ENGINE engine;
   alignas(16) static char memory[65536];
   stmlib::BufferAllocator allocator(memory, sizeof(memory));
@@ -22,6 +23,8 @@ int main() {
   };
   for (const auto& c : controls) {
     plaits::EngineParameters p = {};
+    p.trigger = plaits::TRIGGER_UNPATCHED;
+    p.accent = 0.8f;
     p.note = c[0];
     p.harmonics = c[1];
     p.timbre = c[2];
@@ -29,6 +32,7 @@ int main() {
     float out[384], aux[384];
     bool enveloped = false;
     for (int i = 0; i < 384; i += 12) {
+      if (argc > 1) p.trigger = (i == 48 || i == 228) ? plaits::TRIGGER_RISING_EDGE | plaits::TRIGGER_HIGH : plaits::TRIGGER_LOW;
       engine.Render(p, out + i, aux + i, 12, &enveloped);
     }
     for (int i : {0, 5, 11, 19, 45, 103, 225, 381}) {
