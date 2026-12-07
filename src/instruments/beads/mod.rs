@@ -2,6 +2,8 @@
 
 use bytemuck::{Pod, Zeroable};
 
+mod reverb;
+pub(crate) mod synth;
 mod wavetable;
 pub(crate) use wavetable::{WaveSettings, WavetableGrain};
 

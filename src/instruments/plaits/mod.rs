@@ -13,7 +13,7 @@ mod wavetable;
 use bytemuck::{Pod, Zeroable};
 use plyphon_unit::unit::{DoneAction, ProcessCtx, Unit};
 
-const RATIOS: &[u8; 130 * 4] = include_bytes!("tables/fm-ratios.f32le");
+use crate::dsp::FM_RATIOS;
 const SINE: &[u8; 641 * 4] = include_bytes!("tables/sine.f32le");
 const FIR: [f32; 4] = [0.02442415, 0.09297315, 0.16712938, 0.21547332];
 const TURN: f32 = 4294967296.0;
@@ -180,7 +180,7 @@ pub(crate) struct FmVoice {
 impl Unit for FmVoice {
     fn process(&mut self, ctx: &mut ProcessCtx<'_>) -> DoneAction {
         let hz = ctx.ins.control(0).clamp(1., 20_000.);
-        let ratio = crate::dsp::table(RATIOS, ctx.ins.control(1).clamp(0., 1.) * 128.);
+        let ratio = crate::dsp::table(FM_RATIOS, ctx.ins.control(1).clamp(0., 1.) * 128.);
         let timbre = ctx.ins.control(2).clamp(0., 1.);
         let feedback = 2. * ctx.ins.control(3).clamp(0., 1.) - 1.;
         let modulator = hz * (ratio / 12.).exp2();

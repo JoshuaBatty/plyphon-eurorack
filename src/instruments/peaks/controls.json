@@ -2,12 +2,12 @@
   "name": "eurorack.peaks",
   "display_name": "Dual Trigger Processor",
   "category": "Eurorack/Modulation",
-  "summary": "Peaks-inspired dual processor. Each channel selects an envelope, resettable LFO, kick, snare or one of two original resonant drums. Bass drum and snare controls are shared by both channels. Gate duration holds the envelope sustain.",
+  "summary": "Peaks-inspired dual processor. Each channel selects an envelope, resettable LFO, kick, snare or an original bass drum, snare, hi-hat or FM drum. Bass drum and snare controls are shared by both channels. Pulse, bouncing-ball and step modes have four independent controls on each channel.",
   "params": [
     {"name": "input_trig_a", "role": "input_bus"},
     {"name": "input_trig_b", "role": "input_bus"},
-    {"name": "mode_a", "role": "dropdown", "options": ["Envelope", "LFO", "Kick", "Snare", "Resonant bass drum", "Resonant snare drum"]},
-    {"name": "mode_b", "role": "dropdown", "options": ["Envelope", "LFO", "Kick", "Snare", "Resonant bass drum", "Resonant snare drum"]},
+    {"name": "mode_a", "role": "dropdown", "options": ["Envelope", "LFO", "Kick", "Snare", "Resonant bass drum", "Resonant snare drum", "Hi-hat", "FM drum", "Pulse shaper", "Pulse randomizer", "Bouncing ball", "Four-step sequencer"]},
+    {"name": "mode_b", "role": "dropdown", "options": ["Envelope", "LFO", "Kick", "Snare", "Resonant bass drum", "Resonant snare drum", "Hi-hat", "FM drum", "Pulse shaper", "Pulse randomizer", "Bouncing ball", "Four-step sequencer"]},
     {"name": "attack", "role": "value", "min": 0.001, "max": 3, "warp": "linear", "unit": "s"},
     {"name": "decay", "role": "value", "min": 0.01, "max": 5, "warp": "linear", "unit": "s"},
     {"name": "sustain", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
@@ -22,6 +22,18 @@
     {"name": "sd_frequency", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
     {"name": "sd_tone", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
     {"name": "sd_snappy", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
-    {"name": "sd_decay", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""}
+    {"name": "sd_decay", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+    {"name": "fm_frequency", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+    {"name": "fm_amount", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+    {"name": "fm_decay", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+    {"name": "fm_color", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+    {"name": "a1", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+    {"name": "a2", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+    {"name": "a3", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+    {"name": "a4", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+    {"name": "b1", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+    {"name": "b2", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+    {"name": "b3", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+    {"name": "b4", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""}
   ]
 }
