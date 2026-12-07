@@ -99,7 +99,7 @@ impl Fm {
         self.peak = 0.5;
     }
 
-    fn configure(&mut self, rate: f32, period: u32, controls: [f32; 5]) {
+    pub(super) fn configure(&mut self, rate: f32, period: u32, controls: [f32; 5]) {
         let [frequency, ratio, brightness, damping, position] = controls;
         let interval = table(FM_RATIOS, ratio * 128.);
         let carrier = frequency / rate;
@@ -119,7 +119,7 @@ impl Fm {
         self.step = std::array::from_fn(|i| (target[i] - self.value[i]) / period as f32);
     }
 
-    fn tick(&mut self, input: f32, trigger: bool, scale: f32) -> [f32; 2] {
+    pub(super) fn tick(&mut self, input: f32, trigger: bool, scale: f32) -> [f32; 2] {
         if trigger {
             self.envelope = [1.; 2];
         }

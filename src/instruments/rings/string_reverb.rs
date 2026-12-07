@@ -19,6 +19,29 @@ pub(super) struct StringReverb {
     strike_cutoff: f32,
 }
 
+pub(super) fn string_mix(
+    room: &mut Reverb,
+    memory: &mut [i16],
+    [a, b]: [f32; 2],
+    position: f32,
+    brightness: f32,
+    damping: f32,
+) -> [f32; 2] {
+    let left = a * position + (1. - position) * b;
+    let right = b * position + (1. - position) * a;
+    let wet = room.tick(
+        memory,
+        (left + right) * 0.2,
+        0.35 + 0.63 * damping,
+        0.3 + brightness * 0.6,
+    );
+    let mix = 0.1 + damping * 0.5;
+    [
+        left + (wet[0] - left) * mix,
+        -(right + (wet[1] - right) * mix),
+    ]
+}
+
 impl StringReverb {
     pub(super) fn reset(&mut self, string: &mut StringVoice, ctx: &mut ProcessCtx<'_>) {
         *self = Self::zeroed();
@@ -90,24 +113,15 @@ impl StringReverb {
             0.
         };
         let input = dc_block(external + pluck, &mut string.input_dc, 1. - 10. / 48000.);
-        let [a, b] = string.pickups(input);
-        let left = a * position + (1. - position) * b;
-        let right = b * position + (1. - position) * a;
-        let wet = self.reverb.tick(
+        let pair = string_mix(
+            &mut self.reverb,
             memory,
-            (left + right) * 0.2,
-            0.35 + 0.63 * damping,
-            0.3 + brightness * 0.6,
+            string.pickups(input),
+            position,
+            brightness,
+            damping,
         );
-        let mix = 0.1 + damping * 0.5;
-        limit_pickups(
-            [
-                left + (wet[0] - left) * mix,
-                -(right + (wet[1] - right) * mix),
-            ],
-            &mut string.peak,
-            1.4,
-        )
+        limit_pickups(pair, &mut string.peak, 1.4)
     }
 
     pub(super) fn render(&mut self, string: &mut StringVoice, ctx: &mut ProcessCtx<'_>) {
@@ -134,7 +148,7 @@ impl StringReverb {
         let Some((main, aux)) = ctx.outs.audio_pair(0, 1) else {
             return;
         };
-        if memory.len() != super::reverb::MEMORY {
+        if memory.len() < super::reverb::MEMORY {
             main.fill(0.);
             aux.fill(0.);
             return;

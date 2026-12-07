@@ -1,6 +1,7 @@
 //! Rings modal, dispersive string and sympathetic string voices.
 
 mod fm;
+mod poly;
 mod reverb;
 mod string_loop;
 mod string_reverb;
@@ -240,7 +241,7 @@ struct ResonatorVoice {
     fm: fm::Fm,
     model: u32,
     chord: u32,
-    padding: u32,
+    voices: u32,
 }
 
 /// Reserves the eight sympathetic delay lines for the extended input layout.
@@ -261,6 +262,11 @@ impl UnitDef for Constructor {
                 sympathetic::STRINGS * size_of::<[f32; LINE_LENGTH]>(),
                 align_of::<f32>(),
             )),
+            12 => Ok(unit_spec_aux(
+                ResonatorVoice::zeroed(),
+                poly::BYTES,
+                align_of::<poly::Part>(),
+            )),
             _ => Err(BuildError::WrongInputCount),
         }
     }
@@ -271,8 +277,26 @@ fn selected_model(ctx: &ProcessCtx<'_>) -> u32 {
     ctx.ins.control(7).round().clamp(0., last) as u32
 }
 
+fn selected_voices(ctx: &ProcessCtx<'_>) -> u32 {
+    if ctx.ins.len() != 12 {
+        return 0;
+    }
+    let count = (ctx.ins.control(9).round() as u32).clamp(1, 4);
+    if count > 1 || ctx.ins.control(11) > 0. {
+        count
+    } else {
+        0
+    }
+}
+
 impl ResonatorVoice {
-    fn enter(&mut self, model: u32, ctx: &mut ProcessCtx<'_>) {
+    fn enter(&mut self, model: u32, voices: u32, ctx: &mut ProcessCtx<'_>) {
+        self.model = model;
+        self.voices = voices;
+        if voices != 0 {
+            poly::Part::reset(ctx);
+            return;
+        }
         match model {
             1 => self.string.reset(ctx.audio.sample_rate as f32),
             2 | 3 => self.sympathetic.reset(ctx),
@@ -283,13 +307,12 @@ impl ResonatorVoice {
                 let _ = self.modal.init(ctx);
             }
         }
-        self.model = model;
     }
 }
 
 impl Unit for ResonatorVoice {
     fn init(&mut self, ctx: &mut ProcessCtx<'_>) -> DoneAction {
-        self.enter(selected_model(ctx), ctx);
+        self.enter(selected_model(ctx), selected_voices(ctx), ctx);
         ctx.outs.audio(0).fill(0.);
         ctx.outs.audio(1).fill(0.);
         DoneAction::Nothing
@@ -298,8 +321,13 @@ impl Unit for ResonatorVoice {
     fn process(&mut self, ctx: &mut ProcessCtx<'_>) -> DoneAction {
         let model = selected_model(ctx);
         self.chord = sympathetic::select_chord(ctx.ins.control(3), self.chord);
-        if model != self.model {
-            self.enter(model, ctx);
+        let voices = selected_voices(ctx);
+        if model != self.model || voices != self.voices {
+            self.enter(model, voices, ctx);
+        }
+        if voices != 0 {
+            poly::Part::render(ctx, voices, model, self.chord);
+            return DoneAction::Nothing;
         }
         match model {
             1 => self.string.render(ctx),
