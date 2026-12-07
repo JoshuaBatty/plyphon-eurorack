@@ -5,6 +5,21 @@ Each instrument owns one folder under `src/instruments/<id>/`. The
 [Shades](src/instruments/shades) for a graph-only utility or
 [Braids](src/instruments/braids) for a voice with native Rust processing.
 
+## What belongs in a port
+
+Port the signal path a Plyphon patch can hear or use as control voltage.
+This includes oscillators, filters, envelopes, clocks, gates and the tables
+those algorithms read. Use the upstream repository as the reference for
+the sound and for any optional comparison tests. Leave firmware images,
+board support, device startup, panel scanning and embedded build tooling
+upstream. Building and rendering this crate must work without a firmware
+checkout or an embedded toolchain.
+
+Keep each pull request under 5,000 added and deleted lines combined,
+including generated text. Split large instruments by independently testable
+signal path or synthesis model. Document which modes a port implements in
+the README coverage table.
+
 ## Inside an instrument
 
 | File | What to edit here |

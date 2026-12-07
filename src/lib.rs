@@ -51,6 +51,9 @@ pub const SYNTHDEFS: &[u8] = include_bytes!("../synthdefs/eurorack.scsyndef");
 /// Parameter roles, control ranges and display names for the collection.
 pub const METADATA: &[u8] = include_bytes!("../synthdefs/eurorack.json");
 
+const BLADES_CELL: &str = "EurorackBladesCell";
+const RIPPLES: &str = "EurorackRipples";
+const SHELVES: &str = "EurorackShelves";
 const RESONATOR: &str = "EurorackResonator";
 const TAPE: &str = "EurorackTape";
 const BRANCHES: &str = "EurorackBranches";
@@ -77,10 +80,16 @@ pub const UNITS: &[&str] = &[
     OSCILLATOR_VOICE,
     BRANCHES,
     T_GENERATOR,
+    BLADES_CELL,
+    RIPPLES,
+    SHELVES,
 ];
 
 /// Adds the collection's native unit generators to a host's registry.
 pub fn register(registry: &mut UnitRegistry) {
+    install::<instruments::blades::Cell>(registry, BLADES_CELL, &[6], 1);
+    install::<instruments::ripples::Ripples>(registry, RIPPLES, &[5], 7);
+    install::<instruments::shelves::Shelves>(registry, SHELVES, &[11], 7);
     install::<dsp::modal_resonator::Resonator>(registry, RESONATOR, &[7], 2);
     registry.register(TAPE, Box::new(dsp::grain_buffer::Constructor));
     install::<instruments::branches::Branches>(registry, BRANCHES, &[8], 4);

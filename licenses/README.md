@@ -23,4 +23,11 @@ The Shades, Blinds and Veils graphs implement the published panel behavior.
 The [mixer patch guide](../src/dsp/mixer/README.md) links each drawing and
 the Veils designer's response model.
 
+The Ripples and Shelves signal models use the circuit topology described in
+Tyler Coy’s [Ripples](https://github.com/VCVRack/AudibleInstruments/blob/a1cd335ec6ac44e8be55891854015bf0763f8552/src/Ripples/ripples.hpp)
+and [Shelves](https://github.com/VCVRack/AudibleInstruments/blob/a1cd335ec6ac44e8be55891854015bf0763f8552/src/Shelves/shelves.hpp)
+models, copyright (C) 2020 Tyler Coy, GPL-3.0-or-later. This crate uses
+scalar Rust filters and its own integration and soft-limiting methods.
+The [crate licence](../LICENSE) includes the licence terms.
+
 Plyphon is distributed under GPL-3.0-or-later.

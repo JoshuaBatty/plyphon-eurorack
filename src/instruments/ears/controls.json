@@ -2,13 +2,19 @@
   "name": "eurorack.ears",
   "display_name": "Contact Envelope",
   "category": "Eurorack/Utilities",
-  "summary": "Ears external-input path. Amplified signal, envelope and gate on channels 1–3.",
+  "summary": "Ears. A negative external bus uses the contact-mic input. Outputs are amplified audio, its rectified envelope, and a gate. One signal unit represents 5 V. The three response speeds use nominal time settings.",
   "params": [
     {"name": "input_signal", "role": "input_bus"},
     {"name": "gain_db", "role": "value", "min": 0, "max": 40, "warp": "linear", "unit": "dB"},
     {"name": "attack", "role": "value", "min": 0.0001, "max": 0.1, "warp": "linear", "unit": "s"},
     {"name": "release", "role": "value", "min": 0.005, "max": 1, "warp": "linear", "unit": "s"},
     {"name": "threshold", "role": "value", "min": 0.001, "max": 1, "warp": "linear", "unit": ""},
-    {"name": "out", "role": "output_bus"}
+    {"name": "out", "role": "output_bus"},
+    {"name": "input_contact", "role": "input_bus"},
+    {"name": "source", "role": "dropdown", "options": ["External input", "Contact microphone input"]},
+    {"name": "attack_setting", "role": "dropdown", "options": ["Attack time", "Fast", "Medium", "Slow"]},
+    {"name": "release_setting", "role": "dropdown", "options": ["Release time", "Fast", "Medium", "Slow"]},
+    {"name": "threshold_setting", "role": "dropdown", "options": ["Threshold value", "1 V", "2 V", "4 V"]},
+    {"name": "gate_level", "role": "value", "min": 0, "max": 1.6, "warp": "linear", "unit": ""}
   ]
 }

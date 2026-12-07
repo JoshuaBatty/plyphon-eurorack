@@ -22,3 +22,12 @@ pub(crate) fn limit_pickups(pair: [f32; 2], peak_state: &mut f32) -> [f32; 2] {
     };
     [limit(l), limit(r)]
 }
+
+/// Reads one audio sample or the scalar value of a lower-rate inlet.
+pub(crate) fn inlet(ctx: &plyphon_unit::unit::ProcessCtx<'_>, port: usize, sample: usize) -> f32 {
+    ctx.ins
+        .audio(port)
+        .get(sample)
+        .copied()
+        .unwrap_or_else(|| ctx.ins.control(port))
+}
