@@ -26,14 +26,8 @@ fn sine(phase: u32) -> i32 {
 }
 
 fn increment(pitch: i32, rate: f64) -> u32 {
-    let relative = pitch.min(16383) - 16384;
-    let octave = 12 * 128;
-    let shifts = (-relative + octave - 1) / octave;
-    let base = relative + shifts * octave;
     let at = |i: usize| u32::from_le_bytes(INCREMENTS[i * 4..][..4].try_into().unwrap());
-    let i = (base >> 4) as usize;
-    let a = at(i);
-    let value = a + (((at(i + 1) - a) * (base as u32 & 15)) >> 4);
+    let (value, shifts) = crate::dsp::octave_increment(pitch.min(16383), 128, at);
     (f64::from(value >> shifts) * (96000. / rate)) as u32
 }
 

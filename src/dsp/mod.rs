@@ -4,6 +4,22 @@ pub(crate) mod filter;
 pub(crate) mod grain_buffer;
 pub(crate) mod modal_resonator;
 
+/// Interpolates a 97-entry octave table at 1/128-semitone pitch resolution.
+/// Returns the top-octave value and the number of octave shifts to apply.
+pub(crate) fn octave_increment(
+    pitch: i32,
+    first_note: i32,
+    read: impl Fn(usize) -> u32,
+) -> (u32, u32) {
+    let octave = 12 * 128;
+    let relative = (pitch - first_note * 128).min(octave - 1);
+    let position = relative.rem_euclid(octave) as u32;
+    let i = (position >> 4) as usize;
+    let base = read(i);
+    let value = base + (((read(i + 1) - base) * (position & 15)) >> 4);
+    (value, (-relative.div_euclid(octave)) as u32)
+}
+
 /// Linearly interpolates a little-endian table with a guard sample at its end.
 pub(crate) fn table(bytes: &[u8], index: f32) -> f32 {
     let i = (index as usize).min(bytes.len() / 4 - 2);

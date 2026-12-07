@@ -1,0 +1,179 @@
+use super::collection::render_at;
+
+#[test]
+fn pitched_shapes_and_gated_phase_match_the_original_oscillator() {
+    // Each hash covers 4096 consecutive factory-calibrated DAC words, generated
+    // independently by the original oscillator in tests/reference/yarns_voice.cc.
+    let references = [
+        [
+            0x274ec9b2, 0x64657f04, 0xf94845d6, 0x588a16e8, 0xe1415d42, 0x32113496, 0x4e273a3e,
+            0x31df0db9, 0x56ca32f8, 0xc911c881,
+        ],
+        [
+            0x8721e83f, 0x67a7186e, 0xd7cf4ca9, 0x6b462f48, 0xe3cc93af, 0xde0bca4d, 0x312138b9,
+            0x1f5d2568, 0x34acdfa6, 0xae447778,
+        ],
+        [
+            0x99e774d4, 0x18f5fd06, 0x7bb056e7, 0x6deb37e9, 0x5bccea95, 0xfc872c68, 0x74ed3486,
+            0x701ae76c, 0xf86e31d7, 0xc3282873,
+        ],
+        [
+            0xfc41bfea, 0x5de97820, 0xb0374520, 0x0b1fcb14, 0xf16a5a6e, 0x54e31add, 0x23f2f5f5,
+            0x7c6bac5e, 0x9901bc10, 0xebdb1019,
+        ],
+    ];
+    let mut gates = [0.; 4096];
+    gates[64..1408].fill(1.);
+    gates[2048..].fill(1.);
+    for mode in 1..=10 {
+        let params = [
+            ("note_a", 36.),
+            ("note_b", 69. + 7. / 128.),
+            ("note_c", 113. + 15. / 128.),
+            ("note_d", 127.),
+            ("mode_a", mode as f32),
+            ("mode_b", mode as f32),
+            ("mode_c", mode as f32),
+            ("mode_d", mode as f32),
+        ];
+        let out = render_at("eurorack.yarns", &params, &gates, 8, 48_000., 64);
+        for (lane, expected) in references.iter().enumerate() {
+            let mut hash = 2166136261u32;
+            for (i, frame) in out.as_chunks::<8>().0.iter().enumerate() {
+                let pcm = (frame[2 * lane] * 32768.) as i32;
+                let code = 39187 - ((25665 * pcm) >> 16);
+                hash = (hash ^ u32::from(code as u16)).wrapping_mul(16777619);
+                assert_eq!(frame[2 * lane + 1], gates[i]);
+            }
+            assert_eq!(hash, expected[mode - 1], "mode {mode}, lane {lane}");
+        }
+    }
+}
+
+#[test]
+fn native_pitch_clock_survives_host_rate_and_block_changes() {
+    let patch = [
+        ("mode_a", 1.),
+        ("mode_b", 7.),
+        ("mode_c", 3.),
+        ("mode_d", 10.),
+    ];
+    let native = render_at("eurorack.yarns", &patch, &[1.; 16384], 8, 48_000., 16);
+    for rate in [44_100u32, 96_000] {
+        let small = render_at(
+            "eurorack.yarns",
+            &patch,
+            &[1.; 8192],
+            8,
+            f64::from(rate),
+            16,
+        );
+        let large = render_at(
+            "eurorack.yarns",
+            &patch,
+            &[1.; 8192],
+            8,
+            f64::from(rate),
+            128,
+        );
+        assert_eq!(small, large);
+        for (i, frame) in small.as_chunks::<8>().0.iter().enumerate() {
+            let ticks = (i as u64 + 1) * 48_000 / u64::from(rate);
+            for channel in [0, 2, 4, 6] {
+                let expected = if ticks == 0 {
+                    0.
+                } else {
+                    native[(ticks as usize - 1) * 8 + channel]
+                };
+                assert_eq!(
+                    frame[channel], expected,
+                    "{rate} Hz, frame {i}, channel {channel}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn cv_reference_and_bend_coexist_with_an_absolute_audio_lane() {
+    let render = |note, reference, bend| {
+        render_at(
+            "eurorack.yarns",
+            &[
+                ("mode_b", 5.),
+                ("reference", reference),
+                ("bend", bend),
+                ("note_a", 127.),
+                ("note_b", note),
+            ],
+            &[0.; 512],
+            8,
+            48_000.,
+            64,
+        )
+    };
+    let bent = render(57., 0., 24.);
+    let direct = render(81., 60., 0.);
+    for (a, b) in bent
+        .as_chunks::<8>()
+        .0
+        .iter()
+        .zip(direct.as_chunks::<8>().0)
+    {
+        assert_eq!(a[0], 151. / 12.);
+        assert_eq!(b[0], 67. / 12.);
+        assert_eq!(a[2], b[2]); // Both audio lanes play MIDI note 81.
+    }
+}
+
+#[test]
+fn a_live_bend_glides_the_oscillator_alongside_pitch_cv() {
+    use plyphon::{AddAction, Options, ROOT_GROUP_ID};
+    use plyphon_eurorack::{register, SYNTHDEFS};
+    let (mut host, mut events, mut world) = plyphon::engine(Options {
+        input_channels: 1,
+        output_channels: 8,
+        sample_rate: 48_000.,
+        block_size: 64,
+        ..Default::default()
+    });
+    register(host.registry_mut());
+    let (mut def, _, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
+        .unwrap()
+        .into_iter()
+        .find(|(def, _, _)| def.name == "eurorack.yarns")
+        .unwrap();
+    for (name, value) in [
+        ("note_a", 69.),
+        ("note_b", 69.),
+        ("mode_b", 5.),
+        ("reference", 69.),
+        ("glide", 0.3),
+    ] {
+        let i = def.param_index(name).unwrap();
+        def.params[i].default = value;
+    }
+    let bend = def.param_index("bend").unwrap();
+    host.add_synthdef(def);
+    let node = host
+        .synth_new("eurorack.yarns", ROOT_GROUP_ID, AddAction::Tail)
+        .unwrap();
+    world.fill_duplex(&mut [0.; 512], 8, &[0.; 64], 1);
+    host.set_control(node, bend, 12.).unwrap();
+    let mut out = vec![0.; 8192 * 8];
+    world.fill_duplex(&mut out, 8, &[0.; 8192], 1);
+    while let Some(e) = events.poll() {
+        assert!(!matches!(e, plyphon::Event::SynthFailed { .. }));
+    }
+    let frames = out.as_chunks::<8>().0;
+    let crossings = |frames: &[[f32; 8]]| {
+        frames
+            .windows(2)
+            .filter(|pair| pair[0][2] <= 0. && pair[1][2] > 0.)
+            .count()
+    };
+    // The one-octave bend moves from 440 Hz toward 880 Hz over successive blocks.
+    assert!(frames[127][0] > 0. && frames[127][0] < 0.2 && frames[8191][0] > 0.95);
+    assert!((18..=29).contains(&crossings(&frames[..2048])));
+    assert!((34..=39).contains(&crossings(&frames[6144..])));
+}

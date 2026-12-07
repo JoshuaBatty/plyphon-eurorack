@@ -2,7 +2,7 @@
   "name": "eurorack.yarns",
   "display_name": "Note to Pitch and Gate",
   "category": "Eurorack/MIDI",
-  "summary": "Yarns pitch/gate conversion. Feed four allocated MIDI note numbers and four gate signals from the host. Odd outputs are pitch in octaves relative to the reference note, even outputs are gates.",
+  "summary": "Feed four allocated note numbers and gate signals. Each odd output carries pitch in octaves relative to the reference note or a selected audio waveform. Gated waveforms pause when their gate is low. Even outputs carry the gates.",
   "params": [
     {"name": "input_gate_a", "role": "input_bus"},
     {"name": "input_gate_b", "role": "input_bus"},
@@ -15,6 +15,10 @@
     {"name": "reference", "role": "value", "min": 0, "max": 127, "warp": "linear", "unit": ""},
     {"name": "bend", "role": "value", "min": -24, "max": 24, "warp": "linear", "unit": "st"},
     {"name": "glide", "role": "value", "min": 0, "max": 2, "warp": "linear", "unit": "s"},
-    {"name": "out", "role": "output_bus"}
+    {"name": "out", "role": "output_bus"},
+    {"name": "mode_a", "role": "dropdown", "options": ["Pitch CV", "Saw", "25% pulse", "Square", "Triangle", "Sine", "Gated saw", "Gated 25% pulse", "Gated square", "Gated triangle", "Gated sine"]},
+    {"name": "mode_b", "role": "dropdown", "options": ["Pitch CV", "Saw", "25% pulse", "Square", "Triangle", "Sine", "Gated saw", "Gated 25% pulse", "Gated square", "Gated triangle", "Gated sine"]},
+    {"name": "mode_c", "role": "dropdown", "options": ["Pitch CV", "Saw", "25% pulse", "Square", "Triangle", "Sine", "Gated saw", "Gated 25% pulse", "Gated square", "Gated triangle", "Gated sine"]},
+    {"name": "mode_d", "role": "dropdown", "options": ["Pitch CV", "Saw", "25% pulse", "Square", "Triangle", "Sine", "Gated saw", "Gated 25% pulse", "Gated square", "Gated triangle", "Gated sine"]}
   ]
 }
