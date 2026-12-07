@@ -19,10 +19,11 @@ fn native_envelopes_shapes_and_external_clock_match_the_original_generator() {
         .collect();
     for row in include_str!("../reference/tides_generator.txt").lines() {
         let f: Vec<_> = row.split_whitespace().collect();
-        let ratio: f32 = f[1].parse().unwrap();
-        let k = f[2] == "1";
+        let ratio: f32 = f[2].parse().unwrap();
+        let k = f[3] == "1";
         let patch = [
-            ("function", f[0].parse().unwrap()),
+            ("range", f[0].parse().unwrap()),
+            ("function", f[1].parse().unwrap()),
             ("input_clock", if ratio == 0. { -1. } else { 5. }),
             ("clock_ratio", ratio),
             ("frequency", 130.81278),
@@ -42,6 +43,6 @@ fn native_envelopes_shapes_and_external_clock_match_the_original_generator() {
                 hash = (hash ^ u64::from(w)).wrapping_mul(1099511628211);
             }
         }
-        assert_eq!(hash, u64::from_str_radix(f[3], 16).unwrap(), "{row}");
+        assert_eq!(hash, u64::from_str_radix(f[4], 16).unwrap(), "{row}");
     }
 }
