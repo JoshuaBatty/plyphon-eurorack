@@ -1,5 +1,6 @@
 mod analog;
 mod clocked;
+mod clouds;
 mod collection;
 mod mixers;
 mod peaks;

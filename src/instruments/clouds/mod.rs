@@ -1,4 +1,6 @@
-//! Grain windows from a short trapezoid through triangle to Hann.
+//! Clouds grain windows and stereo looping delay.
+
+pub(crate) mod looping_delay;
 
 pub(crate) fn gain(age: f32, duration: u32, window: f32) -> f32 {
     let phase = age / duration as f32;

@@ -4,6 +4,7 @@
 
 use crate::instruments::{beads, clouds};
 use bytemuck::{Pod, Zeroable};
+use clouds::looping_delay::{LoopingDelay, Settings};
 use plyphon_dsp::rate::Rate;
 use plyphon_unit::unit::registry::{BuildContext, UnitDef};
 use plyphon_unit::unit::{unit_spec_aux, BuiltUnit, DoneAction, ProcessCtx, Unit};
@@ -15,7 +16,7 @@ impl UnitDef for Constructor {
         if ctx.rate != Rate::Audio {
             return Err(BuildError::UnsupportedRate(ctx.rate));
         }
-        if ctx.input_rates.len() != 14 || ctx.num_outputs != 2 {
+        if !matches!(ctx.input_rates.len(), 14 | 15) || ctx.num_outputs != 2 {
             return Err(BuildError::WrongInputCount);
         }
         let frames = (ctx.audio.sample_rate * 2.).clamp(1024., 384000.) as usize;
@@ -54,6 +55,8 @@ struct Tape {
     until_trigger: f32,
     last_gate: f32,
     feedback: [f32; 2],
+    looper: LoopingDelay,
+    looping: u32,
 }
 
 impl Unit for Tape {
@@ -80,9 +83,19 @@ impl Unit for Tape {
         let oscillator = read(12) >= 0.5;
         let beads = read(13) >= 0.5;
         let rate = ctx.audio.sample_rate as f32;
+        let looping = ctx.ins.len() == 15 && read(14) >= 0.5;
+        if looping != (self.looping != 0) {
+            self.looping = u32::from(looping);
+            self.looper = LoopingDelay::zeroed();
+            self.grains.fill(Grain::zeroed());
+            self.feedback = [0.; 2];
+            self.until_trigger = 0.;
+        }
         let normalization = (density * length as f32 / rate).max(1.).sqrt().recip();
         let buffer = ctx.aux.f32_mut();
         let frames = buffer.len() / 2;
+        let loop_settings =
+            looping.then(|| Settings::new(rate, frames, position, read(5), read(7)));
         let Some((left, right)) = ctx.outs.audio_pair(0, 1) else {
             return DoneAction::Nothing;
         };
@@ -110,6 +123,13 @@ impl Unit for Tape {
             let trigger = triggers.get(i).copied().unwrap_or_else(|| read(2));
             let manual = trigger > 0. && self.last_gate <= 0.;
             self.last_gate = trigger;
+            if let Some(settings) = &loop_settings {
+                self.feedback =
+                    self.looper
+                        .tick(buffer, self.write, self.recorded, settings, frozen, manual);
+                [left[i], right[i]] = self.feedback;
+                continue;
+            }
             let automatic = density > 0. && self.until_trigger <= 0.;
             if automatic || manual {
                 if let Some(slot) = self
