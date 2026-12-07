@@ -10,6 +10,13 @@
 #include "peaks/drums/snare_drum.h"
 #include "stmlib/utils/random.h"
 using Drum = peaks::SnareDrum;
+#elif defined(PEAKS_HAT)
+#include "peaks/drums/high_hat.h"
+using Drum = peaks::HighHat;
+#elif defined(PEAKS_FM)
+#include "peaks/drums/fm_drum.h"
+#include "stmlib/utils/random.h"
+using Drum = peaks::FmDrum;
 #else
 #include "peaks/drums/bass_drum.h"
 using Drum = peaks::BassDrum;
@@ -19,17 +26,23 @@ uint64_t reference(int rate, int channel, uint16_t* controls) {
   constexpr int frames = 8192;
   const int edges[][6] = {{7, 121, 197, 2999, 3004, 6741},
                           {19, 65, 517, 2505, 5821, 6179}};
-  std::vector<peaks::GateFlags> flags((frames * 48000 + rate - 1) / rate);
+  const int ticks = (frames * 48000 + rate - 1) / rate;
+  std::vector<peaks::GateFlags> flags((ticks + 3) & ~3);
   for (int i : edges[channel]) flags[(i * 48000 + rate - 1) / rate] = peaks::GATE_FLAG_RISING;
 #ifdef PEAKS_SNARE
-  stmlib::Random::Seed(33 + channel);
   for (int hit = 0; hit < 32; ++hit) {
     int i = 3300 + 3 * hit + channel;
     flags[(i * 48000 + rate - 1) / rate] = peaks::GATE_FLAG_RISING;
   }
 #endif
   std::vector<int16_t> audio(flags.size());
-  static Drum drum;  // The original instruments start in zero-initialized storage.
+#if defined(PEAKS_SNARE) || defined(PEAKS_FM)
+  stmlib::Random::Seed(33 + channel);
+#endif
+  // The original DSP relies on static zero initialization of its oscillator phases.
+  static Drum instances[24];
+  static unsigned next_instance;
+  Drum& drum = instances[next_instance++];
   drum.Init();
   drum.Configure(controls, peaks::CONTROL_MODE_FULL);
   drum.Process(flags.data(), audio.data(), audio.size());
@@ -49,7 +62,12 @@ uint64_t reference(int rate, int channel, uint16_t* controls) {
 }
 
 int main() {
-#ifdef PEAKS_SNARE
+#if defined(PEAKS_HAT)
+  uint16_t settings[][4] = {{0, 0, 0, 0}};
+#elif defined(PEAKS_FM)
+  uint16_t settings[][4] = {{0,0,0,0},{65535,65535,65535,65535},
+                            {14321,39001,29005,32768},{26665,43000,50211,32767}};
+#elif defined(PEAKS_SNARE)
   uint16_t settings[][4] = {{32768, 0, 32768, 32768}, {0, 0, 0, 0},
                             {65535, 65535, 65535, 65535}, {3198, 18453, 57343, 49151}};
 #else
@@ -59,7 +77,8 @@ int main() {
   for (auto& knobs : settings) {
     for (auto knob : knobs) std::printf("%u ", unsigned(knob));
     for (int rate : {44100, 48000, 96000}) {
-      std::printf("%016llx %016llx ",
+      if (rate != 44100) std::putchar(' ');
+      std::printf("%016llx %016llx",
           (unsigned long long)reference(rate, 0, knobs),
           (unsigned long long)reference(rate, 1, knobs));
     }

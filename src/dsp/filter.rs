@@ -2,6 +2,21 @@
 
 use bytemuck::{Pod, Zeroable};
 
+/// The stmlib low-cutoff approximation for frequencies in cycles per sample.
+pub(crate) fn dirty_tangent(f: f32) -> f32 {
+    let pi = std::f64::consts::PI;
+    let a = (f64::from(0.3736f32) * pi * pi * pi) as f32;
+    f * (std::f32::consts::PI + a * f * f)
+}
+/// The stmlib fast audio-rate approximation for frequencies in cycles per sample.
+pub(crate) fn fast_tangent(f: f32) -> f32 {
+    let pi = std::f64::consts::PI;
+    let a = (f64::from(0.326f32) * pi * pi * pi) as f32;
+    let b = (f64::from(0.1823f32) * pi * pi * pi * pi * pi) as f32;
+    let f2 = f * f;
+    f * (std::f32::consts::PI + f2 * (a + b * f2))
+}
+
 /// The stmlib accurate tangent approximation for a cutoff in cycles per sample.
 pub(crate) fn accurate_tangent(f: f32) -> f32 {
     let x = std::f32::consts::PI * f;
