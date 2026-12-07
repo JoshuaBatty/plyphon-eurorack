@@ -294,3 +294,39 @@ fn live_echo_time_and_position_slew_follow_seconds_at_each_host_rate() {
         );
     }
 }
+
+#[test]
+fn original_room_matches_the_modulated_stereo_decay() {
+    let input: Vec<_> = (0..32000)
+        .flat_map(|i| {
+            if i < 6000 {
+                [
+                    ((i * 7 + i / 19) % 1021 - 510) as f32 / 1024.,
+                    ((i * 19 + i / 53) % 509 - 254) as f32 / 512.,
+                ]
+            } else {
+                [0.; 2]
+            }
+        })
+        .collect();
+    for block in [16, 64] {
+        let out = super::collection::render_configured(
+            "eurorack.clouds",
+            &[
+                ("input_right", 3.),
+                ("input_trigger", 4.),
+                ("playback", 1.),
+                ("position", 0.),
+                ("reverb", 0.85),
+                ("original_reverb", 1.),
+                ("mix", 1.),
+            ],
+            &input,
+            2,
+            2,
+            32000.,
+            block,
+        );
+        check_reference(&out, include_str!("../reference/clouds_room.txt"));
+    }
+}

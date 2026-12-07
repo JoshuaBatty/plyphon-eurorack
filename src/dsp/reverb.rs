@@ -1,4 +1,4 @@
-//! Modulated stereo allpass reverb for Rings and Elements with signed 16-bit delay memory.
+//! Modulated stereo allpass reverb with model-specific delay lengths and fixed-point precision.
 
 use bytemuck::{Pod, Zeroable};
 
@@ -6,28 +6,34 @@ use bytemuck::{Pod, Zeroable};
 pub(crate) enum Model {
     Rings,
     Elements,
+    Clouds,
 }
 
 pub(crate) const MEMORY: usize = 32768;
 const LENGTH: [usize; 10] = [150, 214, 319, 527, 2182, 2690, 4501, 2525, 2197, 6312];
-const BASE: [usize; 10] = {
+const CLOUDS_LENGTH: [usize; 10] = [113, 162, 241, 399, 1653, 2038, 3411, 1913, 1663, 4782];
+const fn bases(length: [usize; 10]) -> [usize; 10] {
     let mut bases = [0; 10];
     let mut i = 1;
     while i < 10 {
-        bases[i] = bases[i - 1] + LENGTH[i - 1] + 1;
+        bases[i] = bases[i - 1] + length[i - 1] + 1;
         i += 1;
     }
     bases
-};
+}
 
 struct Lines<'a> {
     memory: &'a mut [i16],
     head: usize,
+    length: &'static [usize; 10],
+    base: &'static [usize; 10],
+    scale: f32,
 }
 
 impl Lines<'_> {
     fn read(&self, line: usize, offset: usize) -> f32 {
-        f32::from(self.memory[(self.head + BASE[line] + offset) & (MEMORY - 1)]) / 32768.
+        f32::from(self.memory[(self.head + self.base[line] + offset) & (self.memory.len() - 1)])
+            / self.scale
     }
 
     fn interpolate(&self, line: usize, position: f32) -> f32 {
@@ -37,11 +43,12 @@ impl Lines<'_> {
     }
 
     fn write(&mut self, line: usize, offset: usize, value: f32) {
-        self.memory[(self.head + BASE[line] + offset) & (MEMORY - 1)] = (value * 32768.) as i16;
+        self.memory[(self.head + self.base[line] + offset) & (self.memory.len() - 1)] =
+            (value * self.scale) as i16;
     }
 
     fn allpass(&mut self, line: usize, input: f32, gain: f32) -> f32 {
-        let delayed = self.read(line, LENGTH[line] - 1);
+        let delayed = self.read(line, self.length[line] - 1);
         let value = input + delayed * gain;
         self.write(line, 0, value);
         value * -gain + delayed
@@ -75,24 +82,30 @@ impl Reverb {
         decay: f32,
         lp: f32,
     ) -> [f32; 2] {
-        self.head = self.head.wrapping_sub(1) & (MEMORY as u32 - 1);
+        self.head = self.head.wrapping_sub(1) & (memory.len() as u32 - 1);
         if self.head & 31 == 0 {
             for (i, state) in self.lfo.iter_mut().enumerate() {
                 let [current, previous] = *state;
                 *state = [self.coefficient[i] * current - previous, current];
             }
         }
+        let clouds = matches!(model, Model::Clouds);
+        const BASE: [usize; 10] = bases(LENGTH);
+        const CLOUDS_BASE: [usize; 10] = bases(CLOUDS_LENGTH);
         let mut lines = Lines {
+            length: if clouds { &CLOUDS_LENGTH } else { &LENGTH },
+            base: if clouds { &CLOUDS_BASE } else { &BASE },
+            scale: if clouds { 4096. } else { 32768. },
             memory,
             head: self.head as usize,
         };
         let lfo = self.lfo.map(|x| x[1] + 0.5);
-        if matches!(model, Model::Elements) {
-            let smear = lines.interpolate(0, 10. + lfo[0] * 80.);
+        if matches!(model, Model::Elements | Model::Clouds) {
+            let smear = lines.interpolate(0, 10. + lfo[0] * if clouds { 60. } else { 80. });
             lines.write(0, 100, smear);
         }
         let mut diffuse = input;
-        let gain = 0.625;
+        let gain = if clouds { 0.7 } else { 0.625 };
         for i in 0..4 {
             diffuse = lines.allpass(i, diffuse, gain);
         }
@@ -100,6 +113,10 @@ impl Reverb {
             Model::Rings => [
                 lines.interpolate(9, 6261. + lfo[1] * 50.),
                 lines.interpolate(6, 4460. + lfo[0] * 40.),
+            ],
+            Model::Clouds => [
+                lines.interpolate(9, 4680. + lfo[1] * 100.),
+                lines.read(6, CLOUDS_LENGTH[6] - 1),
             ],
             Model::Elements => [
                 lines.interpolate(9, 6211. + lfo[1] * 100.),

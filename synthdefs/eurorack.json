@@ -556,7 +556,8 @@
         {"name": "reverb", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "mix", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "out", "role": "output_bus"},
-        {"name": "playback", "role": "dropdown", "options": ["Granular", "Looping delay", "Time stretch", "Spectral"]}
+        {"name": "playback", "role": "dropdown", "options": ["Granular", "Looping delay", "Time stretch", "Spectral"]},
+        {"name": "original_reverb", "role": "dropdown", "options": ["Patch reverb", "Clouds reverb"]}
       ]
     },
     {
