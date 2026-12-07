@@ -35,6 +35,8 @@ def import_tables(source):
         ("stages", "lut_sine", "instruments/stages/tables/sine.f32le", "1281f"),
         ("stages", "lut_portamento_coefficient", "instruments/stages/tables/portamento.f32le", "512f"),
         ("beads", "wav_integrated_waves", "instruments/beads/tables/waves.i16le", "49920h"),
+        ("frames", "lut_vca_linear", "instruments/frames/tables/vca-linear.u16le", "1025H"),
+        ("frames", "lut_response_balance", "instruments/frames/tables/response-balance.u16le", "256H"),
         ("frames", "lut_increments", "instruments/frames/tables/increments.u32le", "159I"),
         ("frames", "wt_lfo_waveforms", "instruments/frames/tables/lfo-waves.u8", "4626B"),
         ("yarns", "lut_oscillator_increments", "dsp/tables/oscillator-48k.u32le", "97I"),

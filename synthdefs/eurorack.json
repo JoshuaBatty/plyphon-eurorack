@@ -308,12 +308,18 @@
         {"name": "curve_b", "role": "dropdown", "options": ["Step", "Linear", "Quartic in", "Quartic out", "Sine", "Bounce"]},
         {"name": "curve_c", "role": "dropdown", "options": ["Step", "Linear", "Quartic in", "Quartic out", "Sine", "Bounce"]},
         {"name": "curve_d", "role": "dropdown", "options": ["Step", "Linear", "Quartic in", "Quartic out", "Sine", "Bounce"]},
-        {"name": "mode", "role": "dropdown", "options": ["Keyframer", "Poly LFO"]},
+        {"name": "mode", "role": "dropdown", "options": ["Keyframer", "Poly LFO", "Triggered keyframes"]},
         {"name": "lfo_shape", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "lfo_shape_spread", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "lfo_spread", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "lfo_coupling", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
-        {"name": "frame_buffer", "role": "buffer", "unit": "index"}
+        {"name": "frame_buffer", "role": "buffer", "unit": "index"},
+        {"name": "input_advance", "role": "input_bus"},
+        {"name": "out_frame_change", "role": "output_bus"},
+        {"name": "response_a", "role": "value", "min": -1, "max": 1, "unit": ""},
+        {"name": "response_b", "role": "value", "min": -1, "max": 1, "unit": ""},
+        {"name": "response_c", "role": "value", "min": -1, "max": 1, "unit": ""},
+        {"name": "response_d", "role": "value", "min": -1, "max": 1, "unit": ""}
       ]
     },
     {
