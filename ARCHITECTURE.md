@@ -45,10 +45,17 @@ controls, routing and any differences in sound with the respective instruments.
 - Rings and Elements use the same [modal resonator](src/dsp/modal_resonator)
   and tuning tables. Rings shares a filtered delay loop between its dispersive
   string and eight sympathetic strings. Both sympathetic modes use the same
-  delay bank. Quantized tuning selects one of eleven monophonic voicings.
+  delay bank. Quantized tuning selects one of eleven voicings for each voice count.
   Each nine-input Rings unit reserves
   64 KiB for its eight delay lines when the graph is built. The original
-  eight-input layout still runs the modal and dispersive string models.
+  eight-input layout still runs the modal and dispersive string models. The
+  twelve-input layout reserves one part for up to four voices and shares it
+  with the monophonic delay bank when polyphony is set to one.
+- Elements and Rings share filter tuning, pickup weights and the stereo reverb
+  delay network. The Elements voice uses 52 straight modes, eight bowed
+  delay lines and its own modulation taps at 32 kHz. The extended unit adds
+  a reed delay, an air diffuser and a per-synth random generator shared by
+  the bow, air and strike sources. They update in 16-sample batches.
 - Clouds and Beads use the same [stereo grain buffer](src/dsp/grain_buffer).
   Each instrument owns its grain window. The buffer applies that window for
   the lifetime of each grain.

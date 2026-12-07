@@ -90,7 +90,13 @@ impl RampExtractor {
         self.periods[best]
     }
 
-    fn rising(&mut self, sr: f32, numerator: u32, denominator: u32) -> bool {
+    fn rising<const COMPLETE_RAMP: bool>(
+        &mut self,
+        sr: f32,
+        max_frequency: f32,
+        numerator: u32,
+        denominator: u32,
+    ) -> bool {
         let i = self.current as usize;
         let p = self.history[i];
         let ratio = numerator as f32 / denominator as f32;
@@ -116,7 +122,7 @@ impl RampExtractor {
             if self.fast_cycles == 3 {
                 self.width = 0.0;
                 let f = 1.0 / period;
-                self.target = (f * ratio).min(1000.0 / sr);
+                self.target = (f * ratio).min(max_frequency);
                 let glide = self.ratio == ratio
                     && self.target <= (1.02 + 2.0 * f) * self.frequency
                     && self.target >= (0.98 - 2.0 * f) * self.frequency;
@@ -143,7 +149,7 @@ impl RampExtractor {
                 if self.countdown == 0 {
                     self.next_ratio = ratio * 0.9999;
                     self.next_limit = denominator as f32;
-                    if self.phase < self.limit {
+                    if COMPLETE_RAMP && self.phase < self.limit {
                         self.catch_up = (0.01 + self.limit - self.phase) * (2000.0 / sr);
                     } else {
                         self.wrap();
@@ -172,7 +178,7 @@ impl RampExtractor {
         self.limit = self.next_limit;
     }
 
-    pub(super) fn process(
+    pub(super) fn process<const COMPLETE_RAMP: bool>(
         &mut self,
         sr: f32,
         ratio: [u32; 2],
@@ -180,11 +186,12 @@ impl RampExtractor {
         previous: bool,
         reset: &mut bool,
     ) -> f32 {
+        let max_frequency = if COMPLETE_RAMP { 1000.0 } else { 8000.0 } / sr;
         if *reset {
             self.reset_pending = 1;
         }
         if high && !previous {
-            *reset |= self.rising(sr, ratio[0], ratio[1]);
+            *reset |= self.rising::<COMPLETE_RAMP>(sr, max_frequency, ratio[0], ratio[1]);
         }
         let p = &mut self.history[self.current as usize];
         p.duration = p.duration.saturating_add(1);
@@ -216,7 +223,7 @@ impl RampExtractor {
             } else {
                 self.phase += self.frequency;
                 if self.phase >= self.limit {
-                    if self.frequency == 1000.0 / sr {
+                    if self.frequency == max_frequency {
                         self.phase -= self.limit;
                     } else {
                         self.phase = self.limit;

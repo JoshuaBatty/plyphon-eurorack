@@ -25,11 +25,8 @@ the mallet's release damping or the plectrum's contact damping on a
 2 kHz control clock. Short gates can start a strike at any host frame.
 Filter cutoff, impulse area and plectrum timing scale with the sample rate.
 
-These models implement the synthesized strike exciters with unity
-accent. The sampled strikes, hardware accent
-input, and factory body and space processing are outside this port.
-Bow, blow, noise strike, external audio and reverb retain the host patch's
-signal paths.
+The default **Patch** voice uses unity accent and mixes its own noise,
+friction, breath and reverb with these strike exciters.
 
 ## Reproduce the reference
 
@@ -59,3 +56,35 @@ and filtered kernels on identical seeded gates, with shape 0.65 and 1.
 Each row records the shape, impact frame, raw impulse and filtered samples
 at offsets 0, 3 and 11. The patch tests compare both the filtered strikes
 and the timing of held and retriggered notes.
+
+## Modal body and space
+
+Select **Elements** on the Voice control to use 52 modal filters and eight
+bowed waveguides. Geometry, Brightness, Damping and Position tune these
+filters. The side pickup moves at 0.5 Hz. Space fades from a raw exciter
+output into stereo spread, then adds a modulated reverb above 0.6. At
+1.75 or higher the reverb holds its current tail. The body runs at 32 kHz.
+
+The **Elements** voice uses the original flow bow, granular air source,
+reed tube, four-stage diffuser and strike filters. `bow_timbre` sets
+the friction cutoff. `blow_shape` selects the air grain restart point
+and `blow_timbre` sets playback speed. Raising Blow above two thirds
+brings in the reed. Patch a separate signal to `input_blow` for the
+diffused, enveloped air input. `input_external` goes straight to the
+strike mix. `envelope_shape` moves from short bursts through variable
+sustain to sustained notes. `strength` sets exciter accent, with unity at
+0.5. Each synth owns its random sequence. The native voice scans sources
+in 16-sample batches and retains shorter host gate pulses.
+
+In this voice, **Noise strike** supplies continuous filtered noise.
+**Sampled strike** selects the Elements voice automatically. Strike Shape
+crossfades nine recordings, Strike Timbre transposes them and each new gate
+restarts playback. Strike Signature also sets the air sample offset.
+The reference drivers `elements_body.cc` and `elements_sources.cc`
+render the compiled original modal voice, including both external inputs,
+the individual exciters, repeated gates and a combined stereo patch.
+
+Select **String** for a single dispersive string. Geometry moves from a
+curved bridge to a stiff string. **Sympathetic strings** excites five
+strings with the same sources. Geometry selects one of eleven chord
+voicings. Position moves the second pickup on both string models.
