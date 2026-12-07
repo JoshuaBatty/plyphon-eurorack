@@ -8,6 +8,7 @@ mod harmonics;
 mod low_pass_gate;
 mod noise;
 mod oscillator;
+mod particle;
 mod physical;
 mod swarm;
 mod virtual_analog;
@@ -75,6 +76,7 @@ pub(crate) struct OscillatorVoice {
     va: virtual_analog::VirtualAnalogEngine,
     strings: physical::Strings,
     modal: physical::Modal,
+    particles: particle::Particles,
     chord: chord::Chord,
     swarm: swarm::SwarmEngine,
     bass_drum: drums::BassDrumEngine,
@@ -84,11 +86,11 @@ pub(crate) struct OscillatorVoice {
     harmonics: harmonics::Harmonics,
     waveshaping: waveshaping::Waveshaping,
     gate: low_pass_gate::LowPassGate,
-    model: u32,
+    model: u64,
 }
 
 impl OscillatorVoice {
-    fn select(&mut self, model: u32, ctx: &mut ProcessCtx<'_>) {
+    fn select(&mut self, model: u64, ctx: &mut ProcessCtx<'_>) {
         self.model = model;
         match model {
             0 => self.fm = FmVoice::zeroed(),
@@ -104,7 +106,8 @@ impl OscillatorVoice {
             10 => self.chord.init(),
             11 => self.swarm.init(),
             12 => self.modal.init(),
-            _ => self.strings.init(ctx.aux.f32_mut()),
+            13 => self.strings.init(ctx.aux.f32_mut()),
+            _ => self.particles.init(ctx.aux.f32_mut()),
         }
         if model >= 3 {
             self.block = block::Block::new();
@@ -114,7 +117,7 @@ impl OscillatorVoice {
 
 impl Unit for OscillatorVoice {
     fn init(&mut self, ctx: &mut ProcessCtx<'_>) -> DoneAction {
-        self.select(ctx.ins.control(4).round().clamp(0., 13.) as u32, ctx);
+        self.select(ctx.ins.control(4).round().clamp(0., 14.) as u64, ctx);
         if self.model == 0 {
             self.fm.init(ctx)
         } else {
@@ -125,7 +128,7 @@ impl Unit for OscillatorVoice {
     }
 
     fn process(&mut self, ctx: &mut ProcessCtx<'_>) -> DoneAction {
-        let model = ctx.ins.control(4).round().clamp(0., 13.) as u32;
+        let model = ctx.ins.control(4).round().clamp(0., 14.) as u64;
         if model != self.model {
             self.select(model, ctx);
         }
@@ -135,6 +138,7 @@ impl Unit for OscillatorVoice {
             5 => [0.7, 0.6],
             11 => [-3., 1.],
             12..=13 => [-1., 0.8],
+            14 => [-2., 1.],
             _ => [0.8, 0.8],
         };
         let result = match model {
@@ -170,14 +174,15 @@ impl Unit for OscillatorVoice {
                             10 => self.chord.fill(&p, lanes),
                             11 => self.swarm.fill(&p, strike, seed, lanes),
                             12 => self.modal.fill(&p, strike, accent, seed, lanes),
-                            _ => self.strings.fill(&p, strike, accent, seed, lanes, memory),
+                            13 => self.strings.fill(&p, strike, accent, seed, lanes, memory),
+                            _ => self.particles.fill(&p, strike, seed, lanes, memory),
                         },
                     );
                 }
                 DoneAction::Nothing
             }
         };
-        if ctx.ins.len() == 9 && !(7..=9).contains(&model) && model < 12 {
+        if ctx.ins.len() == 9 && !(7..=9).contains(&model) && !(12..=13).contains(&model) {
             self.gate.process(ctx);
         }
         if model >= 4 {
@@ -278,7 +283,7 @@ impl UnitDef for Constructor {
         }
         Ok(unit_spec_aux(
             OscillatorVoice::zeroed(),
-            physical::MEMORY * size_of::<f32>(),
+            (physical::MEMORY * size_of::<f32>()).max(particle::MEMORY),
             align_of::<f32>(),
         ))
     }
