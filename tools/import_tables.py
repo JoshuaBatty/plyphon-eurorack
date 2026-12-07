@@ -33,19 +33,31 @@ def import_tables(source):
         ("beads", "wav_integrated_waves", "instruments/beads/tables/waves.i16le", "49920h"),
         ("frames", "lut_increments", "instruments/frames/tables/increments.u32le", "159I"),
         ("frames", "wt_lfo_waveforms", "instruments/frames/tables/lfo-waves.u8", "4626B"),
-        ("yarns", "lut_oscillator_increments", "instruments/yarns/tables/increments.u32le", "97I"),
+        ("yarns", "lut_oscillator_increments", "dsp/tables/oscillator-48k.u32le", "97I"),
         ("yarns", "wav_sine", "instruments/yarns/tables/sine.i16le", "1025h"),
         ("edges", "lut_res_oscillator_increments", "instruments/edges/tables/increments.u16le", "97H"),
         ("streams", "lut_log2", "instruments/streams/tables/log2.u32le", "257I"),
         ("tides", "wav_unipolar_fold", "instruments/tides/tables/unipolar-fold.i16le", "1025h"),
         ("tides", "wav_bipolar_fold", "instruments/tides/tables/bipolar-fold.i16le", "1025h"),
+        ("peaks", "lut_env_quartic", "instruments/peaks/tables/quartic.u16le", "257H"),
+        ("peaks", "lut_lfo_increments", "instruments/peaks/tables/lfo-increments.u32le", "257I"),
+        ("peaks", "wav_fold_power", "instruments/peaks/tables/fold-power.i16le", "1025h"),
+        ("peaks", "wav_fold_sine", "instruments/peaks/tables/fold-sine.i16le", "1025h"),
+        ("peaks", "lut_raised_cosine", "instruments/peaks/tables/raised-cosine.u16le", "257H"),
+        ("peaks", "lut_gravity", "instruments/peaks/tables/gravity.u16le", "257H"),
+        ("peaks", "lut_delay_times", "instruments/peaks/tables/pulse-delay.u16le", "257H"),
+        ("peaks", "wav_digits", "instruments/peaks/tables/digits.u8", "36824B"),
+        ("peaks", "wav_sine", "instruments/peaks/tables/sine.i16le", "1025h"),
+        ("peaks", "wav_overdrive", "instruments/peaks/tables/overdrive.i16le", "1025h"),
+        ("peaks", "lut_env_expo", "instruments/peaks/tables/expo.u16le", "257H"),
+        ("peaks", "lut_env_increments", "instruments/peaks/tables/env-increments.u32le", "257I"),
         ("peaks", "lut_svf_cutoff", "instruments/peaks/tables/svf-cutoff.u16le", "257H"),
         ("peaks", "lut_svf_damp", "instruments/peaks/tables/svf-damp.u16le", "257H"),
         ("marbles", "lut_logit", "instruments/marbles/tables/logit.f32le", "257f"),
         ("rings", "lut_stiffness", "dsp/modal_resonator/tables/stiffness.f32le", "257f"),
         ("rings", "lut_4_decades", "dsp/modal_resonator/tables/decay.f32le", "257f"),
         ("rings", "lut_svf_shift", "instruments/rings/tables/filter-shift.f32le", "257f"),
-        ("plaits", "lut_fm_frequency_quantizer", "instruments/plaits/tables/fm-ratios.f32le", "130f"),
+        ("plaits", "lut_fm_frequency_quantizer", "dsp/tables/fm-ratios.f32le", "130f"),
         ("plaits", "wav_integrated_waves", "instruments/plaits/tables/waves.i16le", "25344h"),
         ("plaits", "lut_sine", "instruments/plaits/tables/sine.f32le", "641f"),
         ("plaits", "lut_fold", "instruments/plaits/tables/fold.f32le", "516f"),
@@ -64,6 +76,29 @@ def import_tables(source):
         else:
             values = [int(word.removesuffix("UL"), 0) for word in words]
         tables[destination] = struct.pack("<" + fmt, *values)
+
+    sine = read_table(resources["rings"], "lut_sine")[:4097]
+    tables["instruments/rings/tables/fm-sine.f32le"] = struct.pack(
+        "<4097f", *(float(v.removesuffix("f")) for v in sine)
+    )
+
+    clouds = (source / "clouds/resources.cc").read_text(encoding="utf-8")
+    for name, size in [("sine_window_4096", 4096), ("sin", 1281)]:
+        values = (float(x) for x in read_table(clouds, "lut_" + name))
+        tables[f"instruments/clouds/tables/{name}.f32le"] = struct.pack(f"<{size}f", *values)
+    atan = (source / "stmlib/dsp/atan.cc").read_text(encoding="utf-8")
+    data = atan.split("atan_lut[513] = {", 1)[1].split("}", 1)[0]
+    tables["instruments/clouds/tables/atan.u16le"] = struct.pack("<513H", *(int(x.strip(), 0) for x in data.split(",") if x.strip()))
+
+    bank = resources["warps"]
+    bands = [float(x) for name in read_table(bank, "filter_bank_table") for x in read_table(bank, name)]
+    fir = (source / "warps/dsp/sample_rate_conversion_filters.h").read_text(encoding="utf-8")
+    filters = []
+    for factor, length in [(3, 36), (4, 48)]:
+        for direction in ["DOWN", "UP"]:
+            body = fir.split(f"struct SRC_FIR<SRC_{direction}, {factor}, {length}>", 1)[1]
+            filters.extend(float(x) for x in read_table(body, "h"))
+    tables["instruments/warps/tables/vocoder.f32le"] = struct.pack("<224f", *bands, *filters)
 
     # Both Edges triangle banks point to the same sine in their upper zones.
     tables["instruments/edges/tables/triangles.u8"] = b"".join(

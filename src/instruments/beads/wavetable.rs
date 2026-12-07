@@ -51,7 +51,7 @@ impl WaveSettings {
             env_step: envelope.attack.recip(),
             ..WavetableGrain::zeroed()
         };
-        grain.previous = grain.read();
+        grain.previous = read_wave(grain.wave, grain.blend, grain.phase);
         grain
     }
 }
@@ -76,24 +76,24 @@ pub(crate) struct WavetableGrain {
     env_value: f32,
 }
 
-impl WavetableGrain {
-    fn read(&self) -> f32 {
-        let p = self.phase * 256.;
-        let at = |wave: u32| {
-            let start = wave as usize * 260 + p as usize;
-            let samples = WAVES.as_chunks::<2>().0;
-            let taps = std::array::from_fn(|i| f32::from(i16::from_le_bytes(samples[start + i])));
-            hermite(taps, p.fract())
-        };
-        let a = at(self.wave);
-        // The final wave has four interpolation guards but no following wave.
-        if self.blend == 0. {
-            a
-        } else {
-            a + (at(self.wave + 1) - a) * self.blend
-        }
+pub(super) fn read_wave(wave: u32, blend: f32, phase: f32) -> f32 {
+    let p = phase * 256.;
+    let at = |wave: u32| {
+        let start = wave as usize * 260 + p as usize;
+        let samples = WAVES.as_chunks::<2>().0;
+        let taps = std::array::from_fn(|i| f32::from(i16::from_le_bytes(samples[start + i])));
+        hermite(taps, p.fract())
+    };
+    let a = at(wave);
+    // The final wave has four interpolation guards but no following wave.
+    if blend == 0. {
+        a
+    } else {
+        a + (at(wave + 1) - a) * blend
     }
+}
 
+impl WavetableGrain {
     pub(crate) fn active(&self) -> bool {
         self.env_step > 0.
     }
@@ -103,7 +103,7 @@ impl WavetableGrain {
         if self.phase >= 1. {
             self.phase -= 1.;
         }
-        let next = self.read();
+        let next = read_wave(self.wave, self.blend, self.phase);
         self.lp += self.cutoff * ((next - self.previous) * self.scale - self.lp);
         self.lp2 += self.cutoff * (self.lp - self.lp2);
         self.previous = next;

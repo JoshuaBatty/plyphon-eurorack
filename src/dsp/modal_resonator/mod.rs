@@ -23,12 +23,13 @@ pub(crate) struct Resonator {
 }
 
 impl Resonator {
-    fn configure(
+    pub(crate) fn configure(
         &mut self,
         frequency: f32,
         structure: f32,
         brightness: f32,
         damping: f32,
+        resolution: usize,
     ) -> usize {
         let mut stiffness = crate::dsp::table(STIFFNESS, structure * 256.);
         let mut q = 500.0 * crate::dsp::table(DECAY, damping * 256.);
@@ -38,7 +39,7 @@ impl Resonator {
         let mut stretch = 1.0;
         let mut harmonic = frequency;
         let mut count = 0;
-        for (i, mode) in self.modes.iter_mut().enumerate() {
+        for (i, mode) in self.modes.iter_mut().take(resolution).enumerate() {
             let partial = harmonic * stretch;
             if partial < 0.49 {
                 count = i + 1;
@@ -53,6 +54,27 @@ impl Resonator {
             q *= loss;
         }
         count.next_multiple_of(2)
+    }
+
+    pub(crate) fn pickups(&mut self, excitation: f32, position: f32, count: usize) -> [f32; 2] {
+        let phase = position - 0.25;
+        let (phase, sign) = if phase < 0.0 {
+            (-phase, 16.0)
+        } else if phase > 0.5 {
+            (phase - 0.5, 16.0)
+        } else {
+            (phase, -16.0)
+        };
+        let coefficient = sign * phase * (1.0 - 2.0 * phase);
+        let mut y0 = 0.5;
+        let mut y1 = coefficient * 0.25;
+        let mut pair = [0.0; 2];
+        for (index, filter) in self.modes[..count].iter_mut().enumerate() {
+            let amplitude = y0 + 0.5;
+            (y0, y1) = (coefficient * y0 - y1, y0);
+            pair[index % 2] += amplitude * filter.tick(excitation * 0.125).0;
+        }
+        pair
     }
 }
 
@@ -84,7 +106,7 @@ impl Unit for Resonator {
             (&[][..], damping)
         };
         let position = control(6, 0.25, 0.0, 1.0);
-        let mut count = self.configure(frequency, structure, brightness, damped);
+        let mut count = self.configure(frequency, structure, brightness, damped, MODES);
         let cutoff = brightness * (2.0 - brightness);
         let external_cutoff = 0.4 * ((cutoff - 1.0) * 9.0).exp2();
         let strike_cutoff = (frequency * ((cutoff - 0.5) * 8.0).exp2()).clamp(0.00001, 0.499);
@@ -102,7 +124,7 @@ impl Unit for Resonator {
                 let next = subtract_contact(mute);
                 if next != damped {
                     damped = next;
-                    count = self.configure(frequency, structure, brightness, damped);
+                    count = self.configure(frequency, structure, brightness, damped, MODES);
                 }
             }
             let gate = gates.get(i).copied().unwrap_or(gate_dc);
@@ -121,23 +143,7 @@ impl Unit for Resonator {
                 if input.is_finite() { input } else { 0.0 } + if strike { impulse } else { 0.0 },
             );
             self.position += step;
-            let phase = self.position - 0.25;
-            let (phase, sign) = if phase < 0.0 {
-                (-phase, 16.0)
-            } else if phase > 0.5 {
-                (phase - 0.5, 16.0)
-            } else {
-                (phase, -16.0)
-            };
-            let coefficient = sign * phase * (1.0 - 2.0 * phase);
-            let mut y0 = 0.5;
-            let mut y1 = coefficient * 0.25;
-            let mut pair = [0.0; 2];
-            for (index, filter) in self.modes[..count].iter_mut().enumerate() {
-                let amplitude = y0 + 0.5;
-                (y0, y1) = (coefficient * y0 - y1, y0);
-                pair[index % 2] += amplitude * filter.tick(excitation * 0.125).0;
-            }
+            let pair = self.pickups(excitation, self.position, count);
             [odd[i], even[i]] = crate::dsp::limit_pickups(pair, &mut self.peak, 1.4);
         }
         self.position = position;
