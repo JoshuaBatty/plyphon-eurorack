@@ -337,7 +337,7 @@
       "name": "eurorack.edges",
       "display_name": "Four Bit Oscillators",
       "category": "Eurorack/Voices",
-      "summary": "Three pulse oscillators with independent duty cycles and a fourth voice with seven waveforms. Galois noise and the two NES noise sequences follow the fourth voice pitch.",
+      "summary": "Three pulse oscillators with independent duty cycles and a fourth voice with ten waveforms. Sine with sample hold runs an octave above freq_d. Sine crush slows its sample clock in the upper half of the control.",
       "params": [
         {"name": "freq_a", "role": "value", "min": 8, "max": 12000, "warp": "exponential", "unit": "Hz"},
         {"name": "freq_b", "role": "value", "min": 8, "max": 12000, "warp": "exponential", "unit": "Hz"},
@@ -346,8 +346,9 @@
         {"name": "width_a", "role": "value", "min": 0.0625, "max": 0.9375, "warp": "linear", "unit": ""},
         {"name": "width_b", "role": "value", "min": 0.0625, "max": 0.9375, "warp": "linear", "unit": ""},
         {"name": "width_c", "role": "value", "min": 0.0625, "max": 0.9375, "warp": "linear", "unit": ""},
-        {"name": "wave", "role": "dropdown", "options": ["Triangle", "Stepped triangle", "Pitched noise", "Sine", "Galois noise", "NES long noise", "NES short noise"]},
-        {"name": "out", "role": "output_bus"}
+        {"name": "wave", "role": "dropdown", "options": ["Triangle", "Stepped triangle", "Pitched noise", "Sine", "Galois noise", "NES long noise", "NES short noise", "Band-limited triangle", "NES triangle", "Sine with sample hold"]},
+        {"name": "out", "role": "output_bus"},
+        {"name": "sine_crush", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""}
       ]
     },
     {

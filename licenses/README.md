@@ -7,7 +7,7 @@ here is [pichenettes/eurorack at f4cfa76](https://github.com/pichenettes/eurorac
 | --- | --- | --- |
 | Yarns pitched audio oscillators, pitch increments and sine table | `yarns/voice.{h,cc}`, `yarns/resources.cc` | Copyright 2013 Emilie Gillet, MIT. See the [2013 notice](LICENSE-Peaks). |
 | Elements mallet and plectrum exciters, strike filter, damping and gain response | `elements/dsp/{exciter,voice}.cc`, `elements/resources/lookup_tables.py` | [LICENSE-2014](LICENSE-2014) |
-| Edges fourth-voice noise oscillators and pitch increments | `edges/digital_oscillator.{h,cc}`, `edges/resources.cc` | Copyright 2012 Emilie Gillet, GPL-3.0-or-later. See the [crate licence](../LICENSE). |
+| Edges fourth-voice oscillator, triangle and NES wave tables, pitch and sample-hold increments | `edges/digital_oscillator.{h,cc}`, `edges/resources.cc` | Copyright 2012 Emilie Gillet, GPL-3.0-or-later. See the [crate licence](../LICENSE). |
 | Streams RMS compressor, threshold and gain response | `streams/compressor.{h,cc}`, `streams/gain.h`, `streams/resources.cc` | Copyright 2013, 2014 Emilie Gillet, MIT. See [LICENSE-2014](LICENSE-2014). |
 | Clouds looping delay, tap clock and Hermite buffer reader | `clouds/dsp/looping_sample_player.h`, `clouds/dsp/audio_buffer.h` | [LICENSE-2014](LICENSE-2014) |
 | Rings modal bank, inharmonic and sympathetic strings, plucker, limiter and tuning tables | `rings/dsp/{resonator,part,string}.cc`, `rings/dsp/{part,string,plucker,limiter}.h`, `rings/resources.cc` | [LICENSE-Rings](LICENSE-Rings) |
