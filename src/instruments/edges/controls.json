@@ -1,0 +1,17 @@
+{
+  "name": "eurorack.edges",
+  "display_name": "Four Bit Oscillators",
+  "category": "Eurorack/Voices",
+  "summary": "Edges-style chiptune voice. Three pulse oscillators with independent duty cycles and a fourth lane for triangle, stepped triangle, pitched noise or sine.",
+  "params": [
+    {"name": "freq_a", "role": "value", "min": 8, "max": 12000, "warp": "exponential", "unit": "Hz"},
+    {"name": "freq_b", "role": "value", "min": 8, "max": 12000, "warp": "exponential", "unit": "Hz"},
+    {"name": "freq_c", "role": "value", "min": 8, "max": 12000, "warp": "exponential", "unit": "Hz"},
+    {"name": "freq_d", "role": "value", "min": 8, "max": 12000, "warp": "exponential", "unit": "Hz"},
+    {"name": "width_a", "role": "value", "min": 0.0625, "max": 0.9375, "warp": "linear", "unit": ""},
+    {"name": "width_b", "role": "value", "min": 0.0625, "max": 0.9375, "warp": "linear", "unit": ""},
+    {"name": "width_c", "role": "value", "min": 0.0625, "max": 0.9375, "warp": "linear", "unit": ""},
+    {"name": "wave", "role": "dropdown", "options": ["Triangle", "Stepped triangle", "Pitched noise", "Sine"]},
+    {"name": "out", "role": "output_bus"}
+  ]
+}

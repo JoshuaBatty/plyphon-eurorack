@@ -1,0 +1,16 @@
+{
+  "name": "eurorack.marbles",
+  "display_name": "Repeating Random Sampler",
+  "category": "Eurorack/Clocks",
+  "summary": "Marbles-style gates and voltages with the 16-slot déjà vu loop. At halfway, the sequence repeats. Below halfway it changes values. Above halfway it jumps between them. Outputs are three gates and three held voltages.",
+  "params": [
+    {"name": "input_clock", "role": "input_bus"},
+    {"name": "rate", "role": "value", "min": 0, "max": 32, "warp": "linear", "unit": "Hz"},
+    {"name": "bias", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+    {"name": "spread", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+    {"name": "memory", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+    {"name": "length", "role": "value", "min": 1, "max": 16, "warp": "linear", "unit": ""},
+    {"name": "seed", "role": "value", "min": 1, "max": 65535, "warp": "linear", "unit": ""},
+    {"name": "out", "role": "output_bus"}
+  ]
+}

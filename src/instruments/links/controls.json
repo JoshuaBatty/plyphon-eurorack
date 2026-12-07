@@ -1,0 +1,15 @@
+{
+  "name": "eurorack.links",
+  "display_name": "Signal Links",
+  "category": "Eurorack/Utilities",
+  "summary": "Links. Channels 1–3 copy A, 4–5 sum B and C, and 6 averages D, E and F.",
+  "params": [
+    {"name": "input_a", "role": "input_bus"},
+    {"name": "input_b", "role": "input_bus"},
+    {"name": "input_c", "role": "input_bus"},
+    {"name": "input_d", "role": "input_bus"},
+    {"name": "input_e", "role": "input_bus"},
+    {"name": "input_f", "role": "input_bus"},
+    {"name": "out", "role": "output_bus"}
+  ]
+}

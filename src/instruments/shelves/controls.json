@@ -1,0 +1,20 @@
+{
+  "name": "eurorack.shelves",
+  "display_name": "Four Band Equalizer",
+  "category": "Eurorack/Filters",
+  "summary": "Shelves. Low shelf, two parametric bands and high shelf with separate gains, frequencies and peak bandwidths.",
+  "params": [
+    {"name": "input_signal", "role": "input_bus"},
+    {"name": "low", "role": "value", "min": 20, "max": 18000, "warp": "exponential", "unit": "Hz"},
+    {"name": "low_gain", "role": "value", "min": -15, "max": 15, "warp": "linear", "unit": "dB"},
+    {"name": "mid1", "role": "value", "min": 20, "max": 18000, "warp": "exponential", "unit": "Hz"},
+    {"name": "gain1", "role": "value", "min": -15, "max": 15, "warp": "linear", "unit": "dB"},
+    {"name": "q1", "role": "value", "min": 0.2, "max": 12, "warp": "linear", "unit": ""},
+    {"name": "mid2", "role": "value", "min": 20, "max": 18000, "warp": "exponential", "unit": "Hz"},
+    {"name": "gain2", "role": "value", "min": -15, "max": 15, "warp": "linear", "unit": "dB"},
+    {"name": "q2", "role": "value", "min": 0.2, "max": 12, "warp": "linear", "unit": ""},
+    {"name": "high", "role": "value", "min": 20, "max": 18000, "warp": "exponential", "unit": "Hz"},
+    {"name": "high_gain", "role": "value", "min": -15, "max": 15, "warp": "linear", "unit": "dB"},
+    {"name": "out", "role": "output_bus"}
+  ]
+}

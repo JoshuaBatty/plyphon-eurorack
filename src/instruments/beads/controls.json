@@ -1,0 +1,24 @@
+{
+  "name": "eurorack.beads",
+  "display_name": "Seeded Grain Texture",
+  "category": "Eurorack/Processors",
+  "summary": "Beads-inspired seeded grains. Buffer/freezing, forward and reverse grains, variable envelopes, feedback, reverb and an internal sine grain source.",
+  "params": [
+    {"name": "input_left", "role": "input_bus"},
+    {"name": "input_right", "role": "input_bus"},
+    {"name": "input_seed", "role": "input_bus"},
+    {"name": "freeze", "role": "dropdown", "options": ["Record", "Hold"]},
+    {"name": "time", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+    {"name": "size", "role": "value", "min": 0.005, "max": 1, "warp": "linear", "unit": "s"},
+    {"name": "density", "role": "value", "min": 0, "max": 80, "warp": "linear", "unit": "Hz"},
+    {"name": "pitch", "role": "value", "min": -36, "max": 36, "warp": "linear", "unit": "st"},
+    {"name": "shape", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+    {"name": "scatter", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+    {"name": "reverse", "role": "dropdown", "options": ["Forward", "Reverse"]},
+    {"name": "source", "role": "dropdown", "options": ["Tape", "Oscillator"]},
+    {"name": "feedback", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+    {"name": "reverb", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+    {"name": "mix", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+    {"name": "out", "role": "output_bus"}
+  ]
+}

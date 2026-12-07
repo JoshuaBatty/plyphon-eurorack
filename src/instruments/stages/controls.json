@@ -1,0 +1,31 @@
+{
+  "name": "eurorack.stages",
+  "display_name": "Six Segment Generator",
+  "category": "Eurorack/Modulation",
+  "summary": "Stages-style contiguous group. A ramp moves to its target, a hold lasts for its time, and a step waits for another trigger. Select a loop with one-based segment numbers. Outputs are the envelope and active segment.",
+  "params": [
+    {"name": "input_trigger", "role": "input_bus"},
+    {"name": "count", "role": "value", "min": 1, "max": 6, "warp": "linear", "unit": ""},
+    {"name": "loop_start", "role": "value", "min": 0, "max": 6, "warp": "linear", "unit": ""},
+    {"name": "loop_end", "role": "value", "min": 0, "max": 6, "warp": "linear", "unit": ""},
+    {"name": "type1", "role": "dropdown", "options": ["Ramp", "Hold", "Step"]},
+    {"name": "level1", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+    {"name": "time1", "role": "value", "min": 0.001, "max": 30, "warp": "linear", "unit": "s"},
+    {"name": "type2", "role": "dropdown", "options": ["Ramp", "Hold", "Step"]},
+    {"name": "level2", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+    {"name": "time2", "role": "value", "min": 0.001, "max": 30, "warp": "linear", "unit": "s"},
+    {"name": "type3", "role": "dropdown", "options": ["Ramp", "Hold", "Step"]},
+    {"name": "level3", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+    {"name": "time3", "role": "value", "min": 0.001, "max": 30, "warp": "linear", "unit": "s"},
+    {"name": "type4", "role": "dropdown", "options": ["Ramp", "Hold", "Step"]},
+    {"name": "level4", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+    {"name": "time4", "role": "value", "min": 0.001, "max": 30, "warp": "linear", "unit": "s"},
+    {"name": "type5", "role": "dropdown", "options": ["Ramp", "Hold", "Step"]},
+    {"name": "level5", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+    {"name": "time5", "role": "value", "min": 0.001, "max": 30, "warp": "linear", "unit": "s"},
+    {"name": "type6", "role": "dropdown", "options": ["Ramp", "Hold", "Step"]},
+    {"name": "level6", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+    {"name": "time6", "role": "value", "min": 0.001, "max": 30, "warp": "linear", "unit": "s"},
+    {"name": "out", "role": "output_bus"}
+  ]
+}

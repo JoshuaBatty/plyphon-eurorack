@@ -1,0 +1,19 @@
+{
+  "name": "eurorack.streams",
+  "display_name": "Twin Dynamics Gate",
+  "category": "Eurorack/Processors",
+  "summary": "Streams-style two-channel dynamics control. Each lane offers VCA, envelope follower or compressor response to its excitation input.",
+  "params": [
+    {"name": "input_a", "role": "input_bus"},
+    {"name": "input_b", "role": "input_bus"},
+    {"name": "input_excite_a", "role": "input_bus"},
+    {"name": "input_excite_b", "role": "input_bus"},
+    {"name": "mode", "role": "dropdown", "options": ["VCA", "Follower", "Compressor"]},
+    {"name": "level", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+    {"name": "attack", "role": "value", "min": 0.0001, "max": 1, "warp": "linear", "unit": "s"},
+    {"name": "release", "role": "value", "min": 0.001, "max": 3, "warp": "linear", "unit": "s"},
+    {"name": "threshold", "role": "value", "min": 0.005, "max": 1, "warp": "linear", "unit": ""},
+    {"name": "ratio", "role": "value", "min": 1, "max": 20, "warp": "linear", "unit": ""},
+    {"name": "out", "role": "output_bus"}
+  ]
+}

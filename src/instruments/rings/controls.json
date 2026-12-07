@@ -1,0 +1,16 @@
+{
+  "name": "eurorack.rings",
+  "display_name": "Modal Resonator",
+  "category": "Eurorack/Voices",
+  "summary": "Rings modal bank. Channels 1 and 2 carry odd and even modes. Excite with audio or a rising strum gate.",
+  "params": [
+    {"name": "input_excitation", "role": "input_bus"},
+    {"name": "input_strum", "role": "input_bus"},
+    {"name": "frequency", "role": "value", "min": 8, "max": 16000, "warp": "exponential", "unit": "Hz"},
+    {"name": "structure", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+    {"name": "brightness", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+    {"name": "damping", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+    {"name": "position", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+    {"name": "out", "role": "output_bus"}
+  ]
+}

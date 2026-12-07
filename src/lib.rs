@@ -1,0 +1,71 @@
+//! Eurorack instruments for a Plyphon host. Register the native units before
+//! loading the bundled SuperCollider synth definitions.
+
+#![forbid(unsafe_code)]
+
+mod dsp;
+mod instruments;
+
+use plyphon_dsp::rate::Rate;
+use plyphon_unit::unit::registry::{BuildContext, UnitDef, UnitRegistry};
+use plyphon_unit::unit::{unit_spec, BuiltUnit, Unit};
+use plyphon_unit::BuildError;
+
+struct Constructor<T> {
+    inputs: usize,
+    outputs: usize,
+    initial: fn() -> T,
+}
+
+impl<T: Unit> UnitDef for Constructor<T> {
+    fn build(&self, ctx: &BuildContext<'_>) -> Result<BuiltUnit, BuildError> {
+        if ctx.rate != Rate::Audio {
+            return Err(BuildError::UnsupportedRate(ctx.rate));
+        }
+        if ctx.input_rates.len() != self.inputs || ctx.num_outputs != self.outputs {
+            return Err(BuildError::WrongInputCount);
+        }
+        Ok(unit_spec((self.initial)()))
+    }
+}
+
+fn install<T: Unit>(registry: &mut UnitRegistry, name: &str, inputs: usize, outputs: usize) {
+    registry.register(
+        name,
+        Box::new(Constructor {
+            inputs,
+            outputs,
+            initial: T::zeroed,
+        }),
+    );
+}
+
+/// The collection in the standard SuperCollider binary SynthDef format.
+pub const SYNTHDEFS: &[u8] = include_bytes!("../synthdefs/eurorack.scsyndef");
+
+/// Parameter roles, control ranges and display names for the collection.
+pub const METADATA: &[u8] = include_bytes!("../synthdefs/eurorack.json");
+
+const RESONATOR: &str = "EurorackResonator";
+const TAPE: &str = "EurorackTape";
+const DRUM_MAP: &str = "EurorackDrumMap";
+const WAVETABLE: &str = "EurorackWavetable";
+const SEQUENCE: &str = "EurorackSequence";
+const SEGMENTS: &str = "EurorackSegments";
+const FM_VOICE: &str = "EurorackFmVoice";
+
+/// Native unit names used internally by the bundled instruments.
+pub const UNITS: &[&str] = &[
+    RESONATOR, TAPE, DRUM_MAP, WAVETABLE, SEQUENCE, SEGMENTS, FM_VOICE,
+];
+
+/// Adds the collection's native unit generators to a host's registry.
+pub fn register(registry: &mut UnitRegistry) {
+    install::<dsp::modal_resonator::Resonator>(registry, RESONATOR, 7, 2);
+    registry.register(TAPE, Box::new(dsp::grain_buffer::Constructor));
+    install::<instruments::grids::DrumMap>(registry, DRUM_MAP, 12, 6);
+    install::<instruments::braids::Wavetable>(registry, WAVETABLE, 5, 1);
+    install::<instruments::marbles::Sequence>(registry, SEQUENCE, 4, 1);
+    install::<instruments::stages::Segments>(registry, SEGMENTS, 22, 2);
+    install::<instruments::plaits::FmVoice>(registry, FM_VOICE, 4, 2);
+}

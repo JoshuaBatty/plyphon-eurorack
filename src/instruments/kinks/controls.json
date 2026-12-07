@@ -1,0 +1,15 @@
+{
+  "name": "eurorack.kinks",
+  "display_name": "Rectify Logic Hold",
+  "category": "Eurorack/Utilities",
+  "summary": "Kinks. Inverted, half-wave, full-wave, minimum, maximum, noise and sample-and-hold outputs in order. Select noise for the internal sample source.",
+  "params": [
+    {"name": "input_signal", "role": "input_bus"},
+    {"name": "input_logic_a", "role": "input_bus"},
+    {"name": "input_logic_b", "role": "input_bus"},
+    {"name": "input_sample", "role": "input_bus"},
+    {"name": "input_clock", "role": "input_bus"},
+    {"name": "noise_source", "role": "dropdown", "options": ["Input", "Noise"]},
+    {"name": "out", "role": "output_bus"}
+  ]
+}

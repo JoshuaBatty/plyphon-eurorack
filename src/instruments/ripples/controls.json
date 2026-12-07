@@ -1,0 +1,14 @@
+{
+  "name": "eurorack.ripples",
+  "display_name": "Liquid Filter",
+  "category": "Eurorack/Filters",
+  "summary": "Ripples original signal paths. Two-pole band-pass, two-pole low-pass, four-pole low-pass and gain-controlled four-pole low-pass.",
+  "params": [
+    {"name": "input_signal", "role": "input_bus"},
+    {"name": "input_cv", "role": "input_bus"},
+    {"name": "frequency", "role": "value", "min": 20, "max": 18000, "warp": "exponential", "unit": "Hz"},
+    {"name": "resonance", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+    {"name": "level", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+    {"name": "out", "role": "output_bus"}
+  ]
+}

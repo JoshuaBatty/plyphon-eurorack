@@ -1,0 +1,15 @@
+SynthDef("eurorack.peaks", { |input_trig_a=0, input_trig_b=0, mode_a=0, mode_b=2, attack=0.01, decay=0.2, sustain=0.5, release=0.2, rate=2, tone=55, out=0|
+    var trig_a = In.ar(input_trig_a, 1);
+    var trig_b = In.ar(input_trig_b, 1);
+    var channel = { |gate,mode|
+        var edge = Trig1.ar(HPZ1.ar(gate>0).max(0),SampleDur.ir);
+        var env = EnvGen.ar(Env.adsr(attack,decay,sustain,release), gate);
+        var phase = Phasor.ar(edge,rate*SampleDur.ir,0,1);
+        var body = Decay2.ar(edge,0.001,decay);
+        var pitch = Decay.ar(edge,0.035);
+        var kick = SinOsc.ar(tone*(1+(pitch*3))) * body;
+        var snare = (BPF.ar(WhiteNoise.ar,2200,0.7) + (SinOsc.ar(tone*3)*0.3)) * body;
+        Select.ar(mode,[env,(phase*2pi).sin,kick,snare])
+    };
+    Out.ar(out, [channel.value(trig_a,mode_a),channel.value(trig_b,mode_b)]);
+})
