@@ -10,6 +10,9 @@ parameters use the range 0–1.
 | 9 · Pulse randomizer | Acceptance probability | Repeat probability | Mean delay | Delay variation |
 | 10 · Bouncing ball | Gravity | Bounce retention | Starting height | Starting velocity (0.5 is still) |
 | 11 · Four-step sequencer | Step 1 | Step 2 | Step 3 | Step 4 |
+| 12 · Original ADSR | Attack | Decay | Sustain | Release |
+| 13 · Shapeable LFO | Rate | Waveform | Shape | Reset phase |
+| 14 · Tap LFO | Level | Waveform | Shape | Reset phase |
 
 A rising trigger launches the ball, advances the sequencer, or starts a
 pulse train. A trigger on B also arms the sequencer on A to return to

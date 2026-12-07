@@ -2,9 +2,11 @@
 
 mod functions;
 mod metallic;
+mod modulation;
 mod pulses;
 pub(crate) use functions::Functions;
 mod snare;
+mod tables;
 pub(crate) use metallic::Drums;
 pub(crate) use snare::SnareDrum;
 
