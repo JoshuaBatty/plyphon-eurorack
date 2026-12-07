@@ -71,6 +71,7 @@ const WARPS_VOCODER: &str = "EurorackWarpsVocoder";
 const STREAMS_GAIN: &str = "EurorackStreamsGain";
 const RESONATOR: &str = "EurorackResonator";
 const TAPE: &str = "EurorackTape";
+const CLOUDS_SPECTRAL: &str = "EurorackCloudsSpectral";
 const BEADS_SYNTH: &str = "EurorackBeadsSynth";
 const BRANCHES: &str = "EurorackBranches";
 const T_GENERATOR: &str = "EurorackTGenerator";
@@ -113,6 +114,7 @@ pub const UNITS: &[&str] = &[
     FRAMES_LFO,
     BEADS_SYNTH,
     WARPS_VOCODER,
+    CLOUDS_SPECTRAL,
 ];
 
 /// Adds the collection's native unit generators to a host's registry.
@@ -143,6 +145,10 @@ pub fn register(registry: &mut UnitRegistry) {
     install::<instruments::shelves::Shelves>(registry, SHELVES, &[11], 7);
     install::<dsp::modal_resonator::Resonator>(registry, RESONATOR, &[7, 8], 2);
     registry.register(TAPE, Box::new(dsp::grain_buffer::Constructor));
+    registry.register(
+        CLOUDS_SPECTRAL,
+        Box::new(instruments::clouds::spectral::Constructor),
+    );
     registry.register(
         BEADS_SYNTH,
         Box::new(instruments::beads::synth::Constructor),
