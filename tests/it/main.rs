@@ -1,4 +1,5 @@
 mod analog;
+mod beads;
 mod braids;
 mod clocked;
 mod clouds;

@@ -2,6 +2,9 @@
 
 use bytemuck::{Pod, Zeroable};
 
+mod wavetable;
+pub(crate) use wavetable::{WaveSettings, WavetableGrain};
+
 #[repr(C)]
 #[derive(Copy, Clone, Pod, Zeroable)]
 pub(crate) struct Envelope {
@@ -44,6 +47,10 @@ impl Envelope {
             let t = (1. - (age - self.attack - self.sustain) / self.release).clamp(0., 1.);
             (t, t.powi(4))
         };
-        Some(base + (t * t * (3. - 2. * t) - base) * self.smoothness)
+        Some(self.curve(t, base))
+    }
+
+    fn curve(&self, t: f32, base: f32) -> f32 {
+        base + (t * t * (3. - 2. * t) - base) * self.smoothness
     }
 }

@@ -17,7 +17,7 @@ impl UnitDef for Constructor {
         if ctx.rate != Rate::Audio {
             return Err(BuildError::UnsupportedRate(ctx.rate));
         }
-        if !matches!(ctx.input_rates.len(), 14 | 15) || ctx.num_outputs != 2 {
+        if !matches!(ctx.input_rates.len(), 14 | 15 | 17) || ctx.num_outputs != 2 {
             return Err(BuildError::WrongInputCount);
         }
         let frames = (ctx.audio.sample_rate * 2.).clamp(1024., 384000.) as usize;
@@ -44,6 +44,7 @@ struct Grain {
     wave_phase: f32,
     wave_step: f32,
     beads_envelope: beads::Envelope,
+    wavetable: beads::WavetableGrain,
 }
 
 #[repr(C)]
@@ -85,7 +86,9 @@ impl Unit for Tape {
         let oscillator = read(12) >= 0.5;
         let beads = read(13) >= 0.5;
         let rate = ctx.audio.sample_rate as f32;
-        let playback = if ctx.ins.len() == 15 {
+        let wavetable = (ctx.ins.len() == 17 && beads && read(12) >= 1.5)
+            .then(|| beads::WaveSettings::new(read(15), read(16), read(7), rate));
+        let playback = if ctx.ins.len() >= 15 {
             read(14).round().clamp(0., 2.) as u32
         } else {
             0
@@ -151,7 +154,11 @@ impl Unit for Tape {
                 continue;
             }
             let automatic = density > 0. && self.until_trigger <= 0.;
-            if automatic || manual {
+            if (automatic || manual) && (!frozen || wavetable.is_none()) {
+                let wave = wavetable.as_ref().map(|settings| {
+                    let active = self.grains.iter().filter(|g| g.age < g.duration).count();
+                    (settings, ((active + 1) as f32).sqrt().recip())
+                });
                 if let Some(slot) = self
                     .grains
                     .iter_mut()
@@ -178,17 +185,33 @@ impl Unit for Tape {
                         slot.beads_envelope = beads::Envelope::new(length as f32, shape, rate);
                         slot.duration = slot.beads_envelope.duration();
                     }
+                    if let Some((settings, gain)) = wave {
+                        slot.wavetable =
+                            settings.start(offset, 0.5 + slot.pan, gain, &slot.beads_envelope);
+                    }
                 }
-                if automatic {
-                    self.until_trigger += rate / density;
-                }
+            }
+            if automatic {
+                self.until_trigger += rate / density;
             }
             if density > 0. {
                 self.until_trigger = (self.until_trigger - 1.).max(-1.);
             }
             let mut pair = [0.; 2];
+            let mut wavetable_pair = None;
             for grain in &mut self.grains {
                 if grain.age >= grain.duration {
+                    continue;
+                }
+                if grain.wavetable.active() {
+                    grain.wavetable.render(
+                        &grain.beads_envelope,
+                        frozen,
+                        wavetable_pair.get_or_insert([0.; 2]),
+                    );
+                    if !grain.wavetable.active() {
+                        grain.age = grain.duration;
+                    }
                     continue;
                 }
                 let age = grain.age as f32;
@@ -224,7 +247,13 @@ impl Unit for Tape {
                 grain.position = (grain.position + grain.speed).rem_euclid(frames as f32);
                 grain.age += 1;
             }
-            self.feedback = pair.map(|s| (s * normalization).clamp(-4., 4.));
+            pair = pair.map(|s| s * normalization);
+            if let Some(waves) = wavetable_pair {
+                for ch in 0..2 {
+                    pair[ch] += waves[ch];
+                }
+            }
+            self.feedback = pair.map(|s| s.clamp(-4., 4.));
             left[i] = self.feedback[0];
             right[i] = self.feedback[1];
         }
