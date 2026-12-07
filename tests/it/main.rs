@@ -8,5 +8,6 @@ mod peaks;
 mod plaits;
 mod resonator;
 mod stages;
+mod streams;
 mod voices;
 mod warps;

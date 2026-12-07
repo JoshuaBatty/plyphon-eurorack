@@ -14,4 +14,5 @@ pub(crate) mod rings;
 pub(crate) mod ripples;
 pub(crate) mod shelves;
 pub(crate) mod stages;
+pub(crate) mod streams;
 pub(crate) mod warps;
