@@ -21,6 +21,9 @@ fn oscillators_track_upstream_through_pitch_and_curve_changes() {
             17.,
             include_str!("../reference/plaits_phase_distortion.txt"),
         ),
+        (21., include_str!("../reference/plaits_wave_terrain.txt")),
+        (22., include_str!("../reference/plaits_string_machine.txt")),
+        (23., include_str!("../reference/plaits_chiptune.txt")),
         (14., include_str!("../reference/plaits_particle.txt")),
         (6., include_str!("../reference/plaits_virtual_analog.txt")),
     ] {
@@ -39,6 +42,7 @@ fn drum_and_resonator_strikes_match_the_original_envelopes_and_retriggers() {
         (9., include_str!("../reference/plaits_hi_hat_struck.txt")),
         (12., include_str!("../reference/plaits_modal_struck.txt")),
         (13., include_str!("../reference/plaits_string_struck.txt")),
+        (23., include_str!("../reference/plaits_chiptune_struck.txt")),
     ] {
         check_engine(model, reference, true);
     }
@@ -192,7 +196,9 @@ fn check_engine(selection: f32, reference: &str, strike: bool) {
                     5 => (raw * [0.7, 0.6][lane]).clamp(-1., 1.),
                     6..=10 => (raw * 0.8).clamp(-1., 1.),
                     12..=13 | 15 => (raw * if lane == 0 { 1. } else { 0.8 }).clamp(-1., 1.),
-                    17 => (raw * 0.7).clamp(-1., 1.),
+                    23 => (raw * 0.5).clamp(-1., 1.),
+                    22 => (raw * 0.8).clamp(-1., 1.),
+                    17 | 21 => (raw * 0.7).clamp(-1., 1.),
                     18..=20 | 16 | 14 => raw.clamp(-1., 1.),
                     _ => raw,
                 };

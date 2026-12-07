@@ -37,6 +37,12 @@ impl VariableShapeOscillator {
         self.phase_amount = 0.;
     }
 
+    pub(in super::super) fn init_square(&mut self, previous_frequency: f32) {
+        self.init();
+        self.waveshape = 1.;
+        self.slave_frequency = previous_frequency;
+    }
+
     pub(in super::super) fn set_master_phase(&mut self, phase: f32) {
         self.master_phase = phase;
     }
