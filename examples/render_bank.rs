@@ -22,8 +22,11 @@ fn stereo_input(rate: u32) -> Vec<f32> {
 fn patch(def: &mut SynthDef, alternate: bool) {
     for param in &mut def.params {
         let name = param.name.as_str();
-        // Leave the optional note and velocity buses disconnected in these reference patches.
-        if matches!(name, "input_note" | "input_level") && param.default < 0. {
+        // These reference patches leave the optional note, velocity and Edges gate inputs unplugged.
+        if (matches!(name, "input_note" | "input_level")
+            || (def.name == "eurorack.edges" && name.starts_with("input_gate_")))
+            && param.default < 0.
+        {
             continue;
         }
         if name.starts_with("input_") {
