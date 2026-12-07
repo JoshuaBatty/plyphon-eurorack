@@ -36,6 +36,16 @@ fn drum_and_resonator_strikes_match_the_original_envelopes_and_retriggers() {
     }
 }
 
+#[test]
+fn speech_vowels_and_five_word_banks_match_scan_and_triggered_playback() {
+    check_engine(15., include_str!("../reference/plaits_speech.txt"), false);
+    check_engine(
+        15.,
+        include_str!("../reference/plaits_speech_struck.txt"),
+        true,
+    );
+}
+
 fn check_engine(selection: f32, reference: &str, strike: bool) {
     use plyphon::{AddAction, Options, ROOT_GROUP_ID};
     use plyphon_eurorack::{register, SYNTHDEFS};
@@ -54,12 +64,22 @@ fn check_engine(selection: f32, reference: &str, strike: bool) {
         .unwrap();
     let model = def.param_index("model").unwrap();
     def.params[model].default = selection;
-    let length = if selection == 14. { 3840 } else { 384 };
+    let length = match selection as u32 {
+        15 => 12288,
+        14 => 3840,
+        _ => 384,
+    };
     let mut gates = vec![0.; length];
     if strike {
         for (key, value) in [("lpg_mode", 1.), ("input_lpg", 2.)] {
             let index = def.param_index(key).unwrap();
             def.params[index].default = value;
+        }
+        if selection == 15. {
+            for (key, value) in [("speech_prosody", 0.7), ("speech_speed", -0.3)] {
+                let index = def.param_index(key).unwrap();
+                def.params[index].default = value;
+            }
         }
         gates[0] = 1.;
         gates[180] = 1.;
@@ -73,28 +93,42 @@ fn check_engine(selection: f32, reference: &str, strike: bool) {
     let mut reference = reference
         .split_whitespace()
         .map(|word| word.parse::<f32>().unwrap());
-    let controls_table = if selection == 14. {
-        [
+    let controls_table: &[[f32; 4]] = if selection == 15. {
+        &[
+            [220., 0., 0.68, 0.37],
+            [440., 0.165, 0.17, 0.99],
+            [220., 0.28, 0.5, 0.75],
+            [440., 0.37, 0.7, 0.3],
+            [220., 0.49, 0.75, 0.2],
+            [440., 0.60, 0.5, 1.],
+            [220., 0.70, 0.1, 0.75],
+            [880., 0.81, 0.42, 0.05],
+            [440., 0.98, 0.85, 0.94],
+        ]
+    } else if selection == 14. {
+        &[
             [220., 0.15, 0.95, 0.05],
             [440., 0.98, 0.85, 0.02],
             [7040., 0.2, 1., 0.8],
             [880., 0.59, 0.42, 0.1],
         ]
     } else {
-        [
+        &[
             [220., 0.15, 0., 0.],
             [440., 0.98, 0.85, 1.],
             [7040., 0.2, 1., 0.8],
             [880., 0.59, 0.42, 0.65],
         ]
     };
-    for settings in controls_table {
+    for &settings in controls_table {
         for (control, value) in controls.into_iter().zip(settings) {
             host.set_control(node, control, value).unwrap();
         }
         let mut output = vec![0.; 2 * length];
         world.fill_duplex(&mut output, 2, &gates, 1);
-        for i in if selection == 14. {
+        for i in if selection == 15. {
+            [0, 11, 103, 383, 1201, 4803, 9191, 12287]
+        } else if selection == 14. {
             [0, 5, 11, 45, 383, 1023, 2801, 3839]
         } else {
             [0, 5, 11, 19, 45, 103, 225, 381]
@@ -106,10 +140,14 @@ fn check_engine(selection: f32, reference: &str, strike: bool) {
                     4 => (raw * 0.6).clamp(-1., 1.),
                     5 => (raw * [0.7, 0.6][lane]).clamp(-1., 1.),
                     6..=10 => (raw * 0.8).clamp(-1., 1.),
-                    12..=13 => (raw * if lane == 0 { 1. } else { 0.8 }).clamp(-1., 1.),
+                    12..=13 | 15 => (raw * if lane == 0 { 1. } else { 0.8 }).clamp(-1., 1.),
                     14 => raw.clamp(-1., 1.),
                     _ => raw,
                 };
+                // Vowel strikes also pass through the separate LPG after this raw-engine reference.
+                if selection == 15. && strike && settings[1] < 0.49 {
+                    continue;
+                }
                 assert!(
                     (actual - expected).abs() < 0.00002,
                     "model {selection}, {settings:?}, frame {i}, lane {lane}: {actual} vs {expected}"

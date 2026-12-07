@@ -6,6 +6,8 @@ import struct
 import subprocess
 from pathlib import Path
 
+from plaits_speech_tables import speech_tables
+
 REVISION = "f4cfa7697095a28d292bff758beb51deb49b5a86"
 DESTINATION = Path(__file__).resolve().parents[1] / "src"
 
@@ -46,6 +48,7 @@ def import_tables(source):
         ("rings", "lut_4_decades", "dsp/modal_resonator/tables/decay.f32le", "257f"),
         ("rings", "lut_svf_shift", "instruments/rings/tables/filter-shift.f32le", "257f"),
         ("plaits", "lut_fm_frequency_quantizer", "instruments/plaits/tables/fm-ratios.f32le", "130f"),
+        ("plaits", "lut_lpc_excitation_pulse", "instruments/plaits/tables/lpc-excitation.i8", "640b"),
         ("plaits", "wav_integrated_waves", "instruments/plaits/tables/waves.i16le", "25344h"),
         ("plaits", "lut_stiffness", "instruments/plaits/tables/stiffness.f32le", "65f"),
         ("plaits", "lut_svf_shift", "instruments/plaits/tables/shift.f32le", "257f"),
@@ -66,6 +69,9 @@ def import_tables(source):
         else:
             values = [int(word.removesuffix("UL"), 0) for word in words]
         tables[destination] = struct.pack("<" + fmt, *values)
+
+    for name, data in speech_tables(source).items():
+        tables["instruments/plaits/tables/" + name] = data
 
     # Both Edges triangle banks point to the same sine in their upper zones.
     tables["instruments/edges/tables/triangles.u8"] = b"".join(

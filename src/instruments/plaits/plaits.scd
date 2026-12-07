@@ -1,5 +1,5 @@
 SynthDef("eurorack.plaits", { |frequency=220, harmonics=0.4, timbre=0.35, morph=0.5, out=0, model=0,
-    input_lpg=(-1), lpg_mode=0, decay=0.5, lpg_colour=0|
+    input_lpg=(-1), lpg_mode=0, decay=0.5, lpg_colour=0, speech_prosody=0, speech_speed=0|
     var gate = In.ar(input_lpg.max(0), 1) * (input_lpg >= 0);
-    Out.ar(out, EurorackOscillatorVoice.ar(frequency,harmonics,timbre,morph,model,gate,lpg_mode,decay,lpg_colour) * 0.35);
+    Out.ar(out, EurorackOscillatorVoice.ar(frequency,harmonics,timbre,morph,model,gate,lpg_mode,decay,lpg_colour,speech_prosody,speech_speed) * 0.35);
 })
