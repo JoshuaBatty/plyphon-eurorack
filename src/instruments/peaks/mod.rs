@@ -1,6 +1,8 @@
 //! The Peaks drums share pulse excitation, resonant filters and a 48 kHz clock.
 
+mod metallic;
 mod snare;
+pub(crate) use metallic::Drums;
 pub(crate) use snare::SnareDrum;
 
 use bytemuck::{Pod, Zeroable};
@@ -36,10 +38,15 @@ struct BandPass {
 impl BandPass {
     // The snare clips symmetrically. The bass drum uses the full signed range.
     fn step(&mut self, input: i32, cutoff: i32, damping: i32, floor: i32) -> i32 {
+        self.outputs(input, cutoff, damping, floor).0
+    }
+
+    fn outputs(&mut self, input: i32, cutoff: i32, damping: i32, floor: i32) -> (i32, i32) {
         let notch = input - ((self.band * damping) >> 15);
         self.low = (self.low + ((cutoff * self.band) >> 15)).clamp(floor, 32767);
-        self.band = (self.band + (cutoff.wrapping_mul(notch - self.low) >> 15)).clamp(floor, 32767);
-        self.band
+        let high = notch - self.low;
+        self.band = (self.band + (cutoff.wrapping_mul(high) >> 15)).clamp(floor, 32767);
+        (self.band, high)
     }
 }
 

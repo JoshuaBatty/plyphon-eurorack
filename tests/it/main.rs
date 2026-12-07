@@ -13,6 +13,8 @@ mod plaits;
 mod plaits_noise;
 mod resonator;
 mod rings_chords;
+mod rings_fm;
+mod rings_reverb;
 mod stages;
 mod streams;
 mod tides;

@@ -35,21 +35,30 @@ fn peaks_bass_drum_matches_the_reference_on_independent_channels() {
 
 #[test]
 fn peaks_snare_matches_the_original_during_isolated_hits_and_rolls() {
-    let cases = include_str!("../reference/peaks_snare.txt")
-        .lines()
-        .map(|row| {
-            let mut fields = row.split_whitespace();
-            let knobs = std::array::from_fn(|_| fields.next().unwrap().parse().unwrap());
-            let hashes = std::array::from_fn(|_| {
-                std::array::from_fn(|_| u64::from_str_radix(fields.next().unwrap(), 16).unwrap())
-            });
-            (knobs, hashes)
-        });
-    check_drums(
+    check_reference_drums(
         5.,
         ["sd_frequency", "sd_tone", "sd_snappy", "sd_decay"],
-        cases,
+        include_str!("../reference/peaks_snare.txt"),
     );
+}
+
+#[test]
+fn original_hi_hat_and_fm_drum_follow_their_native_clocks() {
+    let knobs = ["fm_frequency", "fm_amount", "fm_decay", "fm_color"];
+    check_reference_drums(6., knobs, include_str!("../reference/peaks_hat.txt"));
+    check_reference_drums(7., knobs, include_str!("../reference/peaks_fm.txt"));
+}
+
+fn check_reference_drums(mode: f32, names: [&str; 4], reference: &str) {
+    let cases = reference.lines().map(|row| {
+        let mut fields = row.split_whitespace();
+        let knobs = std::array::from_fn(|_| fields.next().unwrap().parse().unwrap());
+        let hashes = std::array::from_fn(|_| {
+            std::array::from_fn(|_| u64::from_str_radix(fields.next().unwrap(), 16).unwrap())
+        });
+        (knobs, hashes)
+    });
+    check_drums(mode, names, cases);
 }
 
 fn check_drums(
