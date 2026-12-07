@@ -81,6 +81,14 @@ def import_tables(source):
         "<4097f", *(float(v.removesuffix("f")) for v in sine)
     )
 
+    clouds = (source / "clouds/resources.cc").read_text(encoding="utf-8")
+    for name, size in [("sine_window_4096", 4096), ("sin", 1281)]:
+        values = (float(x) for x in read_table(clouds, "lut_" + name))
+        tables[f"instruments/clouds/tables/{name}.f32le"] = struct.pack(f"<{size}f", *values)
+    atan = (source / "stmlib/dsp/atan.cc").read_text(encoding="utf-8")
+    data = atan.split("atan_lut[513] = {", 1)[1].split("}", 1)[0]
+    tables["instruments/clouds/tables/atan.u16le"] = struct.pack("<513H", *(int(x.strip(), 0) for x in data.split(",") if x.strip()))
+
     bank = resources["warps"]
     bands = [float(x) for name in read_table(bank, "filter_bank_table") for x in read_table(bank, name)]
     fir = (source / "warps/dsp/sample_rate_conversion_filters.h").read_text(encoding="utf-8")
