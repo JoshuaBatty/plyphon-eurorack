@@ -59,6 +59,8 @@ def import_tables(source):
         ("rings", "lut_svf_shift", "instruments/rings/tables/filter-shift.f32le", "257f"),
         ("plaits", "lut_fm_frequency_quantizer", "dsp/tables/fm-ratios.f32le", "130f"),
         ("plaits", "wav_integrated_waves", "instruments/plaits/tables/waves.i16le", "25344h"),
+        ("plaits", "lut_stiffness", "instruments/plaits/tables/stiffness.f32le", "65f"),
+        ("plaits", "lut_svf_shift", "instruments/plaits/tables/shift.f32le", "257f"),
         ("plaits", "lut_sine", "instruments/plaits/tables/sine.f32le", "641f"),
         ("plaits", "lut_fold", "instruments/plaits/tables/fold.f32le", "516f"),
         ("plaits", "lut_fold_2", "instruments/plaits/tables/fold-2.f32le", "516f"),
