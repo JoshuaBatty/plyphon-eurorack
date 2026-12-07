@@ -1,7 +1,16 @@
 use super::collection::render_at;
 
 #[test]
-fn waveshaping_tracks_upstream_through_pitch_and_curve_changes() {
+fn oscillators_track_upstream_through_pitch_and_curve_changes() {
+    for (model, reference) in [
+        (2., include_str!("../reference/plaits_waveshaping.txt")),
+        (4., include_str!("../reference/plaits_wavetable.txt")),
+    ] {
+        check_engine(model, reference);
+    }
+}
+
+fn check_engine(selection: f32, reference: &str) {
     use plyphon::{AddAction, Options, ROOT_GROUP_ID};
     use plyphon_eurorack::{register, SYNTHDEFS};
     let (mut host, mut events, mut world) = plyphon::engine(Options {
@@ -18,14 +27,14 @@ fn waveshaping_tracks_upstream_through_pitch_and_curve_changes() {
         .find(|(d, _, _)| d.name == "eurorack.plaits")
         .unwrap();
     let model = def.param_index("model").unwrap();
-    def.params[model].default = 2.;
+    def.params[model].default = selection;
     let controls =
         ["frequency", "harmonics", "timbre", "morph"].map(|name| def.param_index(name).unwrap());
     host.add_synthdef(def);
     let node = host
         .synth_new("eurorack.plaits", ROOT_GROUP_ID, AddAction::Tail)
         .unwrap();
-    let mut reference = include_str!("../reference/plaits_waveshaping.txt")
+    let mut reference = reference
         .split_whitespace()
         .map(|word| word.parse::<f32>().unwrap());
     for settings in [
@@ -42,7 +51,12 @@ fn waveshaping_tracks_upstream_through_pitch_and_curve_changes() {
         for i in [0, 5, 11, 19, 45, 103, 225, 381] {
             for lane in 0..2 {
                 let actual = output[2 * i + lane] / 0.35;
-                let expected = reference.next().unwrap();
+                let raw = reference.next().unwrap();
+                let expected = if selection == 4. {
+                    (raw * 0.6).clamp(-1., 1.)
+                } else {
+                    raw
+                };
                 assert!(
                     (actual - expected).abs() < 0.00002,
                     "{settings:?}, frame {i}, lane {lane}: {actual} vs {expected}"

@@ -1,9 +1,11 @@
 //! Selectable macro oscillator engines with independent main and auxiliary outputs.
 
+mod block;
 mod harmonics;
 mod low_pass_gate;
 mod noise;
 mod waveshaping;
+mod wavetable;
 
 use bytemuck::{Pod, Zeroable};
 use plyphon_unit::unit::{DoneAction, ProcessCtx, Unit};
@@ -56,18 +58,22 @@ impl Trigger {
 #[repr(C)]
 #[derive(Copy, Clone, Pod, Zeroable)]
 pub(crate) struct OscillatorVoice {
+    block: block::Block,
     noise: noise::Noise,
+    wavetable: wavetable::Wavetable,
     fm: FmVoice,
     harmonics: harmonics::Harmonics,
     waveshaping: waveshaping::Waveshaping,
     gate: low_pass_gate::LowPassGate,
-    model: u32,
+    model: u64,
 }
 
 impl Unit for OscillatorVoice {
     fn init(&mut self, ctx: &mut ProcessCtx<'_>) -> DoneAction {
-        self.model = ctx.ins.control(4).round().clamp(0., 3.) as u32;
+        self.model = ctx.ins.control(4).round().clamp(0., 4.) as u64;
         self.waveshaping = waveshaping::Waveshaping::new();
+        self.block = block::Block::new();
+        self.wavetable = wavetable::Wavetable::new();
         if self.model == 3 {
             self.noise = noise::Noise::new();
         }
@@ -81,11 +87,13 @@ impl Unit for OscillatorVoice {
     }
 
     fn process(&mut self, ctx: &mut ProcessCtx<'_>) -> DoneAction {
-        let model = ctx.ins.control(4).round().clamp(0., 3.) as u32;
+        let model = ctx.ins.control(4).round().clamp(0., 4.) as u64;
         if model != self.model {
             self.fm = FmVoice::zeroed();
             self.harmonics = harmonics::Harmonics::zeroed();
             self.waveshaping = waveshaping::Waveshaping::new();
+            self.block = block::Block::new();
+            self.wavetable = wavetable::Wavetable::new();
             if model == 3 {
                 self.noise = noise::Noise::new();
             }
@@ -102,12 +110,30 @@ impl Unit for OscillatorVoice {
                 DoneAction::Nothing
             }
             _ => {
-                self.noise.render(ctx);
+                let p = block::Parameters::read(ctx);
+                if model == 3 {
+                    let settings = noise::Settings::new(&p);
+                    self.block.render(ctx, p.patched, |sync, seed, lanes| {
+                        self.noise.fill(&settings, sync, seed, lanes)
+                    });
+                } else {
+                    self.block
+                        .render(ctx, p.patched, |_, _, lanes| self.wavetable.fill(&p, lanes));
+                }
                 DoneAction::Nothing
             }
         };
         if ctx.ins.len() == 9 {
             self.gate.process(ctx);
+        }
+        if model == 4 {
+            // The wavetable differentiator can produce a large startup transient.
+            // Apply the original voice gain and output limits after the LPG.
+            for lane in 0..2 {
+                for sample in ctx.outs.audio(lane) {
+                    *sample = (*sample * 0.6).clamp(-1., 1.);
+                }
+            }
         }
         result
     }
