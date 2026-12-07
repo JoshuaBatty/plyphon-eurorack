@@ -71,6 +71,7 @@ const STREAMS_GAIN: &str = "EurorackStreamsGain";
 const RESONATOR: &str = "EurorackResonator";
 const TAPE: &str = "EurorackTape";
 const BRANCHES: &str = "EurorackBranches";
+const T_RAMPS: &str = "EurorackTRamps";
 const T_GENERATOR: &str = "EurorackTGenerator";
 const DRUM_MAP: &str = "EurorackDrumMap";
 const WAVETABLE: &str = "EurorackWavetable";
@@ -94,6 +95,7 @@ pub const UNITS: &[&str] = &[
     OSCILLATOR_VOICE,
     BRANCHES,
     T_GENERATOR,
+    T_RAMPS,
     BLADES_CELL,
     RIPPLES,
     SHELVES,
@@ -139,6 +141,7 @@ pub fn register(registry: &mut UnitRegistry) {
     install::<dsp::modal_resonator::Resonator>(registry, RESONATOR, &[7, 8], 2);
     registry.register(TAPE, Box::new(dsp::grain_buffer::Constructor));
     install::<instruments::branches::Branches>(registry, BRANCHES, &[8], 4);
+    install::<instruments::marbles::TGenerator>(registry, T_RAMPS, &[14], 7);
     install::<instruments::marbles::TGenerator>(registry, T_GENERATOR, &[13], 3);
     install::<instruments::grids::DrumMap>(registry, DRUM_MAP, &[12, 17], 6);
     install::<instruments::braids::Wavetable>(registry, WAVETABLE, &[5], 1);

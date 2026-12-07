@@ -27,6 +27,10 @@ fn pulse_width(u: f32, average: f32, variation: f32) -> f32 {
     if variation == 0.0 {
         return 0.05 + 0.9 * average;
     }
+    0.05 + 0.9 * beta_sample(u, variation, average)
+}
+
+pub(super) fn beta_sample(u: f32, variation: f32, average: f32) -> f32 {
     let flip = average > 0.5;
     let uniform = if flip { 1.0 - u } else { u };
     let bias = if flip { 1.0 - average } else { average } * 8.0;
@@ -46,7 +50,11 @@ fn pulse_width(u: f32, average: f32, variation: f32) -> f32 {
     let a = row(bias as usize);
     let z = row(bias as usize + 1);
     let value = a + (z - a) * bias.fract();
-    0.05 + 0.9 * if flip { 1.0 - value } else { value }
+    if flip {
+        1.0 - value
+    } else {
+        value
+    }
 }
 
 fn jitter_ratio(uniform: f32, amount: f32) -> f32 {
@@ -98,7 +106,7 @@ impl SlaveRamp {
         self.must_complete = u32::from(complete);
     }
 
-    fn process(&mut self, frequency: f32, trigger_samples: u32) -> bool {
+    fn process(&mut self, frequency: f32, trigger_samples: u32) -> (bool, f32) {
         let phase = if self.bernoulli != 0 {
             self.phase += frequency * self.ratio;
             self.phase.min(1.0)
@@ -117,7 +125,7 @@ impl SlaveRamp {
             phase < self.width
         };
         self.pulse_length = self.pulse_length.saturating_add(1);
-        high
+        (high, phase)
     }
 }
 
@@ -360,7 +368,7 @@ impl Unit for TGenerator {
         for slave in &mut self.slave {
             slave.init();
         }
-        for lane in 0..3 {
+        for lane in 0..if ctx.ins.len() == 14 { 7 } else { 3 } {
             ctx.outs.audio(lane).fill(0.0);
         }
         DoneAction::Nothing
@@ -368,7 +376,10 @@ impl Unit for TGenerator {
 
     fn process(&mut self, ctx: &mut ProcessCtx<'_>) -> DoneAction {
         let c = Controls {
-            model: (ctx.ins.control(6) as usize).min(7),
+            model: (ctx.ins.control(6) as usize).clamp(
+                usize::from(ctx.ins.len() == 14 && ctx.ins.control(13) > 0.0),
+                7,
+            ),
             bias: ctx.ins.control(2).clamp(0.0, 1.0),
             memory: ctx.ins.control(3).clamp(0.0, 1.0),
             length: (ctx.ins.control(4) as u32).clamp(1, 16),
@@ -376,7 +387,7 @@ impl Unit for TGenerator {
             variation: ctx.ins.control(9).clamp(0.0, 1.0),
         };
         if c.model == 0 {
-            for lane in 0..3 {
+            for lane in 0..if ctx.ins.len() == 14 { 7 } else { 3 } {
                 ctx.outs.audio(lane).fill(0.0);
             }
             return DoneAction::Nothing;
@@ -456,9 +467,17 @@ impl Unit for TGenerator {
                 self.last_external = self.phase;
             }
             let speed = frequency * self.multiplier;
-            ctx.outs.audio(0)[i] = f32::from(self.slave[0].process(speed, trigger_samples));
+            let (left_gate, left_phase) = self.slave[0].process(speed, trigger_samples);
+            let (right_gate, right_phase) = self.slave[1].process(speed, trigger_samples);
+            ctx.outs.audio(0)[i] = f32::from(left_gate);
             ctx.outs.audio(1)[i] = f32::from(self.phase < 0.5);
-            ctx.outs.audio(2)[i] = f32::from(self.slave[1].process(speed, trigger_samples));
+            ctx.outs.audio(2)[i] = f32::from(right_gate);
+            if ctx.ins.len() == 14 {
+                ctx.outs.audio(3)[i] = left_phase;
+                ctx.outs.audio(4)[i] = self.phase;
+                ctx.outs.audio(5)[i] = right_phase;
+                ctx.outs.audio(6)[i] = f32::from(reset);
+            }
         }
         DoneAction::Nothing
     }
