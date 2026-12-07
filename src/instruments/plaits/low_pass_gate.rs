@@ -13,6 +13,7 @@ pub(super) struct LowPassGate {
     remaining: u32,
     trigger: Trigger,
     rising: u32,
+    modulation: f32,
     state: f32,
     gain: f32,
     gain_step: f32,
@@ -20,9 +21,13 @@ pub(super) struct LowPassGate {
 }
 
 impl LowPassGate {
+    pub(super) fn modulation_state(&self) -> (Trigger, f32) {
+        (self.trigger, self.modulation)
+    }
+
     /// Produces the pitch-dependent attack level on each envelope tick.
-    fn ping(&mut self, attack: f32) -> f32 {
-        if self.trigger.tick() {
+    fn ping(&mut self, attack: f32, rise: bool) -> f32 {
+        if rise {
             self.rising = 1;
         }
         if self.rising == 0 {
@@ -37,7 +42,13 @@ impl LowPassGate {
         0.
     }
 
-    pub(super) fn process(&mut self, ctx: &mut ProcessCtx<'_>) {
+    pub(super) fn process(
+        &mut self,
+        ctx: &mut ProcessCtx<'_>,
+        base: super::block::Parameters,
+        model: u32,
+        depth: &super::modulation::Depths,
+    ) {
         let mode = ctx.ins.control(6).round().clamp(0., 2.) as u32;
         if mode != self.mode {
             *self = Self {
@@ -75,7 +86,18 @@ impl LowPassGate {
                 let level = if mode == 2 {
                     (1.3 * cv / (0.3 + cv.abs())).clamp(0., 1.)
                 } else {
-                    self.ping(attack)
+                    let rise = self.trigger.tick();
+                    depth.advance(&mut self.modulation, rise);
+                    let attack = if depth.raw[0] == 0. {
+                        attack
+                    } else {
+                        let p = depth.apply(base, model, self.modulation);
+                        2. * super::block::frequency(p.note)
+                            * HARDWARE_RATE as f32
+                            * interval as f32
+                            / rate
+                    };
+                    self.ping(attack, rise)
                 };
                 // The simulated optocoupler opens quickly and closes more slowly near silence.
                 let state4 = self.state.powi(4);

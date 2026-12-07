@@ -110,10 +110,23 @@ impl Waveshaping {
 
     pub(super) fn render(&mut self, ctx: &mut ProcessCtx<'_>) {
         let rate = ctx.audio.sample_rate as f32;
-        let f0 = super::finite_control(ctx, 0, 220.).clamp(8., 16000.) / rate;
+        let hz = super::finite_control(ctx, 0, 220.).clamp(8., 16000.);
         let harmonics = super::finite_control(ctx, 1, 0.4).clamp(0., 1.);
         let timbre = super::finite_control(ctx, 2, 0.35).clamp(0., 1.);
         let morph = super::finite_control(ctx, 3, 0.5).clamp(0., 1.);
+        if let Some((out, aux)) = ctx.outs.audio_pair(0, 1) {
+            self.fill(rate, [hz, harmonics, timbre, morph], out, aux);
+        }
+    }
+
+    pub(super) fn fill(
+        &mut self,
+        rate: f32,
+        [hz, harmonics, timbre, morph]: [f32; 4],
+        out: &mut [f32],
+        aux: &mut [f32],
+    ) {
+        let f0 = hz / rate;
         let frequency = f0.clamp(0.000001, 0.25);
         let width = (morph * 0.45 + 0.5).clamp(2. * frequency, 1. - 2. * frequency);
         let slope = 3. + (morph - 0.5).abs() * 5.;
@@ -129,9 +142,6 @@ impl Waveshaping {
             overtone * (2. - overtone),
         ];
         let interval = super::control_interval(rate);
-        let Some((out, aux)) = ctx.outs.audio_pair(0, 1) else {
-            return;
-        };
         for (main, aux) in out.iter_mut().zip(aux) {
             if self.remaining == 0 {
                 self.step =

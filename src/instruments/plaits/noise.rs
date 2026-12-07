@@ -44,6 +44,7 @@ impl ClockedNoise {
     }
 }
 
+#[derive(Clone, Copy)]
 pub(super) struct Settings {
     filter: [f32; 4],
     clocks: [f32; 2],

@@ -510,7 +510,10 @@
         {"name": "decay", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "lpg_colour", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "speech_prosody", "role": "value", "min": -1, "max": 1, "warp": "linear", "unit": ""},
-        {"name": "speech_speed", "role": "value", "min": -1, "max": 1, "warp": "linear", "unit": ""}
+        {"name": "speech_speed", "role": "value", "min": -1, "max": 1, "warp": "linear", "unit": ""},
+        {"name": "pitch_modulation", "role": "value", "min": -1, "max": 1, "warp": "linear", "unit": ""},
+        {"name": "timbre_modulation", "role": "value", "min": -1, "max": 1, "warp": "linear", "unit": ""},
+        {"name": "morph_modulation", "role": "value", "min": -1, "max": 1, "warp": "linear", "unit": ""}
       ]
     },
     {
