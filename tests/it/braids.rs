@@ -144,6 +144,44 @@ fn swarm_and_comb_match_the_native_macro_oscillator() {
     }
 }
 
+#[test]
+fn wavetable_line_and_chords_match_the_native_macro_oscillator() {
+    for (index, hashes) in [
+        (
+            30,
+            [
+                0xa83d95c5, 0x6ee9e344, 0xb5ab7870, 0xd3c25df0, 0x11974da0, 0x6fbce092,
+            ],
+        ),
+        (
+            31,
+            [
+                0xb7afcf10, 0x7a3efa29, 0x54236419, 0x3e93ca22, 0xa20721d8, 0x5c1a1458,
+            ],
+        ),
+    ] {
+        check_digital(index, hashes);
+    }
+}
+
+#[test]
+fn wave_line_holds_the_last_wave_at_the_end_of_the_scan() {
+    let render = |timbre| {
+        render_at(
+            "eurorack.braids",
+            &[("model", 30.), ("timbre", timbre), ("color", 1.)],
+            &[0.; 2048],
+            1,
+            96000.,
+            64,
+        )
+    };
+    let full = render(1.);
+    let near = render(0.999);
+    assert_eq!(full[1024..], near[1024..]);
+    assert!(full[1024..].iter().any(|x| x.abs() > 0.01));
+}
+
 fn check_digital(selection: u32, hashes: [u32; 6]) {
     use plyphon::{AddAction, Options, ROOT_GROUP_ID};
     use plyphon_eurorack::{register, SYNTHDEFS};
@@ -182,6 +220,12 @@ fn check_digital(selection: u32, hashes: [u32; 6]) {
     .zip(hashes)
     {
         let hz = 440. * ((pitch as f32 / 128. - 69.) / 12.).exp2();
+        // The original wave-line table has no guard at its upper endpoint.
+        let timbre = if selection == 30 && timbre == 32767 {
+            32000
+        } else {
+            timbre
+        };
         let values = [hz, timbre as f32 / 32767., color as f32 / 32767.];
         for (index, value) in controls.into_iter().zip(values) {
             host.set_control(node, index, value).unwrap();
@@ -201,7 +245,7 @@ fn check_digital(selection: u32, hashes: [u32; 6]) {
 
 #[test]
 fn native_braids_oscillators_hold_the_same_samples_at_host_rates() {
-    for model in 7..=29 {
+    for model in 7..=31 {
         let params = [
             ("model", model as f32),
             ("frequency", 880.),

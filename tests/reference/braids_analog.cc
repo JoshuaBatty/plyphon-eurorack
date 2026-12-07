@@ -28,7 +28,11 @@ int main(int argc, char** argv) {
         case 2: sync[22] = 1; break;
       }
       osc.set_pitch(p[0]);
-      osc.set_parameters(p[1], p[2]);
+      // At maximum scan the original wave-line code reads past its 64 entries.
+      // Keep this comparison inside the defined range of the reference.
+      int timbre = (argc > 1 && std::atoi(argv[1]) == braids::MACRO_OSC_SHAPE_WAVE_LINE
+                    && p[1] == 32767) ? 32000 : p[1];
+      osc.set_parameters(timbre, p[2]);
       osc.Render(sync, out, 24);
       for (auto sample : out) hash = (hash ^ uint16_t(sample)) * 16777619u;
     }

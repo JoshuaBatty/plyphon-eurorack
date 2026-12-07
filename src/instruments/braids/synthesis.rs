@@ -1,6 +1,7 @@
 //! Digital oscillators running at Braids' 96 kHz sample and 4 kHz control rates.
 
 use super::digital::{controls, increment, sine};
+use super::waveline;
 use super::{analog_voice, formants, saws};
 use bytemuck::{Pod, Zeroable};
 use plyphon_unit::unit::ProcessCtx;
@@ -8,7 +9,7 @@ use plyphon_unit::unit::ProcessCtx;
 const RATE: f64 = 96_000.;
 const BLOCK: u32 = 24;
 const FIRST_FILTER: u32 = 8;
-pub(super) const LAST: u32 = 29;
+pub(super) const LAST: u32 = 31;
 
 #[repr(C)]
 #[derive(Copy, Clone, Pod, Zeroable)]
@@ -23,17 +24,20 @@ pub(super) struct Synthesis {
     pending: u32,
     output: i32,
     filter: DigitalFilter,
+    waveline: waveline::WaveLine,
     analog: analog_voice::Voice,
     formants: formants::Formants,
     saws: saws::Saws,
     last_strike: f32,
     strike: u32,
+    _padding: u32,
 }
 
 impl Synthesis {
     pub(super) fn start(&mut self) {
         self.strike = 1;
         self.formants.start();
+        self.waveline.start();
         self.saws.start();
     }
 
@@ -77,7 +81,17 @@ impl Synthesis {
                         self.carrier = increment(self.pitch, RATE);
                         self.timbre = timbre;
                         self.color = color;
-                        if model >= saws::FIRST {
+                        if model >= waveline::FIRST {
+                            self.waveline.update(
+                                model,
+                                self.pitch,
+                                self.carrier,
+                                timbre,
+                                color,
+                                self.strike != 0,
+                            );
+                            self.strike = 0;
+                        } else if model >= saws::FIRST {
                             self.saws.update(
                                 model,
                                 self.pitch,
@@ -103,7 +117,9 @@ impl Synthesis {
                             self.filter.update(self.pitch, self.timbre);
                         }
                     }
-                    self.output = if model >= saws::FIRST {
+                    self.output = if model >= waveline::FIRST {
+                        self.waveline.tick(model, self.frame, self.pending != 0)
+                    } else if model >= saws::FIRST {
                         self.saws.tick(model, self.frame, self.pending != 0)
                     } else if model >= formants::FIRST {
                         self.formants.tick(model, self.frame, self.pending != 0)

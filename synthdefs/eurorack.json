@@ -489,7 +489,7 @@
         {"name": "frequency", "role": "value", "min": 8, "max": 16000, "warp": "exponential", "unit": "Hz"},
         {"name": "timbre", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "color", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
-        {"name": "model", "role": "dropdown", "options": ["Bank", "Map", "FM", "Feedback FM", "Chaotic FM", "Triple ring modulation", "Digital toy", "Harmonics (HARM)", "Digital low-pass", "Digital peak", "Digital band-pass", "Digital high-pass", "CSAW", "Morph", "Saw / square", "Folded sine / triangle", "Buzz", "Square with sub", "Saw with sub", "Synced square", "Synced saw", "Triple saw", "Triple square", "Triple triangle", "Triple sine", "VOSIM", "Vowel", "Vowel filter bank", "Saw swarm", "Saw through comb"]},
+        {"name": "model", "role": "dropdown", "options": ["Bank", "Map", "FM", "Feedback FM", "Chaotic FM", "Triple ring modulation", "Digital toy", "Harmonics (HARM)", "Digital low-pass", "Digital peak", "Digital band-pass", "Digital high-pass", "CSAW", "Morph", "Saw / square", "Folded sine / triangle", "Buzz", "Square with sub", "Saw with sub", "Synced square", "Synced saw", "Triple saw", "Triple square", "Triple triangle", "Triple sine", "VOSIM", "Vowel", "Vowel filter bank", "Saw swarm", "Saw through comb", "Wavetable line", "Paraphonic wavetable"]},
         {"name": "out", "role": "output_bus"},
         {"name": "input_strike", "role": "input_bus"}
       ]

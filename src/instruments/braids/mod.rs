@@ -7,6 +7,7 @@ mod formants;
 mod harmonics;
 mod saws;
 mod synthesis;
+mod waveline;
 
 use bytemuck::{Pod, Zeroable};
 use plyphon_unit::unit::{DoneAction, ProcessCtx, Unit};
