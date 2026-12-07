@@ -73,6 +73,16 @@ def import_tables(source):
         "<4097f", *(float(v.removesuffix("f")) for v in sine)
     )
 
+    bank = resources["warps"]
+    bands = [float(x) for name in read_table(bank, "filter_bank_table") for x in read_table(bank, name)]
+    fir = (source / "warps/dsp/sample_rate_conversion_filters.h").read_text(encoding="utf-8")
+    filters = []
+    for factor, length in [(3, 36), (4, 48)]:
+        for direction in ["DOWN", "UP"]:
+            body = fir.split(f"struct SRC_FIR<SRC_{direction}, {factor}, {length}>", 1)[1]
+            filters.extend(float(x) for x in read_table(body, "h"))
+    tables["instruments/warps/tables/vocoder.f32le"] = struct.pack("<224f", *bands, *filters)
+
     # Both Edges triangle banks point to the same sine in their upper zones.
     tables["instruments/edges/tables/triangles.u8"] = b"".join(
         bytes(int(v) for v in read_table(resources["edges"], f"wav_res_bandlimited_{family}_{zone}"))

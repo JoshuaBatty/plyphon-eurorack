@@ -1,6 +1,7 @@
 //! Warps cross-modulation before the output converter.
 
 pub(crate) mod shifter;
+pub(crate) mod vocoder;
 
 use crate::dsp::inlet;
 use bytemuck::{Pod, Zeroable};
