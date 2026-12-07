@@ -59,3 +59,93 @@ fn steady_cross_modulation_preserves_filter_history_at_host_block_boundaries() {
         }
     }
 }
+
+fn shift(patch: &[f32], input: &[f32], rate: usize, block: usize) -> Vec<f32> {
+    render_configured(
+        "eurorack.warps",
+        &[
+            ("input_modulator", 3.),
+            ("shift_mode", patch[0]),
+            ("shift", patch[1]),
+            ("shift_cv", patch[2]),
+            ("timbre", patch[3]),
+            ("shift_feedback", patch[4]),
+            ("shift_mix", patch[5]),
+        ],
+        input,
+        2,
+        2,
+        rate as f64,
+        block,
+    )
+}
+
+#[test]
+fn frequency_shifter_matches_both_upstream_outputs_for_all_carriers() {
+    let input: Vec<_> = (0..768)
+        .flat_map(|i| {
+            [
+                ((i * 1237 + i / 7) % 32749 - 16374) as f32 / 32768.,
+                ((i * 877 + i / 19) % 28672 - 14336) as f32 / 32768.,
+            ]
+        })
+        .collect();
+    let probes = [
+        0, 1, 7, 19, 37, 58, 59, 60, 64, 87, 119, 120, 191, 239, 320, 411, 511, 639, 661, 719,
+    ];
+    for row in include_str!("../reference/warps_shifter.txt").lines() {
+        let v: Vec<f32> = row.split_whitespace().map(|s| s.parse().unwrap()).collect();
+        let out = shift(&v, &input, 96000, 16);
+        assert_eq!(out, shift(&v, &input, 96000, 128));
+        let reference = v[6..].as_chunks::<2>().0;
+        assert_eq!(probes.len(), reference.len());
+        for (&i, stereo) in probes.iter().zip(reference) {
+            for ch in 0..2 {
+                let actual = out[2 * i + ch] * 32768.;
+                assert!(
+                    (actual - stereo[ch]).abs() <= 1.,
+                    "model {}, frame {i}, lane {ch}: {actual} vs {}",
+                    v[0],
+                    stereo[ch]
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn shifting_a_tone_produces_complementary_sidebands_at_host_rates() {
+    for rate in [44100, 48000, 96000] {
+        let angle = std::f64::consts::TAU / rate as f64;
+        for mode in [1., 4.] {
+            let input: Vec<_> = (0..rate / 4)
+                .flat_map(|i| {
+                    [
+                        if mode == 4. {
+                            (angle * 256. * i as f64).sin() as f32 * 0.5
+                        } else {
+                            0.
+                        },
+                        (angle * 1024. * i as f64).sin() as f32 * 0.5,
+                    ]
+                })
+                .collect();
+            let out = shift(&[mode, 0.9, 0., 1., 0., 1.], &input, rate, 64);
+            let magnitude = |ch, hz: f64| {
+                let (mut re, mut im) = (0., 0.);
+                for (i, pair) in out.as_chunks::<2>().0.iter().enumerate().skip(rate / 8) {
+                    let (s, c) = (angle * hz * i as f64).sin_cos();
+                    re += c * f64::from(pair[ch]);
+                    im += s * f64::from(pair[ch]);
+                }
+                re.hypot(im)
+            };
+            let upper = [magnitude(0, 1280.), magnitude(1, 1280.)];
+            let lower = [magnitude(0, 768.), magnitude(1, 768.)];
+            assert!(
+                upper[0] > 20. * lower[0] && lower[1] > 20. * upper[1],
+                "rate {rate}, mode {mode}, upper {upper:?}, lower {lower:?}"
+            );
+        }
+    }
+}

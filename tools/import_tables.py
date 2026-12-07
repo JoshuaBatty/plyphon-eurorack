@@ -90,6 +90,13 @@ def import_tables(source):
         for shape in shapes
     )
 
+    quadrature = bytearray()
+    for waveform in ("harmonics", "buzzy"):
+        for component in ("i", "q"):
+            words = read_table(resources["warps"], f"wav_{waveform}_{component}")
+            quadrature.extend(struct.pack("<1025h", *(round(float(v) * 32767) for v in words)))
+    tables["instruments/warps/tables/quadrature.i16le"] = quadrature
+
     fold = read_table(resources["warps"], "lut_bipolar_fold")
     tables["instruments/warps/tables/fold.i16le"] = struct.pack(
         "<4097h", *(round(float(word.removesuffix("f")) * 32768) for word in fold)
