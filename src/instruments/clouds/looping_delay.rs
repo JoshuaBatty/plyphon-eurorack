@@ -53,17 +53,12 @@ pub(crate) struct LoopingDelay {
 }
 
 impl LoopingDelay {
-    pub(crate) fn tick(
-        &mut self,
-        buffer: &[f32],
-        head: u32,
-        recorded: u32,
-        p: &Settings,
-        frozen: bool,
-        trigger: bool,
-    ) -> [f32; 2] {
-        let read = |delay| read_tape(buffer.as_chunks::<2>().0, head, recorded, delay);
-        self.elapsed += 1;
+    pub(super) fn synchronized(&self) -> bool {
+        self.tap != 0
+    }
+
+    pub(super) fn clock(&mut self, frames: u32, trigger: bool, p: &Settings) {
+        self.elapsed += frames;
         if self.elapsed > p.max_delay {
             self.tap = 0;
             self.elapsed = 0;
@@ -78,6 +73,30 @@ impl LoopingDelay {
             self.reset = self.phase;
             self.phase = 0.;
         }
+    }
+
+    pub(crate) fn tick(
+        &mut self,
+        buffer: &[f32],
+        head: u32,
+        recorded: u32,
+        p: &Settings,
+        frozen: bool,
+        trigger: bool,
+    ) -> [f32; 2] {
+        self.clock(1, trigger, p);
+        self.read(buffer, head, recorded, p, frozen)
+    }
+
+    pub(super) fn read(
+        &mut self,
+        buffer: &[f32],
+        head: u32,
+        recorded: u32,
+        p: &Settings,
+        frozen: bool,
+    ) -> [f32; 2] {
+        let read = |delay| read_tape(buffer.as_chunks::<2>().0, head, recorded, delay);
         if !frozen {
             let target = if self.tap == 0 {
                 p.position * p.max_delay as f32
