@@ -59,7 +59,7 @@ def import_tables(source):
         ("marbles", "lut_logit", "instruments/marbles/tables/logit.f32le", "257f"),
         ("rings", "lut_stiffness", "dsp/modal_resonator/tables/stiffness.f32le", "257f"),
         ("rings", "lut_4_decades", "dsp/modal_resonator/tables/decay.f32le", "257f"),
-        ("rings", "lut_svf_shift", "instruments/rings/tables/filter-shift.f32le", "257f"),
+        ("rings", "lut_svf_shift", "dsp/tables/filter-shift.f32le", "257f"),
         ("plaits", "lut_fm_frequency_quantizer", "dsp/tables/fm-ratios.f32le", "130f"),
         ("plaits", "lut_lpc_excitation_pulse", "instruments/plaits/tables/lpc-excitation.i8", "640b"),
         ("plaits", "wav_integrated_waves", "instruments/plaits/tables/waves.i16le", "25344h"),

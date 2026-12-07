@@ -153,3 +153,47 @@ fn elements_native_mallet_retains_a_host_sample_trigger() {
         render_at("eurorack.elements", &knobs, &input, 2, 96000., 128)
     );
 }
+
+#[test]
+fn elements_string_and_sympathetic_pickups_match_the_original() {
+    for row in include_str!("../reference/elements_strings.txt").lines() {
+        let mut fields = row.split_whitespace();
+        let n: usize = fields.next().unwrap().parse().unwrap();
+        let mut input = [0.; 24576];
+        input[99] = 0.5;
+        input[4097] = -0.35;
+        let knobs = [
+            ("voice", if n < 4 { 2. } else { 3. }),
+            ("frequency", 220.),
+            ("input_gate", 8.),
+            ("bow", 0.),
+            ("blow", 0.),
+            ("strike", 0.),
+            ("strike_model", 1.),
+            ("geometry", (n % 4) as f32 * 0.29 + 0.05),
+            ("damping", 0.54),
+            ("position", 0.32),
+            ("brightness", 0.62),
+            ("space", [0.03, 0.48, 0.99, 1.8][n % 4]),
+        ];
+        let out = render_at("eurorack.elements", &knobs, &input, 2, 32000., 16);
+        for i in [99, 112, 205, 317, 1541, 4191, 7209, 10523, 17231, 23909] {
+            for lane in 0..2 {
+                let expected: f32 = fields.next().unwrap().parse().unwrap();
+                assert!(
+                    (out[i * 2 + lane] - expected).abs() < 0.0001,
+                    "space {n} frame {i} lane {lane}: {} vs {expected}",
+                    out[i * 2 + lane]
+                );
+            }
+        }
+        for rate in [44100., 96000.] {
+            let a = render_at("eurorack.elements", &knobs, &input, 2, rate, 16);
+            assert_eq!(
+                a,
+                render_at("eurorack.elements", &knobs, &input, 2, rate, 128)
+            );
+            assert!(a.iter().any(|v| v.abs() > 0.001));
+        }
+    }
+}

@@ -680,7 +680,7 @@
         {"name": "strike_shape", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "strike_timbre", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "strike_signature", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
-        {"name": "voice", "role": "dropdown", "options": ["Patch", "Elements"]},
+        {"name": "voice", "role": "dropdown", "options": ["Patch", "Elements", "String", "Sympathetic strings"]},
         {"name": "envelope_shape", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "bow_timbre", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "blow_shape", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
