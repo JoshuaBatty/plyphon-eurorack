@@ -71,7 +71,7 @@ impl Harmonics {
         let slope = 0.01 + 1.99 * ((1. - 0.6 * harmonics) * morph).powi(3);
         let bumps = 16. * harmonics * harmonics;
         // The firmware updates the spectrum every twelve hardware samples.
-        let interval = (rate * (12. / 47872.34)).round().max(1.) as u32;
+        let interval = super::control_interval(rate);
         let Some((out, aux)) = ctx.outs.audio_pair(0, 1) else {
             return;
         };

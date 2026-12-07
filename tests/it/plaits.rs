@@ -1,6 +1,118 @@
 use super::collection::render_at;
 
 #[test]
+fn waveshaping_tracks_upstream_through_pitch_and_curve_changes() {
+    use plyphon::{AddAction, Options, ROOT_GROUP_ID};
+    use plyphon_eurorack::{register, SYNTHDEFS};
+    let (mut host, mut events, mut world) = plyphon::engine(Options {
+        sample_rate: 47872.34,
+        block_size: 64,
+        input_channels: 1,
+        output_channels: 2,
+        ..Default::default()
+    });
+    register(host.registry_mut());
+    let (mut def, _, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
+        .unwrap()
+        .into_iter()
+        .find(|(d, _, _)| d.name == "eurorack.plaits")
+        .unwrap();
+    let model = def.param_index("model").unwrap();
+    def.params[model].default = 2.;
+    let controls =
+        ["frequency", "harmonics", "timbre", "morph"].map(|name| def.param_index(name).unwrap());
+    host.add_synthdef(def);
+    let node = host
+        .synth_new("eurorack.plaits", ROOT_GROUP_ID, AddAction::Tail)
+        .unwrap();
+    let mut reference = include_str!("../reference/plaits_waveshaping.txt")
+        .split_whitespace()
+        .map(|word| word.parse::<f32>().unwrap());
+    for settings in [
+        [220., 0.15, 0., 0.],
+        [440., 0.98, 0.85, 1.],
+        [7040., 0.2, 1., 0.8],
+        [880., 0.59, 0.42, 0.65],
+    ] {
+        for (control, value) in controls.into_iter().zip(settings) {
+            host.set_control(node, control, value).unwrap();
+        }
+        let mut output = [0.; 768];
+        world.fill_duplex(&mut output, 2, &[0.; 384], 1);
+        for i in [0, 5, 11, 19, 45, 103, 225, 381] {
+            for lane in 0..2 {
+                let actual = output[2 * i + lane] / 0.35;
+                let expected = reference.next().unwrap();
+                assert!(
+                    (actual - expected).abs() < 0.00002,
+                    "{settings:?}, frame {i}, lane {lane}: {actual} vs {expected}"
+                );
+            }
+        }
+    }
+    assert!(reference.next().is_none());
+    while let Some(event) = events.poll() {
+        assert!(!matches!(event, plyphon::Event::SynthFailed { .. }));
+    }
+}
+
+#[test]
+fn waveshaper_level_cv_and_pitch_follow_host_rates_across_block_sizes() {
+    for rate in [44100., 96000.] {
+        let render = |mode, block| {
+            render_at(
+                "eurorack.plaits",
+                &[
+                    ("model", 2.),
+                    ("frequency", 440.),
+                    ("timbre", 0.),
+                    ("lpg_mode", mode),
+                    ("input_lpg", 2.),
+                    ("lpg_colour", 1.),
+                ],
+                &[0.5; 8192],
+                2,
+                rate,
+                block,
+            )
+        };
+        let dry = render(0., 16);
+        assert_eq!(dry, render(0., 128));
+        // Zero timbre leaves a sine on AUX even when the main wave is shaped.
+        let rising = dry
+            .as_chunks::<2>()
+            .0
+            .windows(2)
+            .filter(|frames| frames[0][1] < 0. && frames[1][1] >= 0.)
+            .count();
+        assert!((rising as f64 - 8192. * 440. / rate).abs() < 1.);
+        for (actual, raw) in render(2., 64)[2048..].iter().zip(&dry[2048..]) {
+            assert!((actual - raw * (0.65 / 0.8)).abs() < 0.00001);
+        }
+    }
+}
+
+#[test]
+fn waveshaping_uses_default_controls_for_nonfinite_inputs() {
+    let render = |knobs: &[(&str, f32)]| {
+        let mut params = vec![("model", 2.), ("input_lpg", 2.), ("lpg_mode", 1.)];
+        params.extend_from_slice(knobs);
+        render_at("eurorack.plaits", &params, &[1.; 512], 2, 48000., 16)
+    };
+    assert_eq!(
+        render(&[]),
+        render(&[
+            ("frequency", f32::NAN),
+            ("harmonics", f32::INFINITY),
+            ("timbre", f32::NEG_INFINITY),
+            ("morph", f32::NAN),
+            ("decay", f32::NAN),
+            ("lpg_colour", f32::NAN),
+        ])
+    );
+}
+
+#[test]
 fn trigger_and_level_follow_the_original_stereo_voice() {
     // Original signed DAC words from tests/reference/plaits_lpg.cc.
     let references = [

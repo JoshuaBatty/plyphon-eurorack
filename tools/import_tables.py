@@ -44,6 +44,8 @@ def import_tables(source):
         ("rings", "lut_svf_shift", "instruments/rings/tables/filter-shift.f32le", "257f"),
         ("plaits", "lut_fm_frequency_quantizer", "instruments/plaits/tables/fm-ratios.f32le", "130f"),
         ("plaits", "lut_sine", "instruments/plaits/tables/sine.f32le", "641f"),
+        ("plaits", "lut_fold", "instruments/plaits/tables/fold.f32le", "516f"),
+        ("plaits", "lut_fold_2", "instruments/plaits/tables/fold-2.f32le", "516f"),
         ("braids", "wt_waves", "instruments/braids/tables/waves.u8", "33024B"),
         ("braids", "wav_sine", "instruments/braids/tables/sine.i16le", "257h"),
         ("braids", "ws_moderate_overdrive", "instruments/braids/tables/overdrive.i16le", "257h"),
@@ -58,6 +60,12 @@ def import_tables(source):
         else:
             values = [int(word.removesuffix("UL"), 0) for word in words]
         tables[destination] = struct.pack("<" + fmt, *values)
+
+    curves = ("inverse_tan", "inverse_sin", "linear", "bump", "double_bump")
+    tables["instruments/plaits/tables/shaper.i16le"] = b"".join(
+        struct.pack("<257h", *(int(word) for word in read_table(resources["plaits"], f"lut_ws_{curve}")))
+        for curve in curves
+    )
 
     # The Tides output filter reads only the upper 16 bits of each coefficient.
     cutoff = read_table(resources["tides"], "lut_cutoff")

@@ -1,10 +1,9 @@
 //! Plaits' optocoupler envelope and the two output filters.
 
+use super::HARDWARE_RATE;
 use crate::dsp::{filter::Filter, semitones_to_ratio};
 use bytemuck::{Pod, Zeroable};
 use plyphon_unit::unit::ProcessCtx;
-
-const HARDWARE_RATE: f32 = 47_872.34;
 
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
@@ -56,11 +55,11 @@ impl LowPassGate {
         }
 
         let rate = ctx.audio.sample_rate as f32;
-        let interval = (rate * (12. / HARDWARE_RATE)).round().max(1.) as u32;
-        let pitch = ctx.ins.control(0).clamp(1., 20_000.);
+        let interval = super::control_interval(rate);
+        let pitch = super::finite_control(ctx, 0, 220.).clamp(1., 20_000.);
         let attack = 2. * pitch * interval as f32 / rate;
-        let decay = ctx.ins.control(7).clamp(0., 1.);
-        let colour = ctx.ins.control(8).clamp(0., 1.);
+        let decay = super::finite_control(ctx, 7, 0.5).clamp(0., 1.);
+        let colour = super::finite_control(ctx, 8, 0.).clamp(0., 1.);
         // The envelope uses nominal 48 kHz; the actual oscillator clock is slightly lower.
         let seconds = interval as f32 / rate * (HARDWARE_RATE / 48_000.);
         let short_decay = 200. * seconds * semitones_to_ratio(-96. * decay);

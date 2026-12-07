@@ -34,6 +34,15 @@ pub(crate) fn semitones_to_ratio(semitones: f32) -> f32 {
     ((pitch.floor() - 128.) / 12.).exp2() * ((pitch.fract() * 256.).floor() / (12. * 256.)).exp2()
 }
 
+/// Interpolates between the two middle samples using their neighbours for slope.
+pub(crate) fn hermite([xm1, x0, x1, x2]: [f32; 4], t: f32) -> f32 {
+    let c = (x1 - xm1) * 0.5;
+    let v = x0 - x1;
+    let w = c + v;
+    let a = w + v + (x2 - x0) * 0.5;
+    ((a * t - (w + a)) * t + c) * t + x0
+}
+
 /// Soft-limits a resonator’s two pickups with one shared peak follower.
 pub(crate) fn limit_pickups(pair: [f32; 2], peak_state: &mut f32, gain: f32) -> [f32; 2] {
     let [l, r] = pair.map(|x| gain * x);

@@ -135,11 +135,5 @@ fn read_tape(buffer: &[[f32; 2]], head: u32, recorded: u32, delay: f32) -> [f32;
         }
         sample
     });
-    std::array::from_fn(|ch| {
-        let c = (x1[ch] - xm1[ch]) * 0.5;
-        let v = x0[ch] - x1[ch];
-        let w = c + v;
-        let a = w + v + (x2[ch] - x0[ch]) * 0.5;
-        (((a * t) - (w + a)) * t + c) * t + x0[ch]
-    })
+    std::array::from_fn(|ch| crate::dsp::hermite([xm1[ch], x0[ch], x1[ch], x2[ch]], t))
 }
