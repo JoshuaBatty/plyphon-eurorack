@@ -5,6 +5,9 @@ instruments. It includes native audio units, 27 compiled SuperCollider
 synth definitions and metadata for hosts that display controls and route
 audio or gates.
 
+Browse the [illustrated module guide](MODULES.md) for photos of the original
+hardware and a short description of what each module does.
+
 ## Load the bank
 
 Use the Plyphon revision pinned in `Cargo.toml`. Register the native units on
