@@ -1,5 +1,6 @@
 //! The original Tides two-pole output filters and wavefolders.
 
+mod audio;
 pub(crate) mod generator;
 
 use bytemuck::{Pod, Zeroable};

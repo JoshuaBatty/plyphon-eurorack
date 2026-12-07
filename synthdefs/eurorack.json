@@ -414,7 +414,8 @@
         {"name": "output_stage", "role": "dropdown", "options": ["Classic", "Original Tides filter and folder"]},
         {"name": "function", "role": "dropdown", "options": ["Use mode", "Attack and decay", "Cycle", "Gate-held attack and release"]},
         {"name": "input_clock", "role": "input_bus"},
-        {"name": "clock_ratio", "role": "value", "min": -11, "max": 11, "warp": "linear", "unit": "index"}
+        {"name": "clock_ratio", "role": "value", "min": -11, "max": 11, "warp": "linear", "unit": "index"},
+        {"name": "range", "role": "dropdown", "options": ["Control", "Audio"]}
       ]
     },
     {

@@ -157,7 +157,7 @@ pub fn register(registry: &mut UnitRegistry) {
     install::<instruments::frames::PolyLfo>(registry, FRAMES_LFO, &[6], 4);
     install::<instruments::tides2::generator::Generator>(registry, TIDES2_GENERATOR, &[12], 4);
     install::<instruments::tides2::Ramps>(registry, TIDES2_RAMPS, &[4], 4);
-    install::<instruments::tides::generator::Generator>(registry, TIDES_GENERATOR, &[9], 4);
+    install::<instruments::tides::generator::Generator>(registry, TIDES_GENERATOR, &[9, 10], 4);
     install::<instruments::tides::OutputStage>(registry, TIDES_OUTPUT, &[7], 2);
     install::<instruments::warps::CrossMod>(registry, CROSS_MOD, &[5], 1);
     install::<instruments::warps::vocoder::Vocoder>(registry, WARPS_VOCODER, &[4], 1);
