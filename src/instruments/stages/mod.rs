@@ -1,4 +1,4 @@
-//! A group of up to six ramp, hold and step segments, with a gated loop.
+//! A group of up to six gated segments or one free-running modulation oscillator.
 //! Ramp and hold segments advance by elapsed time. A step waits for a new edge.
 
 use bytemuck::{Pod, Zeroable};
@@ -13,9 +13,72 @@ pub(crate) struct Segments {
     start: f32,
     value: f32,
     gate: f32,
+    lfo_phase: f64,
 }
 
 impl Segments {
+    /// Renders the unipolar output of one free-running, looping ramp.
+    fn render_lfo(&mut self, ctx: &mut ProcessCtx<'_>) {
+        let period = ctx.ins.control(6);
+        let period = if period.is_finite() {
+            period.clamp(0.001, 30.)
+        } else {
+            0.01
+        };
+        let increment = 1. / (f64::from(period) * ctx.audio.sample_rate);
+        let shape = ctx.ins.control(5);
+        let centered = if shape.is_finite() {
+            shape.clamp(0., 1.) - 0.5
+        } else {
+            0.
+        };
+        let shape = 2. + 9.999_999 * centered / (1. + 3. * centered.abs());
+        let slope = (shape * 0.5).min(0.5);
+        let plateau_width = (shape - 3.).max(0.);
+        let sine_mix = (1. - (shape - 2.).abs()).max(0.);
+        let rise = slope.recip();
+        let fall = (1. - slope).recip();
+        let plateau = 0.5 * (1. - plateau_width);
+        let normalization = plateau.recip();
+
+        // A return to the segment group waits for a fresh trigger edge.
+        self.active = 0;
+        self.value = 0.;
+        self.gate = ctx
+            .ins
+            .audio(0)
+            .last()
+            .copied()
+            .unwrap_or_else(|| ctx.ins.control(0));
+        let Some((signal, stage)) = ctx.outs.audio_pair(0, 1) else {
+            return;
+        };
+        stage.fill(1.);
+        for sample in signal {
+            self.lfo_phase += increment;
+            if self.lfo_phase >= 1. {
+                self.lfo_phase = self.lfo_phase.fract();
+            }
+            let mut phase = self.lfo_phase as f32 + 0.25 * plateau_width;
+            if phase > 1. {
+                phase -= 1.;
+            }
+            let triangle = if phase < slope {
+                rise * phase
+            } else {
+                1. - (phase - slope) * fall
+            };
+            let triangle = (triangle - 0.5).clamp(-plateau, plateau) * normalization;
+            let wave = if sine_mix > 0. {
+                let sine = -(std::f32::consts::TAU * phase).cos();
+                triangle + sine_mix * (sine - triangle)
+            } else {
+                triangle
+            };
+            *sample = 0.5 * wave + 0.5;
+        }
+    }
+
     fn advance(
         &mut self,
         count: usize,
@@ -47,6 +110,11 @@ impl Unit for Segments {
         DoneAction::Nothing
     }
     fn process(&mut self, ctx: &mut ProcessCtx<'_>) -> DoneAction {
+        if ctx.ins.len() > 22 && ctx.ins.control(22) >= 0.5 {
+            self.render_lfo(ctx);
+            return DoneAction::Nothing;
+        }
+        self.lfo_phase = 0.;
         let count = (ctx.ins.control(1) as usize).clamp(1, 6);
         let loop_start = (ctx.ins.control(2) as usize).min(count);
         let loop_end = (ctx.ins.control(3) as usize).min(count);
