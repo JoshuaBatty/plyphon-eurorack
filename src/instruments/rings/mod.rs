@@ -2,7 +2,7 @@
 
 mod fm;
 mod poly;
-mod reverb;
+use crate::dsp::reverb;
 mod string_loop;
 mod string_reverb;
 mod sympathetic;

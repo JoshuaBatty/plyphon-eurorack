@@ -648,12 +648,13 @@
         {"name": "brightness", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "damping", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "position", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
-        {"name": "space", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+        {"name": "space", "role": "value", "min": 0, "max": 2, "warp": "linear", "unit": ""},
         {"name": "out", "role": "output_bus"},
         {"name": "strike_model", "role": "dropdown", "options": ["Noise strike", "Mallet", "Plectrum", "Particles"]},
         {"name": "strike_shape", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "strike_timbre", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
-        {"name": "strike_signature", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""}
+        {"name": "strike_signature", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+        {"name": "voice", "role": "dropdown", "options": ["Patch", "Elements"]}
       ]
     }
   ]
