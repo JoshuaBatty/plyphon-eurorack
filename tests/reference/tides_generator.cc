@@ -14,13 +14,13 @@ namespace tides { static uint32_t guarded[LUT_CUTOFF_SIZE+1]; }
 int main() {
   std::copy_n(tides::lut_cutoff,LUT_CUTOFF_SIZE,tides::guarded);
   tides::guarded[LUT_CUTOFF_SIZE]=tides::lut_cutoff[LUT_CUTOFF_SIZE-1];
-  for (int mode : {1,2,3}) for(int ratio : {0,-3,5}) for(int k : {0,1}) {
+  for (int audio : {0,1}) for (int mode : {1,2,3}) for(int ratio : {0,-3,5}) for(int k : {0,1}) {
     // Upstream initializes a static generator; its constructor leaves fields untouched.
-    static tides::Generator generators[18];
+    static tides::Generator generators[36];
     static int index=0;
     auto& gen=generators[index++];
     gen.Init();
-    gen.set_range(tides::GENERATOR_RANGE_MEDIUM);
+    gen.set_range(audio ? tides::GENERATOR_RANGE_HIGH : tides::GENERATOR_RANGE_MEDIUM);
     gen.set_mode(mode==1?tides::GENERATOR_MODE_AD:mode==2?tides::GENERATOR_MODE_LOOPING:tides::GENERATOR_MODE_AR);
     gen.pitch_=48*128;
     gen.set_sync(ratio!=0);
@@ -40,12 +40,13 @@ int main() {
         gate=g; clk=c;
       }
       tides::GeneratorSample out[16];
-      gen.ProcessControlRate(flags,out,16);
+      if(audio) gen.ProcessAudioRate(flags,out,16);
+      else gen.ProcessControlRate(flags,out,16);
       gen.ProcessFilterWavefolder(out,16);
       for(auto& s:out) for(unsigned w:{unsigned(s.unipolar),unsigned(uint16_t(s.bipolar)),unsigned(s.flags&1),unsigned((s.flags>>1)&1)}) {
         hash=(hash^w)*1099511628211ull;
       }
     }
-    std::printf("%d %d %d %016llx\n",mode,ratio,k,hash);
+    std::printf("%d %d %d %d %016llx\n",audio,mode,ratio,k,hash);
   }
 }
