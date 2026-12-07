@@ -24,9 +24,15 @@ normalized audio range of −1 to +1. The measured folding curve uses
 signed 16-bit samples. Each synth owns its filter history. The algorithm
 position and timbre follow the host control blocks.
 
-The cross-modulation patch supplies sine and saw carriers and a ten-band
-vocoder. Hardware input amplifiers, the original cross-modulation
-oscillator and the original vocoder are outside this port.
+Set `vocoder_release` to 0–1 for the original twenty-band filter bank.
+Raise it to slow the envelope decay and turn it fully up to hold the
+current envelopes. `timbre` shifts the formants around its midpoint.
+The carrier can come from the input bus or the patch's sine or saw. The
+native filters run at 8, 32 and 96 kHz. A 60-sample block at 96 kHz adds
+0.625 ms to the vocoded output. The host holds each input sample between
+clocks and averages native output over the host sample. Output 2 carries
+the carrier directly. Frequency shifting takes precedence when enabled.
+The patch supplies normalized inputs to the filter bank.
 
 ## Frequency shifter
 
@@ -52,6 +58,19 @@ The two complex waveforms use 16-bit tables. Sine and phase rotation
 use trigonometric functions.
 
 ## Reproduce the reference
+
+The twenty-band fixture drives `Vocoder::Process` with a stepped modulator
+and a periodic carrier. Four patches check formants, release and envelope
+freeze. Compile against the same pinned checkout used below.
+
+```sh
+c++ -std=gnu++14 -DTEST -O2 -ffp-contract=off -include cstring -I"$upstream" \
+  tests/reference/warps_vocoder.cc "$upstream/warps/dsp/vocoder.cc" \
+  "$upstream/warps/dsp/filter_bank.cc" "$upstream/warps/resources.cc" \
+  "$upstream/stmlib/dsp/units.cc" -o target/warps-vocoder
+target/warps-vocoder > target/warps_vocoder.txt
+diff -u tests/reference/warps_vocoder.txt target/warps_vocoder.txt
+```
 
 The fixture contains 396 outputs from the original processor. Its driver
 feeds two stepped bipolar signals through the original sixfold converters
