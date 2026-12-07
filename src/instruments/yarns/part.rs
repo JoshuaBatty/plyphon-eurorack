@@ -3,6 +3,7 @@
 use bytemuck::{Pod, Zeroable};
 use plyphon_unit::unit::{DoneAction, ProcessCtx, Unit};
 
+use super::phrase::{Phrase, Recorder, REST, TIE};
 use crate::dsp::inlet;
 
 const PATTERNS: &[u8; 22 * 2] = include_bytes!("tables/arp-patterns.u16le");
@@ -29,16 +30,17 @@ impl Settings {
             u16::from_le_bytes([PATTERNS[i], PATTERNS[i + 1]]).into()
         } else {
             let fill = control(17, 32);
-            // All 32 pulses are present at maximum fill.
-            if fill == 32 {
+            let index = (length - 1) * 32 + fill;
+            // The table has no entry after its 32-step, 31-pulse pattern.
+            if index == 1024 {
                 u32::MAX
             } else {
-                let i = ((length - 1) * 32 + fill) * 4;
+                let i = index * 4;
                 u32::from_le_bytes(EUCLIDEAN[i..i + 4].try_into().unwrap())
             }
         };
         Self {
-            mode: control(10, 1) as u8,
+            mode: control(10, 2) as u8,
             division: DIVISIONS[control(11, 11)],
             gate_ticks: control(12, 48).max(1) as u16,
             octaves: control(13, 4).max(1) as i8,
@@ -72,11 +74,14 @@ pub(crate) struct Part {
     count: u8,
     output_note: [u8; 4],
     output_gate: [u8; 4],
-    padding: u8,
+    record_flags: u8,
+    recorder: Recorder,
+    previous_direction: u8,
+    padding: [u8; 3],
 }
 
 impl Part {
-    fn keys(&mut self, ctx: &ProcessCtx<'_>, i: usize) {
+    fn keys(&mut self, ctx: &ProcessCtx<'_>, i: usize, velocity: u8) {
         for lane in 0..4 {
             let new = if inlet(ctx, 4 + lane, i) > 0. {
                 ctx.ins.control(lane).round().clamp(0., 127.) as u8
@@ -98,6 +103,7 @@ impl Part {
             if new != 255 {
                 self.order[usize::from(self.count)] = lane as u8;
                 self.count += 1;
+                self.recorder.enter(new, velocity);
             }
         }
     }
@@ -177,9 +183,49 @@ impl Part {
         self.remaining = s.gate_ticks;
     }
 
-    fn tick(&mut self, s: &Settings) {
+    fn sequence(&mut self, s: &Settings, external: Option<&Phrase>) {
+        let phrase = external.unwrap_or(&self.recorder.phrase);
+        if phrase.len == 0 {
+            self.output_gate.fill(0);
+            self.step = 0;
+            return;
+        }
+        self.step %= phrase.len;
+        let current = phrase.steps[usize::from(self.step)];
+        if current.key < REST {
+            let mut note = i16::from(current.key);
+            if self.count > 0 {
+                let lane = self.order[usize::from(self.count - 1)];
+                note += i16::from(self.held[usize::from(lane)]) - i16::from(phrase.root());
+                while note > 127 {
+                    note -= 12;
+                }
+                while note < 0 {
+                    note += 12;
+                }
+            }
+            let note = note as u8;
+            // A slide triggers the new pitch before releasing the old one.
+            let same = self.output_gate[0] != 0 && self.output_note[0] == note;
+            self.output_gate[0] = u8::from(!(current.slid() && same));
+            self.output_note[0] = note;
+            self.output_note[1] = current.velocity & 127;
+            self.remaining = s.gate_ticks;
+        }
+        self.step = (self.step + 1) % phrase.len;
+        let next = phrase.steps[usize::from(self.step)];
+        if next.key == TIE || next.slid() {
+            self.remaining = self.remaining.saturating_add(u16::from(s.division));
+        }
+    }
+
+    fn tick(&mut self, s: &Settings, external: Option<&Phrase>) {
         if self.prescaler == 0 {
-            self.arpeggiate(s);
+            if s.mode == 2 {
+                self.sequence(s, external);
+            } else {
+                self.arpeggiate(s);
+            }
         }
         if self.remaining == 0 {
             self.output_gate.fill(0);
@@ -215,25 +261,62 @@ impl Unit for Part {
     }
 
     fn process(&mut self, ctx: &mut ProcessCtx<'_>) -> DoneAction {
-        if ctx.ins.control(10) < 1. {
+        let extended = ctx.ins.len() >= 25;
+        let recording = if extended {
+            (ctx.ins.control(20) as u8).min(2)
+        } else {
+            0
+        };
+        self.recorder.set_mode(recording);
+        if ctx.ins.control(10) < 1. && recording == 0 {
             self.mode = 0;
             self.held.fill(255);
             self.count = 0;
             self.clock = 0;
             self.reset = 0;
+            self.record_flags = 0;
             self.passthrough(ctx);
             return DoneAction::Nothing;
         }
         let s = Settings::new(ctx);
+        if self.previous_direction != s.direction {
+            self.direction = if s.direction == 1 { -1 } else { 1 };
+            self.previous_direction = s.direction;
+        }
+        let slot = if extended { ctx.ins.control(19) } else { -1. };
+        let external = if s.mode == 2 && slot != -1. {
+            Some(Phrase::from_slot(ctx, slot).unwrap_or_else(Phrase::zeroed))
+        } else {
+            None
+        };
+        let velocity = if recording == 0 {
+            0
+        } else {
+            (ctx.ins.control(24) as u8).min(127) | (u8::from(ctx.ins.control(23) > 0.) << 7)
+        };
         for i in 0..ctx.outs.audio(0).len() {
-            self.keys(ctx, i);
+            self.keys(ctx, i, velocity);
+            if recording != 0 {
+                let flags =
+                    u8::from(inlet(ctx, 21, i) > 0.) | (u8::from(inlet(ctx, 22, i) > 0.) << 1);
+                let rising = flags & !self.record_flags;
+                if rising & 1 != 0 {
+                    self.recorder.enter(REST, 0);
+                }
+                if rising & 2 != 0 {
+                    self.recorder.enter(TIE, 0);
+                }
+                self.record_flags = flags;
+            } else {
+                self.record_flags = 0;
+            }
             let reset = u8::from(inlet(ctx, 9, i) > 0.);
             let clock = u8::from(inlet(ctx, 8, i) > 0.);
             if self.mode != s.mode || (reset > self.reset) {
                 self.start(&s);
             }
-            if clock > self.clock {
-                self.tick(&s);
+            if clock > self.clock && s.mode != 0 {
+                self.tick(&s, external.as_ref());
             }
             self.mode = s.mode;
             self.clock = clock;
@@ -242,6 +325,9 @@ impl Unit for Part {
                 ctx.outs.audio(lane)[i] = f32::from(self.output_note[lane]);
                 ctx.outs.audio(lane + 4)[i] = f32::from(self.output_gate[lane]);
             }
+        }
+        if s.mode == 0 {
+            self.passthrough(ctx);
         }
         DoneAction::Nothing
     }

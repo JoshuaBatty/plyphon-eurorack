@@ -5,7 +5,7 @@ here is [pichenettes/eurorack at f4cfa76](https://github.com/pichenettes/eurorac
 
 | Crate data or code | Original files | Notice |
 | --- | --- | --- |
-| Yarns audio oscillators, adaptive tuning, arpeggiator, rhythm masks and pitch tables | `yarns/{voice,part,just_intonation_processor}.{h,cc}`, `yarns/resources.cc` | Copyright 2013 Emilie Gillet, MIT. See the [2013 notice](LICENSE-Peaks). |
+| Yarns audio oscillators, adaptive tuning, arpeggiator, phrase recorder and sequencer, rhythm masks and pitch tables | `yarns/{voice,part,just_intonation_processor}.{h,cc}`, `yarns/resources.cc` | Copyright 2013 Emilie Gillet, MIT. See the [2013 notice](LICENSE-Peaks). |
 | Elements mallet, plectrum and particle exciters, strike filter, damping and gain response | `elements/dsp/{exciter,voice}.cc`, `elements/resources/lookup_tables.py`, `stmlib/utils/random.{h,cc}` | [2014 MIT notice](LICENSE-2014) and [2012 MIT notice](LICENSE-Braids) |
 | Edges timer pulses, oscillator sync and per-voice gates | `edges/timer_oscillator.{h,cc}`, `edges/edges.cc`, timer counts from `edges/resources.cc` | Copyright 2012 Emilie Gillet, GPL-3.0-or-later. See the [crate licence](../LICENSE). |
 | Edges fourth-voice oscillator, triangle and NES wave tables, pitch and sample-hold increments | `edges/digital_oscillator.{h,cc}`, `edges/resources.cc` | Copyright 2012 Emilie Gillet, GPL-3.0-or-later. See the [crate licence](../LICENSE). |

@@ -9,7 +9,12 @@
 namespace yarns {
 struct EventSink {
   std::vector<int> active;
-  void OnInternalNoteOn(int, int note, int) { active.push_back(note); }
+  int last_note = 0, velocity = 0;
+  void OnInternalNoteOn(int, int note, int vel) {
+    active.push_back(note);
+    last_note = note;
+    velocity = vel;
+  }
   void OnInternalNoteOff(int, int note) {
     active.erase(std::remove(active.begin(), active.end(), note), active.end());
   }
@@ -17,7 +22,46 @@ struct EventSink {
 }
 #include "yarns/part.cc"
 
-int main() {
+// Run with the "phrase" argument to capture recorded, transposed and overdubbed steps.
+void phrase() {
+  static yarns::Part p;
+  p.Init();
+  p.mutable_midi_settings()->out_mode = yarns::MIDI_OUT_MODE_GENERATED_EVENTS;
+  auto& s = *p.mutable_sequencer_settings();
+  s.clock_division = 9;
+  s.gate_length = 1;
+  p.StartRecording();
+  p.RecordStep(yarns::SEQUENCER_STEP_REST);
+  p.NoteOn(0, 60, 80);
+  p.NoteOff(0, 60);
+  p.RecordStep(yarns::SEQUENCER_STEP_TIE);
+  p.PitchBend(0, 15000);
+  p.NoteOn(0, 67, 90);
+  p.NoteOff(0, 67);
+  p.NoteOn(0, 54, 78);
+  p.NoteOff(0, 54);
+  p.StopRecording();
+  p.Start(false);
+  auto& out = yarns::midi_handler;
+  out.last_note = out.velocity = 0;
+  for (int tick = 0; tick < 96; ++tick) {
+    if (tick == 24) p.NoteOn(0, 127, 100);
+    if (tick == 49) { p.NoteOff(0, 127); p.NoteOn(0, 0, 100); }
+    if (tick == 63) p.NoteOff(0, 0);
+    if (tick == 72) {
+      p.StartRecording();
+      p.RecordStep(yarns::SEQUENCER_STEP_TIE);
+      p.NoteOn(0, 69, 7);
+      p.NoteOff(0, 69);
+      p.StopRecording();
+    }
+    p.Clock();
+    std::printf("%d %d %d %d\n", tick, out.last_note, int(!out.active.empty()), out.velocity);
+  }
+}
+
+int main(int argc, char**) {
+  if (argc > 1) { phrase(); return 0; }
   for (int case_id = 0; case_id < 28; ++case_id) {
     static yarns::Part parts[28];
     auto& p = parts[case_id];
