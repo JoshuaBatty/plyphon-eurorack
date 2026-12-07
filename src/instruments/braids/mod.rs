@@ -1,7 +1,12 @@
 //! Wavetables and fixed-point digital macro oscillators.
 
+mod analog;
+mod analog_voice;
 mod digital;
+mod formants;
 mod harmonics;
+mod saws;
+mod synthesis;
 
 use bytemuck::{Pod, Zeroable};
 use plyphon_unit::unit::{DoneAction, ProcessCtx, Unit};
@@ -34,6 +39,7 @@ pub(crate) struct Wavetable {
     model: u32,
     digital: digital::Digital,
     harmonics: harmonics::Harmonics,
+    synthesis: synthesis::Synthesis,
 }
 
 impl Unit for Wavetable {
@@ -47,9 +53,12 @@ impl Unit for Wavetable {
     }
 
     fn process(&mut self, ctx: &mut ProcessCtx<'_>) -> DoneAction {
-        let model = ctx.ins.control(3).round().clamp(0., HARMONICS as f32) as u32;
+        let model = ctx.ins.control(3).round().clamp(0., synthesis::LAST as f32) as u32;
         if model != self.model && model >= digital::FM {
-            if model == HARMONICS {
+            if model > HARMONICS {
+                self.synthesis = synthesis::Synthesis::zeroed();
+                self.synthesis.start();
+            } else if model == HARMONICS {
                 self.harmonics = harmonics::Harmonics::zeroed();
             } else {
                 self.digital = digital::Digital::zeroed();
@@ -59,7 +68,10 @@ impl Unit for Wavetable {
             }
         }
         self.model = model;
-        if model == HARMONICS {
+        if model > HARMONICS {
+            self.synthesis.render(ctx, &mut self.gate, model);
+            return DoneAction::Nothing;
+        } else if model == HARMONICS {
             self.harmonics.render(ctx, &mut self.gate);
             return DoneAction::Nothing;
         } else if model >= digital::FM {
