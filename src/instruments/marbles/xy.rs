@@ -2,6 +2,7 @@
 use super::{
     output::{Output, Sequence, Settings},
     ramp_extractor::RampExtractor,
+    recorder::Recorder,
     scale::Scale,
 };
 use crate::dsp::inlet;
@@ -61,6 +62,34 @@ pub(crate) struct XYGenerator {
     external_active: u32,
     shifted: [u32; 3],
     control_phase: f32,
+    recorder: Recorder,
+    edit_mode: u32,
+}
+
+impl XYGenerator {
+    fn load_scale(&mut self, slot: usize, scale: Scale) {
+        self.scales[slot] = scale;
+        for output in &mut self.outputs {
+            output.reset_scale(slot);
+        }
+    }
+
+    fn edit_scale(&mut self, action: u32, selected: usize, sr: f32) {
+        if action == self.edit_mode {
+            return;
+        }
+        if self.edit_mode == 1 {
+            if let Some(scale) = self.recorder.finish() {
+                self.load_scale(self.recorder.slot as usize, scale);
+            }
+        }
+        match action {
+            1 => self.recorder.start(selected, sr),
+            2 => self.load_scale(selected, Scale::preset(selected)),
+            _ => {}
+        }
+        self.edit_mode = action;
+    }
 }
 
 impl Unit for XYGenerator {
@@ -82,6 +111,29 @@ impl Unit for XYGenerator {
     fn process(&mut self, ctx: &mut ProcessCtx<'_>) -> DoneAction {
         // Phases T1/T2/T3, propagated reset, external X clock, its reset, register note.
         let mode = (ctx.ins.control(7) as usize).min(3);
+        let scale = (ctx.ins.control(17) as usize).min(6);
+        let edit = if ctx.ins.len() == 27 {
+            (ctx.ins.control(24) as u32).min(2)
+        } else {
+            0
+        };
+        let sr = ctx.audio.sample_rate as f32;
+        self.edit_scale(edit, scale, sr);
+        if edit == 1 {
+            let gain = if ctx.ins.control(23) > 0.0 {
+                1.0
+            } else {
+                1.0 / 60.0
+            };
+            for i in 0..ctx.outs.audio(0).len() {
+                let note = inlet(ctx, 25, i);
+                self.recorder.process(note / 12.0, inlet(ctx, 26, i) > 0.0);
+                for lane in 0..4 {
+                    ctx.outs.audio(lane)[i] = note * gain;
+                }
+            }
+            return DoneAction::Nothing;
+        }
         if mode == 0 {
             for i in 0..4 {
                 ctx.outs.audio(i).fill(0.0);
@@ -96,7 +148,6 @@ impl Unit for XYGenerator {
         let range = (ctx.ins.control(14) as usize).min(2);
         let memory = ctx.ins.control(15).clamp(0.0, 1.0);
         let length = (ctx.ins.control(16) as u32).clamp(1, 16);
-        let scale = (ctx.ins.control(17) as usize).min(6);
         let y = Settings {
             spread: ctx.ins.control(18).clamp(0.0, 1.0),
             bias: ctx.ins.control(19).clamp(0.0, 1.0),
@@ -127,7 +178,6 @@ impl Unit for XYGenerator {
                 transpose: 4.0 * spread * (bias - 0.5) * amount,
             }
         });
-        let sr = ctx.audio.sample_rate as f32;
         let control_period = (sr / 6400.0).round().max(1.0) as u32;
         if clock == 4 && self.external_active == 0 {
             self.external.start(sr);

@@ -50,3 +50,8 @@ glide, external reset and Y division. The reference uses separate seeded
 T and X/Y streams and installs each scale on all four lanes, as the
 hosted patch does. Audio bus connections bypass the board clock jack's
 settling period.
+
+Pass `--learning` to the same driver to reproduce
+`tests/reference/marbles_learn.txt`. The original ScaleRecorder receives
+nine notes, including repeated notes across octave boundaries. Its
+Quantizer then plays six probe pitches at three selection levels.

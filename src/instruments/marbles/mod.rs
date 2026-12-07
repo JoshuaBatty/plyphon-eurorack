@@ -3,6 +3,7 @@
 mod clock;
 mod output;
 mod ramp_extractor;
+mod recorder;
 mod scale;
 mod xy;
 pub(crate) use clock::TGenerator;

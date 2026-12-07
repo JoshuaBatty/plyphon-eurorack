@@ -101,6 +101,10 @@ pub(super) struct Output {
 }
 
 impl Output {
+    pub(super) fn reset_scale(&mut self, index: usize) {
+        self.level[index] = 0;
+    }
+
     pub(super) fn advance_steps(&mut self, target: f32, control_period: u32) {
         if self.target_steps != target {
             self.target_steps = target;

@@ -170,7 +170,7 @@ pub fn register(registry: &mut UnitRegistry) {
         Box::new(instruments::beads::synth::Constructor),
     );
     install::<instruments::branches::Branches>(registry, BRANCHES, &[8], 4);
-    install::<instruments::marbles::XYGenerator>(registry, XY_GENERATOR, &[24], 4);
+    install::<instruments::marbles::XYGenerator>(registry, XY_GENERATOR, &[24, 27], 4);
     install::<instruments::marbles::TGenerator>(registry, T_RAMPS, &[14], 7);
     install::<instruments::marbles::TGenerator>(registry, T_GENERATOR, &[13], 3);
     install::<instruments::grids::DrumMap>(registry, DRUM_MAP, &[12, 17], 6);
