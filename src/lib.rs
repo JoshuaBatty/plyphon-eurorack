@@ -59,6 +59,7 @@ const SNARE_DRUM: &str = "EurorackSnareDrum";
 const BASS_DRUM: &str = "EurorackBassDrum";
 const EDGES_NOISE: &str = "EurorackEdgesNoise";
 const YARNS_VOICE: &str = "EurorackYarnsVoice";
+const TIDES2_GENERATOR: &str = "EurorackTides2Generator";
 const TIDES2_RAMPS: &str = "EurorackTides2Ramps";
 const TIDES_GENERATOR: &str = "EurorackTidesGenerator";
 const TIDES_OUTPUT: &str = "EurorackTidesOutput";
@@ -123,6 +124,7 @@ pub const UNITS: &[&str] = &[
     ELEMENTS_STRIKE,
     ELEMENTS_BODY,
     TIDES2_RAMPS,
+    TIDES2_GENERATOR,
     WARPS_SHIFTER,
     SNARE_DRUM,
     FRAMES_LFO,
@@ -153,6 +155,7 @@ pub fn register(registry: &mut UnitRegistry) {
         }),
     );
     install::<instruments::frames::PolyLfo>(registry, FRAMES_LFO, &[6], 4);
+    install::<instruments::tides2::generator::Generator>(registry, TIDES2_GENERATOR, &[12], 4);
     install::<instruments::tides2::Ramps>(registry, TIDES2_RAMPS, &[4], 4);
     install::<instruments::tides::generator::Generator>(registry, TIDES_GENERATOR, &[9], 4);
     install::<instruments::tides::OutputStage>(registry, TIDES_OUTPUT, &[7], 2);

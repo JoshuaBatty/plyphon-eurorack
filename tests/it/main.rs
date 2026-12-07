@@ -29,6 +29,7 @@ mod stages_cv;
 mod streams;
 mod tides;
 mod tides2;
+mod tides2_generator;
 mod tides_generator;
 mod voices;
 mod warps;

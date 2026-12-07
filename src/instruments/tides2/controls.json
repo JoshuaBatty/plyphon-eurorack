@@ -10,6 +10,13 @@
     {"name": "shape", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
     {"name": "shift", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
     {"name": "mode", "role": "dropdown", "options": ["Phase", "Ratio", "Amplitude", "Original control ratios", "Original audio ratios"]},
-    {"name": "out", "role": "output_bus"}
+    {"name": "out", "role": "output_bus"},
+    {"name": "function", "role": "dropdown", "options": ["Use mode", "Attack and decay", "Cycle", "Gate-held attack and release"]},
+    {"name": "output_mode", "role": "dropdown", "options": ["Shape and end gates", "Amplitude", "Slope and phase", "Frequency"]},
+    {"name": "range", "role": "dropdown", "options": ["Control", "Audio"]},
+    {"name": "smoothness", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+    {"name": "input_clock", "role": "input_bus"},
+    {"name": "clock_gate", "role": "dropdown", "options": ["Clock drives ramp", "Clock sets rate, reset bus gates envelope"]},
+    {"name": "clock_ratio", "role": "dropdown", "options": ["1/16","1/8","1/6","1/4","1/3","1/2","2/3","3/4","4/5","1","1","5/4","4/3","3/2","2","3","4","6","8","16"]}
   ]
 }

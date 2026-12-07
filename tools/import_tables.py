@@ -29,9 +29,12 @@ def import_tables(source):
     tables = {}
     resources = {
         module: (source / module / "resources.cc").read_text(encoding="utf-8")
-        for module in ("rings", "elements", "braids", "plaits", "grids", "marbles", "warps", "peaks", "edges", "streams", "frames", "yarns", "tides", "beads", "stages")
+        for module in ("rings", "elements", "braids", "plaits", "grids", "marbles", "warps", "peaks", "edges", "streams", "frames", "yarns", "tides", "beads", "stages", "tides2")
     }
     for module, name, destination, fmt in [
+        ("tides2", "lut_wavetable", "instruments/tides2/tables/shapes.i16le", "12300h"),
+        ("tides2", "lut_bipolar_fold", "instruments/tides2/tables/bipolar.f32le", "1028f"),
+        ("tides2", "lut_unipolar_fold", "instruments/tides2/tables/unipolar.f32le", "1028f"),
         ("stages", "lut_sine", "instruments/stages/tables/sine.f32le", "1281f"),
         ("stages", "lut_portamento_coefficient", "instruments/stages/tables/portamento.f32le", "512f"),
         ("beads", "wav_integrated_waves", "instruments/beads/tables/waves.i16le", "49920h"),
