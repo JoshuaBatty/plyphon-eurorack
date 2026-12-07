@@ -468,14 +468,18 @@
       "name": "eurorack.plaits",
       "display_name": "FM Macro Voice",
       "category": "Eurorack/Voices",
-      "summary": "FM produces a carrier and a suboscillator. Harmonic synthesis produces a 24-partial spectrum and an eight-drawbar organ. Timbre moves the spectral center.",
+      "summary": "FM produces a carrier and suboscillator. Harmonic synthesis produces 24 partials and an eight-drawbar organ. Set the low-pass gate to Trigger for plucks or Level CV to shape both outputs continuously.",
       "params": [
         {"name": "frequency", "role": "value", "min": 8, "max": 16000, "warp": "exponential", "unit": "Hz"},
         {"name": "harmonics", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "timbre", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "morph", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "out", "role": "output_bus"},
-        {"name": "model", "role": "dropdown", "options": ["Two-operator FM", "Harmonic oscillator"]}
+        {"name": "model", "role": "dropdown", "options": ["Two-operator FM", "Harmonic oscillator"]},
+        {"name": "input_lpg", "role": "input_bus"},
+        {"name": "lpg_mode", "role": "dropdown", "options": ["Open", "Trigger", "Level CV"]},
+        {"name": "decay", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+        {"name": "lpg_colour", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""}
       ]
     },
     {

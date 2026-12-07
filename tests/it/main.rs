@@ -2,6 +2,7 @@ mod analog;
 mod clocked;
 mod collection;
 mod mixers;
+mod plaits;
 mod resonator;
 mod stages;
 mod voices;

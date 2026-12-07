@@ -1,6 +1,7 @@
 //! Selectable macro oscillator engines with independent main and auxiliary outputs.
 
 mod harmonics;
+mod low_pass_gate;
 
 use bytemuck::{Pod, Zeroable};
 use plyphon_unit::unit::{DoneAction, ProcessCtx, Unit};
@@ -15,6 +16,7 @@ const TURN: f32 = 4294967296.0;
 pub(crate) struct OscillatorVoice {
     fm: FmVoice,
     harmonics: harmonics::Harmonics,
+    gate: low_pass_gate::LowPassGate,
     model: u32,
 }
 
@@ -33,15 +35,20 @@ impl Unit for OscillatorVoice {
     fn process(&mut self, ctx: &mut ProcessCtx<'_>) -> DoneAction {
         let model = u32::from(ctx.ins.control(4) >= 0.5);
         if model != self.model {
-            *self = Self::zeroed();
+            self.fm = FmVoice::zeroed();
+            self.harmonics = harmonics::Harmonics::zeroed();
             self.model = model;
         }
-        if model == 0 {
+        let result = if model == 0 {
             self.fm.process(ctx)
         } else {
             self.harmonics.render(ctx);
             DoneAction::Nothing
+        };
+        if ctx.ins.len() == 9 {
+            self.gate.process(ctx);
         }
+        result
     }
 }
 

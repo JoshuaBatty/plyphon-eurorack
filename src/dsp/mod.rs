@@ -11,6 +11,13 @@ pub(crate) fn table(bytes: &[u8], index: f32) -> f32 {
     at(i) + (at(i + 1) - at(i)) * (index - i as f32)
 }
 
+/// Converts a pitch interval to a frequency ratio at the 1/256-semitone resolution
+/// of the original coarse and fine pitch tables.
+pub(crate) fn semitones_to_ratio(semitones: f32) -> f32 {
+    let pitch = semitones + 128.;
+    ((pitch.floor() - 128.) / 12.).exp2() * ((pitch.fract() * 256.).floor() / (12. * 256.)).exp2()
+}
+
 /// Soft-limits a resonator’s two pickups with one shared peak follower.
 pub(crate) fn limit_pickups(pair: [f32; 2], peak_state: &mut f32, gain: f32) -> [f32; 2] {
     let [l, r] = pair.map(|x| gain * x);

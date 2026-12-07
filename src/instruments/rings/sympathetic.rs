@@ -3,6 +3,7 @@
 use super::{
     dc_block, dirty_cutoff, hermite, Filter, Plucker, StringLoop, StringSettings, LINE_LENGTH,
 };
+use crate::dsp::semitones_to_ratio;
 use bytemuck::{Pod, Zeroable};
 use plyphon_unit::unit::ProcessCtx;
 
@@ -30,12 +31,6 @@ fn intervals(structure: f32) -> [f32; STRINGS] {
         notes[i + 5] = notes[i] + offset;
     }
     notes
-}
-
-// The pitch converter addresses its lookup table at 1/256 of a semitone.
-fn ratio(semitones: f32) -> f32 {
-    let pitch = semitones + 128.;
-    ((pitch.floor() - 128.) / 12.).exp2() * ((pitch.fract() * 256.).floor() / (12. * 256.)).exp2()
 }
 
 #[repr(C)]
@@ -74,12 +69,12 @@ impl Sympathetic {
     fn configure(&mut self, patch: &Patch, period: usize) {
         let excitation_brightness = patch.brightness * (2. - patch.brightness);
         self.strike_cutoff =
-            (patch.frequency * ratio((excitation_brightness - 0.5) * 96.)).min(0.499);
+            (patch.frequency * semitones_to_ratio((excitation_brightness - 0.5) * 96.)).min(0.499);
         let (cutoff, q) = if patch.internal {
             (self.strike_cutoff, 1.5)
         } else {
             (
-                (0.4 * ratio((excitation_brightness - 1.) * 108.)).min(0.499),
+                (0.4 * semitones_to_ratio((excitation_brightness - 1.) * 108.)).min(0.499),
                 0.8,
             )
         };
@@ -97,10 +92,10 @@ impl Sympathetic {
                 brightness *= 2. - brightness;
                 damping = 0.7 + damping * 0.27;
                 position += (y0 + 0.5) * 0.9 * (0.5 - (0.5 - position).abs());
-                glide = ratio((brightness - 1.) * 36.);
+                glide = semitones_to_ratio((brightness - 1.) * 36.);
             }
             damping += i as f32 / STRINGS as f32 * (0.95 - damping);
-            let tuned = 440. / patch.rate * ratio(root + interval);
+            let tuned = 440. / patch.rate * semitones_to_ratio(root + interval);
             self.frequencies[i] += glide * (tuned - self.frequencies[i]);
             self.strings[i].configure(
                 patch.rate,
@@ -112,7 +107,7 @@ impl Sympathetic {
                     dispersion: 0.,
                 },
                 period,
-                |octaves| ratio(octaves * 12.),
+                |octaves| semitones_to_ratio(octaves * 12.),
             );
         }
     }

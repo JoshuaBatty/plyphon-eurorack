@@ -103,5 +103,5 @@ pub fn register(registry: &mut UnitRegistry) {
     install::<instruments::stages::Segments>(registry, SEGMENTS, &[22, 23], 2);
     install::<instruments::plaits::FmVoice>(registry, FM_VOICE, &[4], 2);
     registry.register(RESONATOR_VOICE, Box::new(instruments::rings::Constructor));
-    install::<instruments::plaits::OscillatorVoice>(registry, OSCILLATOR_VOICE, &[5], 2);
+    install::<instruments::plaits::OscillatorVoice>(registry, OSCILLATOR_VOICE, &[5, 9], 2);
 }
