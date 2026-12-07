@@ -46,6 +46,7 @@ def import_tables(source):
         ("rings", "lut_4_decades", "dsp/modal_resonator/tables/decay.f32le", "257f"),
         ("rings", "lut_svf_shift", "instruments/rings/tables/filter-shift.f32le", "257f"),
         ("plaits", "lut_fm_frequency_quantizer", "instruments/plaits/tables/fm-ratios.f32le", "130f"),
+        ("plaits", "wav_integrated_waves", "instruments/plaits/tables/waves.i16le", "25344h"),
         ("plaits", "lut_sine", "instruments/plaits/tables/sine.f32le", "641f"),
         ("plaits", "lut_fold", "instruments/plaits/tables/fold.f32le", "516f"),
         ("plaits", "lut_fold_2", "instruments/plaits/tables/fold-2.f32le", "516f"),
