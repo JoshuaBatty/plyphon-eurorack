@@ -48,6 +48,20 @@ fn finite_control(ctx: &ProcessCtx<'_>, port: usize, default: f32) -> f32 {
     }
 }
 
+/// Selects the independent level input or the original shared Level CV input.
+fn level_port(ctx: &ProcessCtx<'_>) -> Option<usize> {
+    if ctx.ins.len() >= 18 && ctx.ins.control(17) > 0.5 {
+        Some(16)
+    } else if ctx.ins.len() >= 9 && ctx.ins.control(6).round() == 2. {
+        Some(5)
+    } else {
+        None
+    }
+}
+fn compressed_level(cv: f32) -> f32 {
+    (1.3 * cv / (0.3 + cv.abs())).clamp(0., 1.)
+}
+
 /// Latches short pulses and delivers each rising edge four control ticks later.
 #[repr(C)]
 #[derive(Copy, Clone, Pod, Zeroable)]
@@ -412,7 +426,7 @@ impl UnitDef for Constructor {
         if ctx.rate != Rate::Audio {
             return Err(BuildError::UnsupportedRate(ctx.rate));
         }
-        if ctx.num_outputs != 2 || !matches!(ctx.input_rates.len(), 5 | 9 | 11 | 14 | 16) {
+        if ctx.num_outputs != 2 || !matches!(ctx.input_rates.len(), 5 | 9 | 11 | 14 | 16 | 18) {
             return Err(BuildError::WrongInputCount);
         }
         Ok(unit_spec_aux(

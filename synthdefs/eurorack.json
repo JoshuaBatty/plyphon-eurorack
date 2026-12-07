@@ -532,7 +532,8 @@
         {"name": "timbre_modulation", "role": "value", "min": -1, "max": 1, "warp": "linear", "unit": ""},
         {"name": "morph_modulation", "role": "value", "min": -1, "max": 1, "warp": "linear", "unit": ""},
         {"name": "resource_buffer", "role": "value", "min": -1, "max": 65535, "warp": "linear", "unit": "buffer"},
-        {"name": "resource_revision", "role": "value", "min": 0, "max": 16777215, "warp": "linear", "unit": ""}
+        {"name": "resource_revision", "role": "value", "min": 0, "max": 16777215, "warp": "linear", "unit": ""},
+        {"name": "input_level", "role": "input_bus"}
       ]
     },
     {
