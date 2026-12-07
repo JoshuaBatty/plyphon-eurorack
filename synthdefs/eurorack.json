@@ -5,7 +5,7 @@
       "name": "eurorack.rings",
       "display_name": "Modal Resonator",
       "category": "Eurorack/Voices",
-      "summary": "Excite the modal bank, a dispersive string or eight sympathetic strings. Structure tunes the sympathetic bank continuously or selects one of eleven chords in Quantized chords mode. Choose external audio or the strum-driven plucker.",
+      "summary": "Excite the modal bank, a dispersive string or eight sympathetic strings. Structure tunes the sympathetic bank continuously or selects one of eleven chords in Quantized chords mode. FM voice follows external audio or a strummed envelope. Structure sets the operator ratio and Position sets feedback.",
       "params": [
         {"name": "input_excitation", "role": "input_bus"},
         {"name": "input_strum", "role": "input_bus"},
@@ -15,8 +15,10 @@
         {"name": "damping", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "position", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "out", "role": "output_bus"},
-        {"name": "model", "role": "dropdown", "options": ["Modal", "Inharmonic string", "Sympathetic strings", "Quantized chords"]},
-        {"name": "sympathetic_exciter", "role": "dropdown", "options": ["External input", "Internal plucker"]}
+        {"name": "model", "role": "dropdown", "options": ["Modal", "Inharmonic string", "Sympathetic strings", "Quantized chords", "FM voice", "String and reverb"]},
+        {"name": "sympathetic_exciter", "role": "dropdown", "options": ["External input", "Internal plucker"]},
+        {"name": "polyphony", "role": "value", "min": 1, "max": 4, "warp": "linear", "unit": "voices"},
+        {"name": "input_note", "role": "input_bus"}
       ]
     },
     {
@@ -284,7 +286,7 @@
       "name": "eurorack.frames",
       "display_name": "Four Lane Keyframer",
       "category": "Eurorack/Modulation",
-      "summary": "Frames. Morph four gain or CV lanes between two editable frames with independent transition curves. Outputs carry the four lanes and their mix. Poly LFO replaces the four gains with coupled wavetable oscillators. Frame sets their speed. Use silent inputs and Offset 1 for modulation signals.",
+      "summary": "Frames. Morph four gain lanes between two endpoints or up to 64 frames from a host buffer. Outputs carry the four lanes and their mix. Poly LFO replaces the four gains with coupled wavetable oscillators. Frame sets their speed. Use silent inputs and Offset 1 for modulation signals.",
       "params": [
         {"name": "input_a", "role": "input_bus"},
         {"name": "input_b", "role": "input_bus"},
@@ -309,7 +311,8 @@
         {"name": "lfo_shape", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "lfo_shape_spread", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "lfo_spread", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
-        {"name": "lfo_coupling", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""}
+        {"name": "lfo_coupling", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+        {"name": "frame_buffer", "role": "buffer", "unit": "index"}
       ]
     },
     {
@@ -360,12 +363,12 @@
       "name": "eurorack.peaks",
       "display_name": "Dual Trigger Processor",
       "category": "Eurorack/Modulation",
-      "summary": "Peaks-inspired dual processor. Each channel selects an envelope, resettable LFO, kick, snare or one of two original resonant drums. Bass drum and snare controls are shared by both channels. Gate duration holds the envelope sustain.",
+      "summary": "Peaks-inspired dual processor. Each channel selects an envelope, resettable LFO, kick, snare or an original bass drum, snare, hi-hat or FM drum. Bass drum and snare controls are shared by both channels. Pulse, bouncing-ball and step modes have four independent controls on each channel.",
       "params": [
         {"name": "input_trig_a", "role": "input_bus"},
         {"name": "input_trig_b", "role": "input_bus"},
-        {"name": "mode_a", "role": "dropdown", "options": ["Envelope", "LFO", "Kick", "Snare", "Resonant bass drum", "Resonant snare drum"]},
-        {"name": "mode_b", "role": "dropdown", "options": ["Envelope", "LFO", "Kick", "Snare", "Resonant bass drum", "Resonant snare drum"]},
+        {"name": "mode_a", "role": "dropdown", "options": ["Envelope", "LFO", "Kick", "Snare", "Resonant bass drum", "Resonant snare drum", "Hi-hat", "FM drum", "Pulse shaper", "Pulse randomizer", "Bouncing ball", "Four-step sequencer", "Original ADSR", "Shapeable LFO", "Tap LFO", "Number station tones", "Number station digits"]},
+        {"name": "mode_b", "role": "dropdown", "options": ["Envelope", "LFO", "Kick", "Snare", "Resonant bass drum", "Resonant snare drum", "Hi-hat", "FM drum", "Pulse shaper", "Pulse randomizer", "Bouncing ball", "Four-step sequencer", "Original ADSR", "Shapeable LFO", "Tap LFO", "Number station tones", "Number station digits"]},
         {"name": "attack", "role": "value", "min": 0.001, "max": 3, "warp": "linear", "unit": "s"},
         {"name": "decay", "role": "value", "min": 0.01, "max": 5, "warp": "linear", "unit": "s"},
         {"name": "sustain", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
@@ -380,7 +383,19 @@
         {"name": "sd_frequency", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "sd_tone", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "sd_snappy", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
-        {"name": "sd_decay", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""}
+        {"name": "sd_decay", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+        {"name": "fm_frequency", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+        {"name": "fm_amount", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+        {"name": "fm_decay", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+        {"name": "fm_color", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+        {"name": "a1", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+        {"name": "a2", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+        {"name": "a3", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+        {"name": "a4", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+        {"name": "b1", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+        {"name": "b2", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+        {"name": "b3", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+        {"name": "b4", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""}
       ]
     },
     {
@@ -476,21 +491,23 @@
         {"name": "shift", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "shift_cv", "role": "value", "min": -1, "max": 1, "warp": "linear", "unit": ""},
         {"name": "shift_feedback", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
-        {"name": "shift_mix", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""}
+        {"name": "shift_mix", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+        {"name": "vocoder_release", "role": "value", "min": -1, "max": 1, "warp": "linear", "unit": ""}
       ]
     },
     {
       "name": "eurorack.braids",
       "display_name": "Macro Wavetable",
       "category": "Eurorack/Voices",
-      "summary": "Scan wavetables, modulate sine oscillators, decimate a bit-masked saw or mix twelve harmonics. In HARM, Timbre moves the spectral peak and Color sets its width and a second peak. A rising gate syncs the oscillator.",
+      "summary": "Choose from 48 Braids synthesis models. Frequency sets the pitch in Hz. Timbre and Color shape the selected model. Sync resets supported oscillator phases. Strike excites percussion, strings, winds and other triggered voices.",
       "params": [
         {"name": "input_sync", "role": "input_bus"},
         {"name": "frequency", "role": "value", "min": 8, "max": 16000, "warp": "exponential", "unit": "Hz"},
         {"name": "timbre", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "color", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
-        {"name": "model", "role": "dropdown", "options": ["Bank", "Map", "FM", "Feedback FM", "Chaotic FM", "Triple ring modulation", "Digital toy", "Harmonics (HARM)", "Digital low-pass", "Digital peak", "Digital band-pass", "Digital high-pass"]},
-        {"name": "out", "role": "output_bus"}
+        {"name": "model", "role": "dropdown", "options": ["Bank", "Map", "FM", "Feedback FM", "Chaotic FM", "Triple ring modulation", "Digital toy", "Harmonics (HARM)", "Digital low-pass", "Digital peak", "Digital band-pass", "Digital high-pass", "CSAW", "Morph", "Saw / square", "Folded sine / triangle", "Buzz", "Square with sub", "Saw with sub", "Synced square", "Synced saw", "Triple saw", "Triple square", "Triple triangle", "Triple sine", "VOSIM", "Vowel", "Vowel filter bank", "Saw swarm", "Saw through comb", "Wavetable line", "Paraphonic wavetable", "Filtered noise", "Twin peaks noise", "Clocked noise", "Granular cloud", "Particle noise", "Digital modulation", "Morse code", "Struck bell", "Struck drum", "Kick", "Cymbal", "Snare", "Plucked strings", "Bowed string", "Blown reed", "Flute"]},
+        {"name": "out", "role": "output_bus"},
+        {"name": "input_strike", "role": "input_bus"}
       ]
     },
     {
@@ -523,7 +540,7 @@
       "name": "eurorack.clouds",
       "display_name": "Frozen Grain Cloud",
       "category": "Eurorack/Processors",
-      "summary": "Record two seconds of stereo audio. Play pitched grains, tap a looping delay, or time-stretch a section with two aligned playback windows.",
+      "summary": "Record stereo tape for grains, looping delay or time stretch. Spectral playback freezes, warps and transposes stereo textures.",
       "params": [
         {"name": "input_left", "role": "input_bus"},
         {"name": "input_right", "role": "input_bus"},
@@ -539,7 +556,7 @@
         {"name": "reverb", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "mix", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "out", "role": "output_bus"},
-        {"name": "playback", "role": "dropdown", "options": ["Granular", "Looping delay", "Time stretch"]}
+        {"name": "playback", "role": "dropdown", "options": ["Granular", "Looping delay", "Time stretch", "Spectral"]}
       ]
     },
     {
@@ -559,20 +576,24 @@
         {"name": "shape", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "scatter", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "reverse", "role": "dropdown", "options": ["Forward", "Reverse"]},
-        {"name": "source", "role": "dropdown", "options": ["Tape", "Oscillator", "Factory wavetable"]},
+        {"name": "source", "role": "dropdown", "options": ["Tape", "Oscillator", "Factory wavetable", "Factory wavetable synth"]},
         {"name": "feedback", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "reverb", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "mix", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "out", "role": "output_bus"},
         {"name": "wave_bank", "role": "dropdown", "options": ["A Sine harmonics", "B Triangle stacks", "C Drawbars", "D Triangle and saw", "E Bursts and formants", "F Formants", "G Digital and metal", "H Braids waves", "I FM 2:1", "J FM 1:0.5", "K FM 1:3", "L FM 1:8"]},
-        {"name": "wave_quality", "role": "dropdown", "options": ["4-bit", "6-bit", "7-bit", "16-bit"]}
+        {"name": "wave_quality", "role": "dropdown", "options": ["4-bit", "6-bit", "7-bit", "16-bit"]},
+        {"name": "wave_drift", "role": "value", "min": -1, "max": 1, "warp": "linear", "unit": ""},
+        {"name": "seed_mode", "role": "dropdown", "options": ["Patch grains", "Manual seeds", "Regular train", "Random train", "Clock divide or skip"]},
+        {"name": "seed_sync", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+        {"name": "seed_mono", "role": "dropdown", "options": ["Polyphonic grains", "Monophonic grains"]}
       ]
     },
     {
       "name": "eurorack.marbles",
       "display_name": "Repeating Random Sampler",
       "category": "Eurorack/Clocks",
-      "summary": "Three gates and three held voltages. Select a firmware gate model for jitter, gate width and clock ratios. Rate 0 follows the external clock. At halfway the random loop repeats. The three voltages follow the middle gate.",
+      "summary": "Three gates and three modulation outputs. Select an X/Y mode for clocked distributions, glide, shift registers and weighted scales. Y can use a separate bus.",
       "params": [
         {"name": "input_clock", "role": "input_bus"},
         {"name": "rate", "role": "value", "min": 0, "max": 32, "warp": "linear", "unit": "Hz"},
@@ -588,7 +609,30 @@
         {"name": "width_variation", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "clock_ratio", "role": "dropdown", "options": ["1:4", "1:3", "1:2", "2:3", "1:1", "3:2", "2:1", "3:1", "4:1"]},
         {"name": "input_reset", "role": "input_bus"},
-        {"name": "clock_range", "role": "dropdown", "options": ["Quarter speed", "Normal", "Quadruple speed"]}
+        {"name": "clock_range", "role": "dropdown", "options": ["Quarter speed", "Normal", "Quadruple speed"]},
+        {"name": "xy_mode", "role": "dropdown", "options": ["Original patch", "Identical", "Bump", "Tilt"]},
+        {"name": "clock_x", "role": "dropdown", "options": ["T1 / T2 / T3", "T1", "T2", "T3", "External X clock"]},
+        {"name": "input_x_clock", "role": "input_bus"},
+        {"name": "bias_x", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+        {"name": "steps_x", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+        {"name": "range_x", "role": "dropdown", "options": ["Narrow positive", "Positive", "Bipolar"]},
+        {"name": "deja_vu_x", "role": "dropdown", "options": ["Fresh", "Follow memory", "Locked"]},
+        {"name": "register_x", "role": "dropdown", "options": ["Random", "Register"]},
+        {"name": "register_note", "role": "value", "min": -60, "max": 60, "warp": "linear", "unit": "semitones"},
+        {"name": "input_register", "role": "input_bus"},
+        {"name": "scale", "role": "dropdown", "options": ["Major", "Minor", "Pentatonic", "Pelog", "Raag Bhairav", "Raag Shri", "User"]},
+        {"name": "spread_y", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+        {"name": "bias_y", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+        {"name": "steps_y", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+        {"name": "range_y", "role": "dropdown", "options": ["Narrow positive", "Positive", "Bipolar"]},
+        {"name": "ratio_y", "role": "dropdown", "options": ["1:64", "1:48", "1:32", "1:24", "1:16", "1:12", "1:8", "1:6", "1:4", "1:3", "1:2", "1:1"]},
+        {"name": "xy_units", "role": "dropdown", "options": ["Normalized", "Semitones"]},
+        {"name": "out_y", "role": "output_bus"},
+        {"name": "scale_edit", "role": "dropdown", "options": ["Play", "Learn", "Restore factory"]},
+        {"name": "learn_note", "role": "value", "min": -128, "max": 128, "warp": "linear", "unit": "semitones"},
+        {"name": "input_learn_note", "role": "input_bus"},
+        {"name": "learn_gate", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+        {"name": "input_learn_gate", "role": "input_bus"}
       ]
     },
     {
@@ -627,7 +671,7 @@
       "name": "eurorack.elements",
       "display_name": "Excited Modal Voice",
       "category": "Eurorack/Voices",
-      "summary": "Bow, blow, strike and external audio excite a stereo modal body. Select a noise strike, filtered mallet, two-pulse plectrum or stream of particle impacts.",
+      "summary": "Bow, blow, strike and external audio excite a modal body or strings. Ominous FM uses two modulated oscillators with independent audio inputs and moving stereo pickups.",
       "params": [
         {"name": "input_gate", "role": "input_bus"},
         {"name": "input_external", "role": "input_bus"},
@@ -639,12 +683,19 @@
         {"name": "brightness", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "damping", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "position", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
-        {"name": "space", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+        {"name": "space", "role": "value", "min": 0, "max": 2, "warp": "linear", "unit": ""},
         {"name": "out", "role": "output_bus"},
-        {"name": "strike_model", "role": "dropdown", "options": ["Noise strike", "Mallet", "Plectrum", "Particles"]},
+        {"name": "strike_model", "role": "dropdown", "options": ["Noise strike", "Mallet", "Plectrum", "Particles", "Sampled strike"]},
         {"name": "strike_shape", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "strike_timbre", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
-        {"name": "strike_signature", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""}
+        {"name": "strike_signature", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+        {"name": "voice", "role": "dropdown", "options": ["Patch", "Elements", "String", "Sympathetic strings", "Ominous FM"]},
+        {"name": "envelope_shape", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+        {"name": "bow_timbre", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+        {"name": "blow_shape", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+        {"name": "blow_timbre", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+        {"name": "strength", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+        {"name": "input_blow", "role": "input_bus"}
       ]
     }
   ]

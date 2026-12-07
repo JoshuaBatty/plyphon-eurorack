@@ -20,9 +20,17 @@ impl WaveSettings {
         } else {
             0.
         };
+        Self::at_frequency(
+            bank,
+            quality,
+            semitones_to_ratio(pitch) * 130.81 * rate.recip(),
+        )
+    }
+
+    pub(super) fn at_frequency(bank: f32, quality: f32, cycles_per_sample: f32) -> Self {
         Self {
             bank: bank.round().clamp(0., 11.) as u32,
-            frequency: (semitones_to_ratio(pitch) * 130.81 * rate.recip()).min(0.25),
+            frequency: cycles_per_sample.min(0.25),
             quantizer: [16., 64., 128., 65536.][quality.round().clamp(0., 3.) as usize],
         }
     }
@@ -33,6 +41,7 @@ impl WaveSettings {
         pan: f32,
         gain: f32,
         envelope: &Envelope,
+        fraction: f32,
     ) -> WavetableGrain {
         let index = if wave.is_finite() {
             wave.clamp(0., 1.) * 15.
@@ -44,6 +53,8 @@ impl WaveSettings {
             wave: self.bank * 16 + index as u32,
             blend: index.fract(),
             frequency: self.frequency,
+            phase: fraction * self.frequency,
+            env_phase: fraction * envelope.attack.recip(),
             scale: 1. / (self.frequency * 131072.),
             cutoff: (256. * self.frequency).min(1.),
             quantizer: self.quantizer,
@@ -51,7 +62,7 @@ impl WaveSettings {
             env_step: envelope.attack.recip(),
             ..WavetableGrain::zeroed()
         };
-        grain.previous = grain.read();
+        grain.previous = read_wave(grain.wave, grain.blend, grain.phase);
         grain
     }
 }
@@ -76,34 +87,40 @@ pub(crate) struct WavetableGrain {
     env_value: f32,
 }
 
-impl WavetableGrain {
-    fn read(&self) -> f32 {
-        let p = self.phase * 256.;
-        let at = |wave: u32| {
-            let start = wave as usize * 260 + p as usize;
-            let samples = WAVES.as_chunks::<2>().0;
-            let taps = std::array::from_fn(|i| f32::from(i16::from_le_bytes(samples[start + i])));
-            hermite(taps, p.fract())
-        };
-        let a = at(self.wave);
-        // The final wave has four interpolation guards but no following wave.
-        if self.blend == 0. {
-            a
-        } else {
-            a + (at(self.wave + 1) - a) * self.blend
-        }
+pub(super) fn read_wave(wave: u32, blend: f32, phase: f32) -> f32 {
+    let p = phase * 256.;
+    let at = |wave: u32| {
+        let start = wave as usize * 260 + p as usize;
+        let samples = WAVES.as_chunks::<2>().0;
+        let taps = std::array::from_fn(|i| f32::from(i16::from_le_bytes(samples[start + i])));
+        hermite(taps, p.fract())
+    };
+    let a = at(wave);
+    // The final wave has four interpolation guards but no following wave.
+    if blend == 0. {
+        a
+    } else {
+        a + (at(wave + 1) - a) * blend
     }
+}
 
+impl WavetableGrain {
     pub(crate) fn active(&self) -> bool {
         self.env_step > 0.
     }
 
-    pub(crate) fn render(&mut self, envelope: &Envelope, frozen: bool, output: &mut [f32; 2]) {
+    pub(crate) fn render(
+        &mut self,
+        envelope: &Envelope,
+        frozen: bool,
+        fade: f32,
+        output: &mut [f32; 2],
+    ) {
         self.phase += self.frequency;
         if self.phase >= 1. {
             self.phase -= 1.;
         }
-        let next = self.read();
+        let next = read_wave(self.wave, self.blend, self.phase);
         self.lp += self.cutoff * ((next - self.previous) * self.scale - self.lp);
         self.lp2 += self.cutoff * (self.lp - self.lp2);
         self.previous = next;
@@ -130,7 +147,7 @@ impl WavetableGrain {
             }
         }
         for (out, gain) in output.iter_mut().zip(self.gains) {
-            *out += sample * self.env_value * gain;
+            *out += sample * (self.env_value * fade) * gain;
         }
     }
 }

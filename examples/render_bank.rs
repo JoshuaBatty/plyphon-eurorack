@@ -22,8 +22,11 @@ fn stereo_input(rate: u32) -> Vec<f32> {
 fn patch(def: &mut SynthDef, alternate: bool) {
     for param in &mut def.params {
         let name = param.name.as_str();
-        // The reference patch leaves Plaits' optional velocity input unplugged.
-        if name.starts_with("input_") && name != "input_level" {
+        // Leave the optional note and velocity buses disconnected in these reference patches.
+        if matches!(name, "input_note" | "input_level") && param.default < 0. {
+            continue;
+        }
+        if name.starts_with("input_") {
             let pulse = ["clock", "gate", "strum", "trigger", "reset"]
                 .iter()
                 .any(|key| name.contains(key));

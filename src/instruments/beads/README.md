@@ -11,10 +11,59 @@ always play forward.
 The 32 shared grain slots use the patch's seed timing, duration in seconds
 and scatter for position and pan. Each wavetable grain sets its level
 from the overlap count when it starts. A full bank of active grains skips
-new seeds. The continuous dry wavetable oscillator and the hardware's
-voice-stealing scheduler are outside this port.
+new seeds.
+
+Set `source=3` for the continuous factory oscillator and grain mix. Turn
+`mix` from the dry oscillator to the seeded grain layer. Both pass through
+Beads' two limiters and modulated stereo reverb. The oscillator scans the
+chosen bank with `time`, fades for 25 ms on bank changes, and uses 4, 16,
+7 or 16 bits at the four quality settings. `wave_drift` adds a slow
+negative or faster positive random walk. Freeze pauses that motion. Pitch
+and mix ramp over twelve samples. This stage runs at 48 kHz and holds
+samples between clocks, averaging them over each host sample. The existing
+grain scheduler runs at the host rate when `seed_mode=0`.
+
+## Factory seeds
+
+With `source=3`, select the factory allocator with `seed_mode`. It renders
+32 grains at 48 kHz, applies overlap gain and stereo panning, and fades
+voices before stealing them. `seed_mono` crossfades one grain into the next.
+Freeze holds the grain and stealing envelopes while the waves continue.
+
+| `seed_mode` | `input_seed` behavior |
+| --- | --- |
+| 0 | Uses the existing patch scheduler. |
+| 1 | Each rising edge starts one grain. |
+| 2 | A rising edge starts a grain. A held gate repeats at `density` Hz. |
+| 3 | A held gate produces randomized intervals at the selected density. |
+| 4 | External clock. Below `seed_sync=0.48`, the divider selects 1, 2, 3, 4, 6, 8, 12 or 16. Above 0.52, pulses pass with increasing probability. The middle range skips every pulse. Fast periodic clocks engage the original smoothed audio-rate tracking. |
+
+`size` sets the grain duration in seconds. `scatter` randomizes the wave
+selected on each seed and sets its stereo spread. `wave_drift` controls the
+continuous oscillator separately. Its random sequence stays independent of
+grain activity so edits to seed timing preserve the dry output. Gate edges
+between native sample times latch until the next 48 kHz sample. Coincident
+random events follow sample order in the patch. The module batches its
+trigger and grain draws in groups of twelve.
 
 ## Reproduce the reference
+
+The seeded-synth fixture uses the original `Synth::Render` with seven
+patches. It includes all four seed timings, mono and polyphonic allocation,
+freeze, dry/wet mixing, and dense aligned seeds that engage both limiters.
+The driver converts duration and train frequency to seconds and Hz.
+The original test build prints its voice-stealing diagnostics on stdout.
+The stereo fixture is on stderr.
+
+```sh
+mkdir -p target
+c++ -std=gnu++14 -DTEST -O2 -ffp-contract=off -include cstdio -include cstring \
+  -I"$upstream" tests/reference/beads_allocator.cc "$upstream/beads/dsp/synth.cc" \
+  "$upstream/beads/dsp/trigger_generator.cc" "$upstream/beads/resources.cc" \
+  "$upstream/stmlib/utils/random.cc" "$upstream/stmlib/dsp/units.cc" -o target/beads-seeds
+target/beads-seeds 2>target/beads_allocator.txt
+diff -u tests/reference/beads_allocator.txt target/beads_allocator.txt
+```
 
 The fixture compares two overlapping grains with control changes during
 freeze. Its C++ driver runs the original grain over the original samples.
@@ -29,4 +78,16 @@ c++ -std=c++14 -DTEST -O2 -ffp-contract=off -I"$upstream" \
   "$upstream/stmlib/dsp/units.cc" -o target/beads-waves
 target/beads-waves > target/beads_wavetable.txt
 diff -u tests/reference/beads_wavetable.txt target/beads_wavetable.txt
+```
+
+The second fixture runs the original factory synth without grain triggers.
+It checks all four oscillator resolutions, bank fades, drift and stereo tails.
+
+```sh
+c++ -std=gnu++14 -DTEST -O2 -ffp-contract=off -include cstdio -include cstring \
+  -I"$upstream" tests/reference/beads_synth.cc "$upstream/beads/dsp/synth.cc" \
+  "$upstream/beads/dsp/trigger_generator.cc" "$upstream/beads/resources.cc" \
+  "$upstream/stmlib/utils/random.cc" "$upstream/stmlib/dsp/units.cc" -o target/beads-synth
+target/beads-synth > target/beads_synth.txt
+diff -u tests/reference/beads_synth.txt target/beads_synth.txt
 ```
