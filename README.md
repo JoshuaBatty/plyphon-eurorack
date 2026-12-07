@@ -40,7 +40,7 @@ routing. Panel voltages are represented by floating-point signals.
 
 | Original | Implemented signal path |
 | --- | --- |
-| [Rings](src/instruments/rings) | One modal or inharmonic string voice with strum and external excitation. The string has two pickups, dispersion, a curved bridge and a filtered noise pluck. Sympathetic strings, alternate modes and internal polyphony are pending. |
+| [Rings](src/instruments/rings) | Modal, inharmonic string and eight-string sympathetic models. Select **Sympathetic strings** (model 2) and tune the bank with Structure. The internal plucker feeds seven strings from the first string’s pickups. Select **External input** to drive all eight strings from audio. Both string models output two pickups. Separate tonic and note inputs, internal polyphony and alternate models (including quantized chords) are pending. |
 | [Shades](src/instruments/shades) | Original v3.0. Three attenuators or attenuverters, selectable reference jumpers and switched mix outputs. |
 | [Braids](src/instruments/braids) | Wavetable banks, wave map, FM, feedback FM, chaotic FM, triple ring modulation and digital toy. These seven models support oscillator sync. Other macro oscillators are pending. |
 | [Plaits](src/instruments/plaits) | Two-operator FM with sub output, or additive synthesis with 24 partials on the main output and eight organ drawbars on the auxiliary output. Other engines, trigger and low-pass gate are pending. |
@@ -73,7 +73,8 @@ For mixer control mappings, voltage scales and clipping levels, see the
 [mixer patch guide](src/dsp/mixer/README.md).
 The analogue paths implement signal behavior. Component tolerance, saturation
 and noise have not been measured against hardware. The sample-level firmware
-comparisons cover Rings modal and string impulse responses at 48 kHz, five
+comparisons cover Rings modal and string impulse responses and a seeded
+sympathetic pluck at 48 kHz, five
 fixed-point Braids models at 96 kHz and both Plaits harmonic outputs at its
 47,872.34 Hz hardware clock. These voice comparisons use selected samples.
 The clock tests compare Grids patterns at three clock resolutions and

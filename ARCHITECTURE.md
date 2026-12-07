@@ -37,8 +37,10 @@ Keep a new algorithm in the instrument that uses it. Move code to
 controls, routing and any differences in sound with the respective instruments.
 
 - Rings and Elements use the same [modal resonator](src/dsp/modal_resonator)
-  and tuning tables. Rings also owns a dispersive string. Its native unit
-  selects a voice before processing a block.
+  and tuning tables. Rings shares a filtered delay loop between its dispersive
+  string and eight sympathetic strings. Each nine-input Rings unit reserves
+  64 KiB for its eight delay lines when the graph is built. The original
+  eight-input layout still runs the modal and dispersive string models.
 - Clouds and Beads use the same [stereo grain buffer](src/dsp/grain_buffer).
   Each instrument owns its grain window. The buffer applies that window for
   the lifetime of each grain.

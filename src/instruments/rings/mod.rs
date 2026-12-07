@@ -1,9 +1,17 @@
-//! Dispersive digital waveguide with string and pickup outputs.
+//! Rings modal, dispersive string and sympathetic string voices.
+
+mod string_loop;
+mod sympathetic;
 
 use crate::dsp::{filter::Filter, modal_resonator::Resonator};
 use bytemuck::{Pod, Zeroable};
-use plyphon_unit::unit::{DoneAction, ProcessCtx, Unit};
+use plyphon_dsp::rate::Rate;
+use plyphon_unit::unit::registry::{BuildContext, UnitDef};
+use plyphon_unit::unit::{unit_spec, unit_spec_aux, BuiltUnit, DoneAction, ProcessCtx, Unit};
+use plyphon_unit::BuildError;
 use std::f32::consts::{FRAC_1_SQRT_2, PI};
+use string_loop::{StringLoop, StringSettings, LINE_LENGTH};
+use sympathetic::Sympathetic;
 
 const FILTER_SHIFT: &[u8; 257 * 4] = include_bytes!("tables/filter-shift.f32le");
 
@@ -87,38 +95,40 @@ impl Plucker {
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
 struct StringVoice {
-    string: [f32; 2048],
-    string_head: u32,
-    stretch: [f32; 1024],
-    stretch_head: u32,
+    string: [f32; LINE_LENGTH],
+    loop_state: StringLoop,
+    dispersion: Dispersion,
     plucker: Plucker,
     exciter: Filter,
-    loss_filter: Filter,
-    // Delay, pickup position, dispersion, filter delay compensation, FIR brightness and gain.
-    previous: [f32; 6],
-    fir: [f32; 2],
     input_dc: [f32; 2],
-    bridge_dc: [f32; 2],
-    curved_bridge: f32,
-    dispersion_noise: f32,
-    source_phase: f32,
-    pickups: [f32; 2],
-    previous_pickups: [f32; 2],
     seed: u32,
     gate: f32,
     peak: f32,
 }
 
-impl StringVoice {
-    fn reset(&mut self, rate: f32) {
-        *self = Self::zeroed();
-        self.seed = 0x21;
-        self.peak = 0.5;
-        self.previous[0] = rate / 220.;
-    }
+#[repr(C)]
+#[derive(Clone, Copy, Pod, Zeroable)]
+struct Dispersion {
+    stretch: [f32; 1024],
+    stretch_head: u32,
+    bridge_dc: [f32; 2],
+    curved_bridge: f32,
+    dispersion_noise: f32,
+    noise_filter: f32,
+    bridge_pole: f32,
+}
 
-    fn feedback(&mut self, delay: f32, dispersion: f32, noise_filter: f32, rate: f32) -> f32 {
-        let random = noise(&mut self.seed) / (0.2 + noise_filter);
+impl Dispersion {
+    fn feedback(
+        &mut self,
+        string: &[f32],
+        head: u32,
+        delay: f32,
+        dispersion: f32,
+        random: f32,
+    ) -> f32 {
+        let noise_filter = self.noise_filter;
+        let random = random / (0.2 + noise_filter);
         self.dispersion_noise += noise_filter * (random - self.dispersion_noise);
         let noise_amount = (4. * (dispersion - 0.75).max(0.)).powi(2) * 0.025;
         let bend = (-dispersion).max(0.);
@@ -129,17 +139,26 @@ impl StringVoice {
         let wave = if stretch >= 4. && main >= 4. {
             let gain = -0.618 * dispersion / (0.15 + dispersion.abs());
             let read = at(&self.stretch, self.stretch_head, stretch as i32);
-            let input = hermite(&self.string, self.string_head, main) + gain * read;
+            let input = hermite(string, head, main) + gain * read;
             write(&mut self.stretch, &mut self.stretch_head, input);
             read - gain * input
         } else {
-            hermite(&self.string, self.string_head, delay)
+            hermite(string, head, delay)
         };
-        let ac = dc_block(wave, &mut self.bridge_dc, 1. - 20. / rate);
+        let ac = dc_block(wave, &mut self.bridge_dc, self.bridge_pole);
         let wave = wave + bend * (ac - wave);
         let value = wave.abs() - 0.025;
         self.curved_bridge = (value.abs() + value) * if wave > 0. { 1. } else { -1.5 };
         wave
+    }
+}
+
+impl StringVoice {
+    fn reset(&mut self, rate: f32) {
+        *self = Self::zeroed();
+        self.seed = 0x21;
+        self.peak = 0.5;
+        self.loop_state.start(rate);
     }
 
     fn render(&mut self, ctx: &mut ProcessCtx<'_>) {
@@ -149,45 +168,13 @@ impl StringVoice {
         let brightness = ctx.ins.control(4).clamp(0., 1.);
         let damping = ctx.ins.control(5).clamp(0., 1.);
         let position = ctx.ins.control(6).clamp(0., 1.);
-        let delay = frequency.recip().clamp(4., 2044.);
-        // Below the range of the delay line, run it more slowly and resample
-        // the pickups. Carry the fractional clock and control ramps across blocks.
-        let mut ratio = (delay * frequency).min(1.);
-        if ratio >= 0.9999 {
-            self.source_phase = 1.;
-            ratio = 1.;
-        }
-        let rt60 = 0.07 * (8. * damping * (2. - damping)).exp2() * rate;
-        let mut gain = ((-120. * delay / ratio / rt60).max(-127.) / 12.).exp2();
-        let mut fir_brightness = brightness * brightness;
-        let mut cutoff = (24. + damping * damping * 48. + fir_brightness * 24.).min(84.);
-        let mut f = (frequency * (cutoff / 12.).exp2()).min(0.499);
-        let infinite = (20. * (damping - 0.95)).clamp(0., 1.);
-        gain += infinite * (1. - gain);
-        fir_brightness += infinite * (1. - fir_brightness);
-        f += infinite * (0.4999 - f);
-        cutoff += infinite * (128. - cutoff);
-        let x = PI * f;
-        let z = x * x;
-        let g = x
-            * (1.
-                + z * (0.3333314
-                    + z * (0.1333924 + z * (0.05337406 + z * (0.002900525 + z * 0.009516809)))));
-        self.loss_filter.configure(g, 0.5);
         let dispersion = if structure < 0.24 {
             (structure - 0.24) * 4.166
         } else {
             (structure - 0.26).max(0.) * 1.35135
         };
-        let targets = [
-            delay,
-            0.5 - 0.98 * (position - 0.5).abs(),
-            dispersion,
-            1. - crate::dsp::table(FILTER_SHIFT, cutoff),
-            fir_brightness,
-            gain,
-        ];
-        let noise_filter = ((brightness - 1.) * 4.).exp2();
+        self.dispersion.noise_filter = ((brightness - 1.) * 4.).exp2();
+        self.dispersion.bridge_pole = 1. - 20. / rate;
         let excitation_brightness = brightness * (2. - brightness);
         self.exciter.configure(
             dirty_cutoff(0.4 * ((excitation_brightness - 1.) * 9.).exp2()),
@@ -201,8 +188,18 @@ impl StringVoice {
         let Some((out, aux)) = ctx.outs.audio_pair(0, 1) else {
             return;
         };
-        let steps: [f32; 6] =
-            std::array::from_fn(|i| (targets[i] - self.previous[i]) / out.len().max(1) as f32);
+        self.loop_state.configure(
+            rate,
+            StringSettings {
+                frequency,
+                brightness,
+                damping,
+                position,
+                dispersion,
+            },
+            out.len(),
+            f32::exp2,
+        );
         for i in 0..out.len() {
             let gate = gates.get(i).copied().unwrap_or(gate_dc);
             if gate > 0. && self.gate <= 0. {
@@ -223,56 +220,75 @@ impl StringVoice {
                 &mut self.input_dc,
                 1. - 10. / rate,
             );
-            self.source_phase += ratio;
-            if self.source_phase > 1. {
-                self.source_phase -= 1.;
-                let [_, _, _, _, brightness, gain] = self.previous;
-                for (v, step) in self.previous.iter_mut().zip(steps) {
-                    *v += step;
-                }
-                let [delay, position, dispersion, compensation, _, _] = self.previous;
-                let wave = excitation
-                    + self.feedback(delay * compensation - 1., dispersion, noise_filter, rate);
-                let h0 = (1. + brightness) * 0.5;
-                let h1 = (1. - brightness) * 0.25;
-                let filtered = gain * (h0 * self.fir[0] + h1 * (wave + self.fir[1]));
-                self.fir = [wave, self.fir[0]];
-                let s = self.loss_filter.tick(filtered).1;
-                write(&mut self.string, &mut self.string_head, s);
-                self.previous_pickups = self.pickups;
-                self.pickups = [s, read(&self.string, self.string_head, delay * position)];
-            }
-            let pair = std::array::from_fn(|k| {
-                self.previous_pickups[k]
-                    + self.source_phase * (self.pickups[k] - self.previous_pickups[k])
-            });
-            [out[i], aux[i]] = crate::dsp::limit_pickups(pair, &mut self.peak);
+            let pair = self.loop_state.tick(
+                &mut self.string,
+                excitation,
+                |line, head, delay, dispersion| {
+                    self.dispersion
+                        .feedback(line, head, delay, dispersion, noise(&mut self.seed))
+                },
+            );
+            [out[i], aux[i]] = crate::dsp::limit_pickups(pair, &mut self.peak, 1.4);
         }
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
-pub(crate) struct ResonatorVoice {
+struct ResonatorVoice {
     modal: Resonator,
     string: StringVoice,
+    sympathetic: Sympathetic,
     model: u32,
+}
+
+/// Reserves the eight sympathetic delay lines for the extended input layout.
+pub(crate) struct Constructor;
+
+impl UnitDef for Constructor {
+    fn build(&self, ctx: &BuildContext<'_>) -> Result<BuiltUnit, BuildError> {
+        if ctx.rate != Rate::Audio {
+            return Err(BuildError::UnsupportedRate(ctx.rate));
+        }
+        if ctx.num_outputs != 2 {
+            return Err(BuildError::WrongInputCount);
+        }
+        match ctx.input_rates.len() {
+            8 => Ok(unit_spec(ResonatorVoice::zeroed())),
+            9 => Ok(unit_spec_aux(
+                ResonatorVoice::zeroed(),
+                sympathetic::STRINGS * size_of::<[f32; LINE_LENGTH]>(),
+                align_of::<f32>(),
+            )),
+            _ => Err(BuildError::WrongInputCount),
+        }
+    }
+}
+
+fn selected_model(ctx: &ProcessCtx<'_>) -> u32 {
+    let last = if ctx.ins.len() == 8 { 1. } else { 2. };
+    ctx.ins.control(7).round().clamp(0., last) as u32
 }
 
 impl Unit for ResonatorVoice {
     fn init(&mut self, ctx: &mut ProcessCtx<'_>) -> DoneAction {
-        self.model = u32::from(ctx.ins.control(7) >= 0.5);
+        self.model = selected_model(ctx);
         if self.model == 1 {
             self.string.reset(ctx.audio.sample_rate as f32);
+        }
+        if self.model == 2 {
+            self.sympathetic.reset(ctx);
         }
         self.modal.init(ctx)
     }
 
     fn process(&mut self, ctx: &mut ProcessCtx<'_>) -> DoneAction {
-        let model = u32::from(ctx.ins.control(7) >= 0.5);
+        let model = selected_model(ctx);
         if model != self.model {
             if model == 1 {
                 self.string.reset(ctx.audio.sample_rate as f32);
+            } else if model == 2 {
+                self.sympathetic.reset(ctx);
             } else {
                 self.modal = Resonator::zeroed();
                 let _ = self.modal.init(ctx);
@@ -282,7 +298,11 @@ impl Unit for ResonatorVoice {
         if model == 0 {
             self.modal.process(ctx)
         } else {
-            self.string.render(ctx);
+            if model == 2 {
+                self.sympathetic.render(ctx);
+            } else {
+                self.string.render(ctx);
+            }
             DoneAction::Nothing
         }
     }

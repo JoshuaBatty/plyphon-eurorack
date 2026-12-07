@@ -125,7 +125,7 @@ impl Unit for Resonator {
                 (y0, y1) = (coefficient * y0 - y1, y0);
                 pair[index % 2] += amplitude * filter.tick(excitation * 0.125).0;
             }
-            [odd[i], even[i]] = crate::dsp::limit_pickups(pair, &mut self.peak);
+            [odd[i], even[i]] = crate::dsp::limit_pickups(pair, &mut self.peak, 1.4);
         }
         self.position = position;
         DoneAction::Nothing
