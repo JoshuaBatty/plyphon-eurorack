@@ -284,7 +284,7 @@
       "name": "eurorack.frames",
       "display_name": "Four Lane Keyframer",
       "category": "Eurorack/Modulation",
-      "summary": "Frames. Morph four gain or CV lanes between two editable frames with independent transition curves. Outputs carry the four lanes and their mix. Poly LFO replaces the four gains with coupled wavetable oscillators. Frame sets their speed. Use silent inputs and Offset 1 for modulation signals.",
+      "summary": "Frames. Morph four gain lanes between two endpoints or up to 64 frames from a host buffer. Outputs carry the four lanes and their mix. Poly LFO replaces the four gains with coupled wavetable oscillators. Frame sets their speed. Use silent inputs and Offset 1 for modulation signals.",
       "params": [
         {"name": "input_a", "role": "input_bus"},
         {"name": "input_b", "role": "input_bus"},
@@ -309,7 +309,8 @@
         {"name": "lfo_shape", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "lfo_shape_spread", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "lfo_spread", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
-        {"name": "lfo_coupling", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""}
+        {"name": "lfo_coupling", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+        {"name": "frame_buffer", "role": "buffer", "unit": "index"}
       ]
     },
     {
@@ -360,12 +361,12 @@
       "name": "eurorack.peaks",
       "display_name": "Dual Trigger Processor",
       "category": "Eurorack/Modulation",
-      "summary": "Peaks-inspired dual processor. Each channel selects an envelope, resettable LFO, kick, snare or one of two original resonant drums. Bass drum and snare controls are shared by both channels. Gate duration holds the envelope sustain.",
+      "summary": "Peaks-inspired dual processor. Each channel selects an envelope, resettable LFO, kick, snare or an original bass drum, snare, hi-hat or FM drum. Bass drum and snare controls are shared by both channels. Gate duration holds the envelope sustain.",
       "params": [
         {"name": "input_trig_a", "role": "input_bus"},
         {"name": "input_trig_b", "role": "input_bus"},
-        {"name": "mode_a", "role": "dropdown", "options": ["Envelope", "LFO", "Kick", "Snare", "Resonant bass drum", "Resonant snare drum"]},
-        {"name": "mode_b", "role": "dropdown", "options": ["Envelope", "LFO", "Kick", "Snare", "Resonant bass drum", "Resonant snare drum"]},
+        {"name": "mode_a", "role": "dropdown", "options": ["Envelope", "LFO", "Kick", "Snare", "Resonant bass drum", "Resonant snare drum", "Hi-hat", "FM drum"]},
+        {"name": "mode_b", "role": "dropdown", "options": ["Envelope", "LFO", "Kick", "Snare", "Resonant bass drum", "Resonant snare drum", "Hi-hat", "FM drum"]},
         {"name": "attack", "role": "value", "min": 0.001, "max": 3, "warp": "linear", "unit": "s"},
         {"name": "decay", "role": "value", "min": 0.01, "max": 5, "warp": "linear", "unit": "s"},
         {"name": "sustain", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
@@ -380,7 +381,11 @@
         {"name": "sd_frequency", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "sd_tone", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "sd_snappy", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
-        {"name": "sd_decay", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""}
+        {"name": "sd_decay", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+        {"name": "fm_frequency", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+        {"name": "fm_amount", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+        {"name": "fm_decay", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+        {"name": "fm_color", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""}
       ]
     },
     {
@@ -489,7 +494,7 @@
         {"name": "frequency", "role": "value", "min": 8, "max": 16000, "warp": "exponential", "unit": "Hz"},
         {"name": "timbre", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "color", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
-        {"name": "model", "role": "dropdown", "options": ["Bank", "Map", "FM", "Feedback FM", "Chaotic FM", "Triple ring modulation", "Digital toy", "Harmonics (HARM)"]},
+        {"name": "model", "role": "dropdown", "options": ["Bank", "Map", "FM", "Feedback FM", "Chaotic FM", "Triple ring modulation", "Digital toy", "Harmonics (HARM)", "Digital low-pass", "Digital peak", "Digital band-pass", "Digital high-pass"]},
         {"name": "out", "role": "output_bus"}
       ]
     },
@@ -551,13 +556,14 @@
         {"name": "shape", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "scatter", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "reverse", "role": "dropdown", "options": ["Forward", "Reverse"]},
-        {"name": "source", "role": "dropdown", "options": ["Tape", "Oscillator", "Factory wavetable"]},
+        {"name": "source", "role": "dropdown", "options": ["Tape", "Oscillator", "Factory wavetable", "Factory wavetable synth"]},
         {"name": "feedback", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "reverb", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "mix", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "out", "role": "output_bus"},
         {"name": "wave_bank", "role": "dropdown", "options": ["A Sine harmonics", "B Triangle stacks", "C Drawbars", "D Triangle and saw", "E Bursts and formants", "F Formants", "G Digital and metal", "H Braids waves", "I FM 2:1", "J FM 1:0.5", "K FM 1:3", "L FM 1:8"]},
-        {"name": "wave_quality", "role": "dropdown", "options": ["4-bit", "6-bit", "7-bit", "16-bit"]}
+        {"name": "wave_quality", "role": "dropdown", "options": ["4-bit", "6-bit", "7-bit", "16-bit"]},
+        {"name": "wave_drift", "role": "value", "min": -1, "max": 1, "warp": "linear", "unit": ""}
       ]
     },
     {
