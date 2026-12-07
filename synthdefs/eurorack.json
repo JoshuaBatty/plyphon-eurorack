@@ -559,7 +559,20 @@
         {"name": "color", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "model", "role": "dropdown", "options": ["Bank", "Map", "FM", "Feedback FM", "Chaotic FM", "Triple ring modulation", "Digital toy", "Harmonics (HARM)", "Digital low-pass", "Digital peak", "Digital band-pass", "Digital high-pass", "CSAW", "Morph", "Saw / square", "Folded sine / triangle", "Buzz", "Square with sub", "Saw with sub", "Synced square", "Synced saw", "Triple saw", "Triple square", "Triple triangle", "Triple sine", "VOSIM", "Vowel", "Vowel filter bank", "Saw swarm", "Saw through comb", "Wavetable line", "Paraphonic wavetable", "Filtered noise", "Twin peaks noise", "Clocked noise", "Granular cloud", "Particle noise", "Digital modulation", "Morse code", "Struck bell", "Struck drum", "Kick", "Cymbal", "Snare", "Plucked strings", "Bowed string", "Blown reed", "Flute"]},
         {"name": "out", "role": "output_bus"},
-        {"name": "input_strike", "role": "input_bus"}
+        {"name": "input_strike", "role": "input_bus"},
+        {"name": "ad_attack", "role": "value", "min": 0, "max": 15, "warp": "linear", "unit": ""},
+        {"name": "ad_decay", "role": "value", "min": 0, "max": 15, "warp": "linear", "unit": ""},
+        {"name": "ad_vca", "role": "dropdown", "options": ["Off", "On"]},
+        {"name": "ad_pitch", "role": "value", "min": 0, "max": 15, "warp": "linear", "unit": ""},
+        {"name": "ad_timbre", "role": "value", "min": 0, "max": 15, "warp": "linear", "unit": ""},
+        {"name": "ad_color", "role": "value", "min": 0, "max": 15, "warp": "linear", "unit": ""},
+        {"name": "drift", "role": "value", "min": 0, "max": 4, "warp": "linear", "unit": ""},
+        {"name": "scale", "role": "dropdown", "options": ["Off", "Semitones", "Ionian", "Dorian", "Phrygian", "Lydian", "Mixolydian", "Aeolian", "Locrian", "Blues major", "Blues minor", "Pentatonic major", "Pentatonic minor", "Folk", "Japanese", "Gamelan", "Gypsy", "Arabian", "Flamenco", "Whole tone", "Pythagorean", "Eb/4", "E/4", "EA/4", "Bhairav", "Gunakri", "Marwa", "Shree", "Purvi", "Bilawal", "Yaman", "Kafi", "Bhimpalasree", "Darbari", "Rageshree", "Khamaj", "Mimal", "Parameshwari", "Rangeshwari", "Gangeshwari", "Kameshwari", "Pa Kafi", "Natbhairav", "M kauns", "Bairagi", "B todi", "Chandradeep", "Kaushik todi", "Jogeshwari"]},
+        {"name": "root", "role": "dropdown", "options": ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"]},
+        {"name": "signature", "role": "value", "min": 0, "max": 4, "warp": "linear", "unit": ""},
+        {"name": "signature_seed", "role": "value", "min": 0, "max": 16383, "warp": "linear", "unit": ""},
+        {"name": "sample_rate", "role": "dropdown", "options": ["4 kHz", "8 kHz", "16 kHz", "24 kHz", "32 kHz", "48 kHz", "96 kHz"]},
+        {"name": "resolution", "role": "dropdown", "options": ["2 bit", "3 bit", "4 bit", "6 bit", "8 bit", "12 bit", "16 bit"]}
       ]
     },
     {

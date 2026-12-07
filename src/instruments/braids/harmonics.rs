@@ -113,6 +113,17 @@ impl Harmonics {
         self.frame = (self.frame + 1) % 24;
     }
 
+    pub(super) fn native(
+        &mut self,
+        knobs: (i32, i32, i32),
+        reset: bool,
+        next_edge: impl FnOnce() -> Option<bool>,
+    ) -> i32 {
+        self.pending |= u32::from(reset);
+        self.tick(knobs, next_edge);
+        self.output
+    }
+
     pub(super) fn render(&mut self, ctx: &mut ProcessCtx<'_>, last_gate: &mut f32) {
         let knobs = controls(ctx);
         let rate = ctx.audio.sample_rate.max(1.);
@@ -133,16 +144,24 @@ impl Harmonics {
                 let (tick, width) =
                     crate::dsp::held_sample_width(&mut self.remaining, rate, &mut left);
                 if tick {
-                    self.tick(knobs, || {
-                        let next = i.saturating_add(((offset + rate) / RATE) as usize);
-                        let rose = (i + 1..=next.min(frames - 1))
-                            .any(|j| gate(j) > 0. && gate(j - 1) <= 0.);
-                        (rose || next < frames).then_some(rose)
-                    });
+                    self.tick(knobs, || following_edge(i, frames, offset, rate, gate));
                 }
                 sum += width * f64::from(self.output);
             }
             *sample = (sum / (RATE * 32768.)) as f32;
         }
     }
+}
+
+/// Locates a sync transition in the second native sample of an interpolation pair.
+pub(super) fn following_edge(
+    i: usize,
+    frames: usize,
+    offset: f64,
+    rate: f64,
+    gate: impl Fn(usize) -> f32,
+) -> Option<bool> {
+    let next = i.saturating_add(((offset + rate) / RATE) as usize);
+    let rose = (i + 1..=next.min(frames - 1)).any(|j| gate(j) > 0. && gate(j - 1) <= 0.);
+    (rose || next < frames).then_some(rose)
 }

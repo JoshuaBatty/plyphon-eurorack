@@ -125,6 +125,24 @@ impl Synthesis {
         }
     }
 
+    pub(super) fn native(
+        &mut self,
+        model: u32,
+        frame: u32,
+        controls: (i32, i32, i32),
+        sync: bool,
+        strike: bool,
+        line: &mut [i16],
+    ) -> i32 {
+        self.frame = frame;
+        if frame == 0 {
+            self.strike |= u32::from(strike);
+            self.update_model(model, controls.0, controls.1, controls.2, line);
+        }
+        self.pending = u32::from(sync);
+        self.sample(model, line)
+    }
+
     pub(super) fn render(&mut self, ctx: &mut ProcessCtx<'_>, last_gate: &mut f32, model: u32) {
         let (pitch, timbre, color) = controls(ctx);
         let rate = ctx.audio.sample_rate.max(1.);
