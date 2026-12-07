@@ -3,10 +3,13 @@
 use bytemuck::{Pod, Zeroable};
 
 mod allocator;
+mod record_grains;
+pub(crate) mod recorder;
 mod reverb;
 mod seed_clock;
 pub(crate) mod synth;
 mod wavetable;
+mod wow;
 pub(crate) use wavetable::{WaveSettings, WavetableGrain};
 
 #[repr(C)]
@@ -52,6 +55,29 @@ impl Envelope {
             (t, t.powi(4))
         };
         Some(self.curve(t, base))
+    }
+
+    fn sample(&self, stage: &mut u32, phase: &mut f32, step: &mut f32) -> f32 {
+        let value = match *stage {
+            0 => self.curve(*phase, *phase),
+            1 => 1.,
+            _ => {
+                let t = 1. - *phase;
+                self.curve(t, (t * t) * (t * t))
+            }
+        };
+        *phase += *step;
+        if *phase >= 1. {
+            let carry = (*phase - 1.) / *step;
+            *stage += 1;
+            *step = match *stage {
+                1 => self.sustain.recip(),
+                2 => self.release.recip(),
+                _ => 0.,
+            };
+            *phase = carry * *step;
+        }
+        value
     }
 
     fn curve(&self, t: f32, base: f32) -> f32 {

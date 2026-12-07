@@ -140,7 +140,7 @@ impl Processor {
                 tape[self.write as usize] = pair.map(|x| {
                     let pcm = (x * if fast { 32767. } else { 32768. }) as i16;
                     if p.low {
-                        super::mulaw_pcm(pcm)
+                        crate::dsp::mulaw_pcm(pcm)
                     } else {
                         f32::from(pcm) / 32768.
                     }

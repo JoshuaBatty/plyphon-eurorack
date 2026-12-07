@@ -330,3 +330,91 @@ fn first_factory_wave_tracks_the_root_and_octave_at_host_rates() {
         }
     }
 }
+
+#[test]
+fn native_record_media_match_the_stereo_feedback_and_tape_modulation() {
+    use plyphon::{AddAction, Options, ROOT_GROUP_ID};
+    use plyphon_eurorack::{register, SYNTHDEFS};
+    let input: Vec<_> = (0..36096)
+        .flat_map(|n| {
+            [
+                ((n * 7 + n / 19) % 1021 - 510) as f32 / 1024.,
+                ((n * 19 + n / 53) % 509 - 254) as f32 / 512.,
+                f32::from(n >= 7 && (n - 7) % 373 < 4),
+            ]
+        })
+        .collect();
+    for patch in 0..8 {
+        let quality = 1 + patch % 4;
+        let rate = [48000., 32000., 48000., 24000.][quality - 1];
+        let (mut host, mut events, mut world) = plyphon::engine(Options {
+            sample_rate: rate,
+            block_size: 32,
+            input_channels: 3,
+            output_channels: 2,
+            ..Default::default()
+        });
+        register(host.registry_mut());
+        let (mut def, _, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
+            .unwrap()
+            .into_iter()
+            .find(|(d, _, _)| d.name == "eurorack.beads")
+            .unwrap();
+        for (name, x) in [
+            ("input_left", 2.),
+            ("input_right", 3.),
+            ("input_seed", 4.),
+            ("record_quality", quality as f32),
+            ("record_mono", f32::from(patch >= 4)),
+            ("seed_mode", 1.),
+            ("time", 0.005),
+            ("pitch", 3.125),
+            ("size", if patch % 2 == 1 { 0.28 } else { 0.7 }),
+            ("shape", 0.57),
+            ("scatter", 0.),
+            ("feedback", 0.84),
+            ("reverb", 0.31),
+            ("mix", 0.77),
+        ] {
+            let i = def.param_index(name).unwrap();
+            def.params[i].default = x;
+        }
+        let freeze = def.param_index("freeze").unwrap();
+        host.add_synthdef(def);
+        let node = host
+            .synth_new("eurorack.beads", ROOT_GROUP_ID, AddAction::Tail)
+            .unwrap();
+        let mut out = vec![0.; 36096 * 2];
+        for (start, end) in [(0, 18432), (18432, 21504), (21504, 36096)] {
+            host.set_control(node, freeze, f32::from(start == 18432))
+                .unwrap();
+            world.fill_duplex(
+                &mut out[start * 2..end * 2],
+                2,
+                &input[start * 3..end * 3],
+                3,
+            );
+        }
+        while let Some(e) = events.poll() {
+            assert!(!matches!(e, plyphon::Event::SynthFailed { .. }), "{e:?}");
+        }
+        let mut checked = 0;
+        for row in include_str!("../reference/beads_record.txt").lines() {
+            let v: Vec<f32> = row.split_whitespace().map(|x| x.parse().unwrap()).collect();
+            if v[0] as usize != patch {
+                continue;
+            }
+            checked += 1;
+            let n = v[1] as usize;
+            for ch in 0..2 {
+                let a = out[(n + 12) * 2 + ch];
+                assert!(
+                    (a - v[ch + 2]).abs() < 0.00015,
+                    "patch {patch} frame {n} channel {ch}: {a} vs {}",
+                    v[ch + 2]
+                );
+            }
+        }
+        assert_eq!(checked, 84);
+    }
+}

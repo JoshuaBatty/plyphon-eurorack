@@ -9,6 +9,7 @@ pub(super) fn uniform(state: &mut u32) -> f32 {
 #[derive(Clone, Copy, Pod, Zeroable)]
 #[repr(C)]
 pub(super) struct SeedClock {
+    rate: f32,
     phase: f32,
     frequency: f32,
     target: f32,
@@ -29,10 +30,11 @@ pub(super) struct Seed {
 }
 
 impl SeedClock {
-    pub(super) fn init(&mut self) {
-        self.elapsed = 24000;
-        self.timeout = 192000;
-        self.frequency = 1. / 24000.;
+    pub(super) fn init(&mut self, rate: f32) {
+        self.rate = rate;
+        self.elapsed = (rate * 0.5) as u32;
+        self.timeout = (rate * 4.) as u32;
+        self.frequency = 1. / self.elapsed as f32;
         self.target = self.frequency;
         self.ratio = 1.;
         self.glide = 1.;
@@ -68,7 +70,7 @@ impl SeedClock {
                 if !random {
                     self.ratio = 1.;
                 }
-                let f = (hz / 48000. * self.ratio).clamp(0., 0.25);
+                let f = (hz / self.rate * self.ratio).clamp(0., 0.25);
                 if gate {
                     self.phase += f;
                 }
@@ -122,9 +124,10 @@ impl SeedClock {
                 self.pulses = 0;
                 self.phase = 0.;
             }
-            self.timeout = 192000.max(self.elapsed.saturating_mul(4));
-            self.audio_rate =
-                u32::from(self.elapsed < 1000 + 8 * self.audio_rate && probability >= 1.);
+            self.timeout = ((self.rate * 4.) as u32).max(self.elapsed.saturating_mul(4));
+            self.audio_rate = u32::from(
+                self.elapsed < (self.rate / 48.) as u32 + 8 * self.audio_rate && probability >= 1.,
+            );
             accepted = uniform(rng) < probability && self.pulses.is_multiple_of(division);
             if accepted {
                 let f = 1. / self.elapsed.max(1) as f32;
@@ -140,7 +143,7 @@ impl SeedClock {
                     self.glide = if no_glide {
                         1.
                     } else {
-                        self.elapsed as f32 * (1. / 48000.)
+                        self.elapsed as f32 * (1. / self.rate)
                     };
                     self.previous_division = division;
                 } else {
