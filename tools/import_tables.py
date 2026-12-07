@@ -27,13 +27,15 @@ def import_tables(source):
     tables = {}
     resources = {
         module: (source / module / "resources.cc").read_text(encoding="utf-8")
-        for module in ("rings", "braids", "plaits", "grids", "marbles", "warps", "peaks", "edges", "streams", "frames", "yarns")
+        for module in ("rings", "braids", "plaits", "grids", "marbles", "warps", "peaks", "edges", "streams", "frames", "yarns", "tides")
     }
     for module, name, destination, fmt in [
         ("yarns", "lut_oscillator_increments", "instruments/yarns/tables/increments.u32le", "97I"),
         ("yarns", "wav_sine", "instruments/yarns/tables/sine.i16le", "1025h"),
         ("edges", "lut_res_oscillator_increments", "instruments/edges/tables/increments.u16le", "97H"),
         ("streams", "lut_log2", "instruments/streams/tables/log2.u32le", "257I"),
+        ("tides", "wav_unipolar_fold", "instruments/tides/tables/unipolar-fold.i16le", "1025h"),
+        ("tides", "wav_bipolar_fold", "instruments/tides/tables/bipolar-fold.i16le", "1025h"),
         ("peaks", "lut_svf_cutoff", "instruments/peaks/tables/svf-cutoff.u16le", "257H"),
         ("peaks", "lut_svf_damp", "instruments/peaks/tables/svf-damp.u16le", "257H"),
         ("marbles", "lut_logit", "instruments/marbles/tables/logit.f32le", "257f"),
@@ -56,6 +58,12 @@ def import_tables(source):
         else:
             values = [int(word.removesuffix("UL"), 0) for word in words]
         tables[destination] = struct.pack("<" + fmt, *values)
+
+    # The Tides output filter reads only the upper 16 bits of each coefficient.
+    cutoff = read_table(resources["tides"], "lut_cutoff")
+    tables["instruments/tides/tables/cutoff.u16le"] = struct.pack(
+        "<513H", *(int(word, 0) >> 16 for word in cutoff)
+    )
 
     shapes = ("in_quartic", "out_quartic", "in_out_sine", "in_out_bounce")
     tables["instruments/frames/tables/easing.u16le"] = b"".join(

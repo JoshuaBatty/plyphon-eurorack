@@ -54,3 +54,29 @@ pub(crate) fn inlet(ctx: &plyphon_unit::unit::ProcessCtx<'_>, port: usize, sampl
         .copied()
         .unwrap_or_else(|| ctx.ins.control(port))
 }
+
+/// Returns whether a native sample starts here and how long to hold it.
+/// One host sample spans `native_rate` time units, one native sample `host_rate`.
+/// Set `left` to the native rate at each host sample and carry `remaining` across calls.
+pub(crate) fn held_sample_width(
+    remaining: &mut f64,
+    host_rate: f64,
+    left: &mut f64,
+) -> (bool, f64) {
+    let tick = *remaining == 0.;
+    if tick {
+        *remaining = host_rate;
+    }
+    let width = left.min(*remaining);
+    *remaining -= width;
+    *left -= width;
+    (tick, width)
+}
+
+/// Interpolates a signed 1,024-sample waveform with a guard sample at the end.
+pub(crate) fn wave_1024(table: &[u8; 1025 * 2], phase: u32) -> i32 {
+    let index = (phase >> 22) as usize;
+    let at = |i: usize| i32::from(i16::from_le_bytes([table[2 * i], table[2 * i + 1]]));
+    let a = at(index);
+    a + (((at(index + 1) - a) * ((phase >> 6) & 65535) as i32) >> 16)
+}

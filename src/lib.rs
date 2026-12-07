@@ -56,6 +56,7 @@ pub const METADATA: &[u8] = include_bytes!("../synthdefs/eurorack.json");
 const BASS_DRUM: &str = "EurorackBassDrum";
 const EDGES_NOISE: &str = "EurorackEdgesNoise";
 const YARNS_VOICE: &str = "EurorackYarnsVoice";
+const TIDES_OUTPUT: &str = "EurorackTidesOutput";
 const FRAME_CURVES: &str = "EurorackFrameCurves";
 const BLADES_CELL: &str = "EurorackBladesCell";
 const RIPPLES: &str = "EurorackRipples";
@@ -97,6 +98,7 @@ pub const UNITS: &[&str] = &[
     STREAMS_GAIN,
     FRAME_CURVES,
     YARNS_VOICE,
+    TIDES_OUTPUT,
 ];
 
 /// Adds the collection's native unit generators to a host's registry.
@@ -113,6 +115,7 @@ pub fn register(registry: &mut UnitRegistry) {
             initial: || instruments::frames::Curves,
         }),
     );
+    install::<instruments::tides::OutputStage>(registry, TIDES_OUTPUT, &[7], 2);
     install::<instruments::warps::CrossMod>(registry, CROSS_MOD, &[5], 1);
     install::<instruments::peaks::BassDrum>(registry, BASS_DRUM, &[6], 1);
     install::<instruments::blades::Cell>(registry, BLADES_CELL, &[6], 1);

@@ -2,7 +2,7 @@
   "name": "eurorack.tides",
   "display_name": "Tidal Function",
   "category": "Eurorack/Modulation",
-  "summary": "Original Tides-style function generator. Slope moves the peak, shape bends the rise and fall, and smoothness filters or folds the result. Outputs are unipolar, bipolar, high and low gates.",
+  "summary": "Original Tides-style function generator. Slope moves the peak, shape bends the rise and fall, and smoothness filters or folds the result. The original output stage applies separate unipolar and bipolar fold curves to this ramp. Outputs are unipolar, bipolar, high and low gates.",
   "params": [
     {"name": "input_trigger", "role": "input_bus"},
     {"name": "frequency", "role": "value", "min": 0.02, "max": 4000, "warp": "exponential", "unit": "Hz"},
@@ -10,6 +10,7 @@
     {"name": "shape", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
     {"name": "smoothness", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
     {"name": "mode", "role": "dropdown", "options": ["Cycle", "Triggered"]},
-    {"name": "out", "role": "output_bus"}
+    {"name": "out", "role": "output_bus"},
+    {"name": "output_stage", "role": "dropdown", "options": ["Classic", "Original Tides filter and folder"]}
   ]
 }

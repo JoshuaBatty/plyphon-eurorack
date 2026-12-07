@@ -124,14 +124,12 @@ impl Unit for BassDrum {
             let mut left = DRUM_RATE;
             let mut sum = 0.;
             while left > 0. {
-                if self.remaining == 0. {
+                let (tick, width) =
+                    crate::dsp::held_sample_width(&mut self.remaining, rate, &mut left);
+                if tick {
                     self.tick(&settings);
-                    self.remaining = rate;
                 }
-                let width = left.min(self.remaining);
                 sum += width * f64::from(self.output.clamp(-32768, 32767));
-                self.remaining -= width;
-                left -= width;
             }
             *sample = (sum / (DRUM_RATE * 32768.)) as f32;
         }
