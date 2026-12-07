@@ -2,13 +2,13 @@
   "name": "eurorack.braids",
   "display_name": "Macro Wavetable",
   "category": "Eurorack/Voices",
-  "summary": "Scan wavetables, modulate sine oscillators or decimate a bit-masked saw. Timbre and color set the two model parameters. A rising gate syncs the oscillator.",
+  "summary": "Scan wavetables, modulate sine oscillators, decimate a bit-masked saw or mix twelve harmonics. In HARM, Timbre moves the spectral peak and Color sets its width and a second peak. A rising gate syncs the oscillator.",
   "params": [
     {"name": "input_sync", "role": "input_bus"},
     {"name": "frequency", "role": "value", "min": 8, "max": 16000, "warp": "exponential", "unit": "Hz"},
     {"name": "timbre", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
     {"name": "color", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
-    {"name": "model", "role": "dropdown", "options": ["Bank", "Map", "FM", "Feedback FM", "Chaotic FM", "Triple ring modulation", "Digital toy"]},
+    {"name": "model", "role": "dropdown", "options": ["Bank", "Map", "FM", "Feedback FM", "Chaotic FM", "Triple ring modulation", "Digital toy", "Harmonics (HARM)"]},
     {"name": "out", "role": "output_bus"}
   ]
 }

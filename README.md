@@ -42,7 +42,7 @@ routing. Panel voltages are represented by floating-point signals.
 | --- | --- |
 | [Rings](src/instruments/rings) | Modal, inharmonic string and eight-string sympathetic models. Select **Sympathetic strings** (model 2) and tune the bank with Structure. The internal plucker feeds seven strings from the first string’s pickups. Select **External input** to drive all eight strings from audio. Both string models output two pickups. Separate tonic and note inputs, internal polyphony and alternate models (including quantized chords) are pending. |
 | [Shades](src/instruments/shades) | Original v3.0. Three attenuators or attenuverters, selectable reference jumpers and switched mix outputs. |
-| [Braids](src/instruments/braids) | Wavetable banks, wave map, FM, feedback FM, chaotic FM, triple ring modulation and digital toy. These seven models support oscillator sync. Other macro oscillators are pending. |
+| [Braids](src/instruments/braids) | Wavetable banks, wave map, FM, feedback FM, chaotic FM, triple ring modulation, digital toy and **Harmonics (HARM)** (model 7). All eight support oscillator sync. HARM mixes twelve sine partials. Timbre moves the main spectral peak. Color sets the peak width and the level of a second peak. HARM runs on the original 96 kHz clock. Other macro oscillators are pending. |
 | [Plaits](src/instruments/plaits) | Two-operator FM with sub output, 24 additive partials with an eight-drawbar organ, or **Waveshaping** (model 2). In Waveshaping, Morph skews a triangle, Harmonics blends five transfer curves and Timbre drives two wavefolders. The auxiliary output blends a sine with the second folder. The low-pass gate defaults to **Open**. Route a pulse to `input_lpg` and select **Trigger** for a pluck, or select **Level CV** to control both outputs with a 0–1 amplitude signal. Decay sets the release and LPG colour opens the filter. Other engines and internal pitch, timbre and morph envelopes are pending. |
 | [Grids](src/instruments/grids) | Original drum map and Euclidean patterns. Choose one step per edge or 4, 8 or 24 clock pulses per quarter note. Outputs can follow the clock gate or emit 1 ms triggers. The internal BPM clock supports swing. The host supplies MIDI clocks and tap tempo. |
 | [Marbles](src/instruments/marbles) | Seven T gate models, jitter, variable gate widths, external clock recovery, division and multiplication. The original patch mode remains the default. Three held CVs follow T2. The X/Y voltage models, Y output and scale learning are pending. |
@@ -74,10 +74,13 @@ For mixer control mappings, voltage scales and clipping levels, see the
 The analogue paths implement signal behavior. Component tolerance, saturation
 and noise have not been measured against hardware. The sample-level firmware
 comparisons cover Rings modal and string impulse responses and a seeded
-sympathetic pluck at 48 kHz, five
+sympathetic pluck at 48 kHz, six
 fixed-point Braids models at 96 kHz and both Plaits harmonic and waveshaping outputs at its
 47,872.34 Hz hardware clock, including trigger and level-controlled low-pass
-gate responses. These voice comparisons use selected samples.
+gate responses. The HARM comparison covers complete renders through changes in pitch,
+spectral peaks and sync. The other voice comparisons use selected samples.
+HARM consumes sync flags in two-sample pairs. When the second flag arrives in a
+later host callback, the reset takes effect on that second sample.
 The clock tests compare Grids patterns at three clock resolutions and
 Marbles T gate streams at 32 kHz with the firmware cores. Branches advances
 its random generator once per host sample. Marbles emits gates as soon as
