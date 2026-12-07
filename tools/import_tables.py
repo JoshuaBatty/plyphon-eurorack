@@ -38,6 +38,8 @@ def import_tables(source):
         ("yarns", "lut_oscillator_increments", "dsp/tables/oscillator-48k.u32le", "97I"),
         ("yarns", "wav_sine", "instruments/yarns/tables/sine.i16le", "1025h"),
         ("yarns", "lut_consonance", "instruments/yarns/tables/consonance.u16le", "1536H"),
+        ("yarns", "lut_arpeggiator_patterns", "instruments/yarns/tables/arp-patterns.u16le", "22H"),
+        ("yarns", "lut_euclidean", "instruments/yarns/tables/euclidean.u32le", "1024I"),
         ("edges", "lut_res_oscillator_increments", "instruments/edges/tables/increments.u16le", "97H"),
         ("streams", "lut_log2", "instruments/streams/tables/log2.u32le", "257I"),
         ("tides", "wav_unipolar_fold", "instruments/tides/tables/unipolar-fold.i16le", "1025h"),
