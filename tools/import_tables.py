@@ -46,6 +46,7 @@ def import_tables(source):
         ("peaks", "lut_raised_cosine", "instruments/peaks/tables/raised-cosine.u16le", "257H"),
         ("peaks", "lut_gravity", "instruments/peaks/tables/gravity.u16le", "257H"),
         ("peaks", "lut_delay_times", "instruments/peaks/tables/pulse-delay.u16le", "257H"),
+        ("peaks", "wav_digits", "instruments/peaks/tables/digits.u8", "36824B"),
         ("peaks", "wav_sine", "instruments/peaks/tables/sine.i16le", "1025h"),
         ("peaks", "wav_overdrive", "instruments/peaks/tables/overdrive.i16le", "1025h"),
         ("peaks", "lut_env_expo", "instruments/peaks/tables/expo.u16le", "257H"),

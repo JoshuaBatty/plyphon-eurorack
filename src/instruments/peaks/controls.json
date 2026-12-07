@@ -6,8 +6,8 @@
   "params": [
     {"name": "input_trig_a", "role": "input_bus"},
     {"name": "input_trig_b", "role": "input_bus"},
-    {"name": "mode_a", "role": "dropdown", "options": ["Envelope", "LFO", "Kick", "Snare", "Resonant bass drum", "Resonant snare drum", "Hi-hat", "FM drum", "Pulse shaper", "Pulse randomizer", "Bouncing ball", "Four-step sequencer", "Original ADSR", "Shapeable LFO", "Tap LFO"]},
-    {"name": "mode_b", "role": "dropdown", "options": ["Envelope", "LFO", "Kick", "Snare", "Resonant bass drum", "Resonant snare drum", "Hi-hat", "FM drum", "Pulse shaper", "Pulse randomizer", "Bouncing ball", "Four-step sequencer", "Original ADSR", "Shapeable LFO", "Tap LFO"]},
+    {"name": "mode_a", "role": "dropdown", "options": ["Envelope", "LFO", "Kick", "Snare", "Resonant bass drum", "Resonant snare drum", "Hi-hat", "FM drum", "Pulse shaper", "Pulse randomizer", "Bouncing ball", "Four-step sequencer", "Original ADSR", "Shapeable LFO", "Tap LFO", "Number station tones", "Number station digits"]},
+    {"name": "mode_b", "role": "dropdown", "options": ["Envelope", "LFO", "Kick", "Snare", "Resonant bass drum", "Resonant snare drum", "Hi-hat", "FM drum", "Pulse shaper", "Pulse randomizer", "Bouncing ball", "Four-step sequencer", "Original ADSR", "Shapeable LFO", "Tap LFO", "Number station tones", "Number station digits"]},
     {"name": "attack", "role": "value", "min": 0.001, "max": 3, "warp": "linear", "unit": "s"},
     {"name": "decay", "role": "value", "min": 0.01, "max": 5, "warp": "linear", "unit": "s"},
     {"name": "sustain", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
