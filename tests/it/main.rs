@@ -12,6 +12,7 @@ mod resonator;
 mod stages;
 mod streams;
 mod tides;
+mod tides2;
 mod voices;
 mod warps;
 mod yarns;
