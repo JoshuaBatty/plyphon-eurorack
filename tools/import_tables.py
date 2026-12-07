@@ -37,6 +37,7 @@ def import_tables(source):
         ("frames", "wt_lfo_waveforms", "instruments/frames/tables/lfo-waves.u8", "4626B"),
         ("yarns", "lut_oscillator_increments", "dsp/tables/oscillator-48k.u32le", "97I"),
         ("yarns", "wav_sine", "instruments/yarns/tables/sine.i16le", "1025h"),
+        ("edges", "lut_res_timer_count", "instruments/edges/tables/timer-count.u16le", "97H"),
         ("edges", "lut_res_oscillator_increments", "instruments/edges/tables/increments.u16le", "97H"),
         ("streams", "lut_log2", "instruments/streams/tables/log2.u32le", "257I"),
         ("tides", "wav_unipolar_fold", "instruments/tides/tables/unipolar-fold.i16le", "1025h"),

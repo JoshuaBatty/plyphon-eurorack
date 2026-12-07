@@ -186,3 +186,105 @@ fn two_input_edges_noise_unit_keeps_its_original_render() {
     world.fill_duplex(&mut out, 4, &[0.; 1024], 1);
     assert_eq!(out.as_slice(), render(6, 330., 48000., 64, 1024));
 }
+
+#[test]
+fn timer_pulses_match_counter_overflow_with_and_without_sync() {
+    // The original 32 MHz clock divided by eight gives 80 ticks per 50 kHz sample.
+    // The original timer table at MIDI notes 69, 76 and 81 gives these periods.
+    let periods = [4545, 3033, 2272];
+    let compares = [4545 * 128 / 256, 3033 * 192 / 256, 2272 * 224 / 256];
+    let frames = 16384;
+    let gates: Vec<_> = (0..frames)
+        .flat_map(|i| {
+            [
+                f32::from(!(1100..2400).contains(&i)),
+                f32::from(i % 2900 < 2511),
+                f32::from(i < 8000),
+                f32::from(i % 391 < 97),
+            ]
+        })
+        .collect();
+    for mode in [1, 2] {
+        let patch = [
+            ("freq_a", 440.),
+            ("freq_b", 659.2551),
+            ("freq_c", 880.),
+            ("pulse_mode", mode as f32),
+            ("input_gate_a", 4.),
+            ("input_gate_b", 5.),
+            ("input_gate_c", 6.),
+            ("input_gate_d", 7.),
+        ];
+        let rendered = super::collection::render_configured(
+            "eurorack.edges",
+            &patch,
+            &gates,
+            4,
+            4,
+            50000.,
+            32,
+        );
+        let mut counters = [0; 3];
+        for (frame, actual) in rendered.as_chunks::<4>().0.iter().enumerate() {
+            let mut high = [0; 3];
+            for _ in 0..80 {
+                for lane in 0..3 {
+                    high[lane] += i32::from(
+                        (compares[lane]..(2 * periods[lane] - compares[lane]))
+                            .contains(&counters[lane]),
+                    );
+                    counters[lane] = (counters[lane] + 1) % (2 * periods[lane]);
+                }
+                if mode == 2 && counters[0] == 0 {
+                    counters[1] = 0;
+                }
+            }
+            for lane in 0..3 {
+                let expected = 0.2 * (2. * high[lane] as f32 / 80. - 1.) * gates[4 * frame + lane];
+                assert!(
+                    (actual[lane] - expected).abs() < 0.00001,
+                    "mode {mode} frame {frame} lane {lane}: {} vs {expected}",
+                    actual[lane]
+                );
+            }
+            if gates[4 * frame + 3] == 0. {
+                assert_eq!(actual[3], 0.);
+            }
+        }
+    }
+}
+
+#[test]
+fn gated_digital_voice_holds_phase_and_each_timer_is_block_independent() {
+    let gates: Vec<_> = (0..12288)
+        .map(|i| f32::from(!(2048..4096).contains(&i)))
+        .collect();
+    for rate in [44100., 48000., 96000.] {
+        let params = [("pulse_mode", 2.), ("wave", 8.), ("input_gate_d", 4.)];
+        let a =
+            super::collection::render_configured("eurorack.edges", &params, &gates, 1, 4, rate, 16);
+        let b = super::collection::render_configured(
+            "eurorack.edges",
+            &params,
+            &gates,
+            1,
+            4,
+            rate,
+            128,
+        );
+        assert!(a.iter().zip(b).all(|(a, b)| *a == b));
+        assert!(a
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .skip(2048)
+            .take(2048)
+            .all(|f| f[3] == 0.));
+        assert!(a
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .skip(4096)
+            .any(|f| f[3].abs() > 0.05));
+    }
+}

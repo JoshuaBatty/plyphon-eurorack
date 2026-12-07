@@ -1,5 +1,7 @@
 //! The 24-bit digital oscillator on Edges' fourth voice.
 
+pub(crate) mod timers;
+
 use bytemuck::{Pod, Zeroable};
 use plyphon_unit::unit::{DoneAction, ProcessCtx, Unit};
 
@@ -148,9 +150,8 @@ impl Unit for DigitalOscillator {
         let last = if ctx.ins.len() == 2 { 6 } else { SINE };
         let wave = (ctx.ins.control(1) as u32).min(last);
         let crush = if wave == SINE { ctx.ins.control(2) } else { 0. };
-        let output = ctx.outs.audio(0);
         if wave < GALOIS {
-            output.fill(0.);
+            ctx.outs.audio(0).fill(0.);
             return DoneAction::Nothing;
         }
         let hz = ctx.ins.control(0).clamp(8., 12_000.);
@@ -162,13 +163,18 @@ impl Unit for DigitalOscillator {
         // Count the 32 MHz timer cycles directly. This also keeps the sample
         // boundaries exact at integer host rates that do not divide its clock.
         let native_tick = 666. * ctx.audio.sample_rate.max(1.);
-        for sample in output {
+        for i in 0..ctx.outs.audio(0).len() {
+            let enabled = ctx.ins.len() < 4 || crate::dsp::inlet(ctx, 3, i) > 0.;
             self.clock += 32_000_000.;
             while self.clock >= native_tick {
                 self.clock -= native_tick;
-                self.tick(increment, &waveform);
+                if enabled {
+                    self.tick(increment, &waveform);
+                } else {
+                    self.dac = 2048;
+                }
             }
-            *sample = (self.dac as f32 - 2048.) / 2048.;
+            ctx.outs.audio(0)[i] = (self.dac as f32 - 2048.) / 2048.;
         }
         DoneAction::Nothing
     }

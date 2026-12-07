@@ -57,6 +57,7 @@ const PEAKS_FUNCTION: &str = "EurorackPeaksFunction";
 const PEAKS_DRUMS: &str = "EurorackPeaksDrums";
 const SNARE_DRUM: &str = "EurorackSnareDrum";
 const BASS_DRUM: &str = "EurorackBassDrum";
+const EDGES_TIMERS: &str = "EurorackEdgesTimers";
 const EDGES_NOISE: &str = "EurorackEdgesNoise";
 const YARNS_VOICE: &str = "EurorackYarnsVoice";
 const TIDES2_RAMPS: &str = "EurorackTides2Ramps";
@@ -125,6 +126,7 @@ pub const UNITS: &[&str] = &[
     WARPS_VOCODER,
     PEAKS_FUNCTION,
     CLOUDS_SPECTRAL,
+    EDGES_TIMERS,
 ];
 
 /// Adds the collection's native unit generators to a host's registry.
@@ -135,7 +137,8 @@ pub fn register(registry: &mut UnitRegistry) {
         Box::new(instruments::elements::body::Constructor),
     );
     install::<instruments::elements::Strike>(registry, ELEMENTS_STRIKE, &[6], 3);
-    install::<instruments::edges::DigitalOscillator>(registry, EDGES_NOISE, &[2, 3], 1);
+    install::<instruments::edges::DigitalOscillator>(registry, EDGES_NOISE, &[2, 3, 4], 1);
+    install::<instruments::edges::timers::Timers>(registry, EDGES_TIMERS, &[7], 3);
     install::<instruments::streams::Compressor>(registry, STREAMS_GAIN, &[5], 1);
     registry.register(
         FRAME_CURVES,
