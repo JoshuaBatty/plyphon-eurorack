@@ -22,6 +22,10 @@ fn stereo_input(rate: u32) -> Vec<f32> {
 fn patch(def: &mut SynthDef, alternate: bool) {
     for param in &mut def.params {
         let name = param.name.as_str();
+        // Leave the separate Rings note bus disconnected in these two patches.
+        if name == "input_note" && param.default < 0. {
+            continue;
+        }
         if name.starts_with("input_") {
             let pulse = ["clock", "gate", "strum", "trigger", "reset"]
                 .iter()

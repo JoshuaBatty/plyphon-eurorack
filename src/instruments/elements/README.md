@@ -59,3 +59,11 @@ and filtered kernels on identical seeded gates, with shape 0.65 and 1.
 Each row records the shape, impact frame, raw impulse and filtered samples
 at offsets 0, 3 and 11. The patch tests compare both the filtered strikes
 and the timing of held and retriggered notes.
+
+## Modal body and space
+
+Select **Elements** on the Voice control to use 52 modal filters and eight
+bowed waveguides. Geometry, Brightness, Damping and Position tune these
+filters. The side pickup moves at 0.5 Hz. Space fades from a raw exciter
+output into stereo spread, then adds a modulated reverb above 0.6. At
+1.75 or higher the reverb holds its current tail. The body runs at 32 kHz.
