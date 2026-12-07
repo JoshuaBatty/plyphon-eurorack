@@ -10,7 +10,7 @@ const CHAOTIC_FM: u32 = 4;
 pub(super) const TRIPLE_RING: u32 = 5;
 const TOY: u32 = 6;
 
-const SINE: &[u8; 514] = include_bytes!("tables/sine.i16le");
+pub(super) const SINE: &[u8; 514] = include_bytes!("tables/sine.i16le");
 pub(super) const DRIVE: &[u8; 514] = include_bytes!("tables/overdrive.i16le");
 const RATIOS: &[u8; 258] = include_bytes!("tables/fm-ratios.u16le");
 const INCREMENTS: &[u8; 388] = include_bytes!("tables/increments.u32le");
