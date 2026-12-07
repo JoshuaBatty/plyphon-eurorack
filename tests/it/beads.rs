@@ -56,6 +56,153 @@ fn factory_mix_routes_the_seeded_grains_at_the_wet_endpoint() {
     assert!(wet.iter().zip(grains).all(|(a, b)| (a - b).abs() < 0.00001));
 }
 
+#[test]
+fn native_seed_allocator_matches_factory_grains_with_stealing_and_freeze() {
+    let probes = [
+        8, 19, 117, 379, 1001, 2241, 3489, 4907, 6179, 8181, 8249, 10579, 11357, 12241, 14533,
+        17117, 20479, 24173, 28567, 31711,
+    ];
+    for (patch, row) in include_str!("../reference/beads_allocator.txt")
+        .lines()
+        .enumerate()
+    {
+        let v: Vec<f32> = row.split_whitespace().map(|x| x.parse().unwrap()).collect();
+        for (hold, block) in [(1, 16), (2, 64)] {
+            let (mut host, mut events, mut world) = plyphon::engine(Options {
+                sample_rate: 48000. * hold as f64,
+                block_size: block,
+                input_channels: 1,
+                output_channels: 2,
+                ..Default::default()
+            });
+            register(host.registry_mut());
+            let (mut def, _, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
+                .unwrap()
+                .into_iter()
+                .find(|(d, _, _)| d.name == "eurorack.beads")
+                .unwrap();
+            for (name, value) in [
+                ("input_seed", 2.),
+                ("source", 3.),
+                ("seed_mode", v[0]),
+                ("seed_mono", f32::from(patch == 1)),
+                ("size", v[1]),
+                ("density", v[2]),
+                ("seed_sync", v[3]),
+                ("wave_drift", v[4]),
+                ("scatter", v[4]),
+                ("time", if patch == 6 { 0. } else { 0.28 }),
+                ("pitch", if patch == 6 { 0. } else { 3.125 }),
+                ("shape", if patch == 6 { 0. } else { 0.61 }),
+                ("mix", if patch == 2 { 1. } else { 0.65 }),
+                ("reverb", 0.31),
+            ] {
+                let i = def.param_index(name).unwrap();
+                def.params[i].default = value;
+            }
+            let freeze = def.param_index("freeze").unwrap();
+            host.add_synthdef(def);
+            let node = host
+                .synth_new("eurorack.beads", ROOT_GROUP_ID, AddAction::Tail)
+                .unwrap();
+            let frames = 32768 * hold;
+            let input: Vec<_> = (0..frames)
+                .map(|i| {
+                    let n = i / hold;
+                    f32::from(if patch == 6 {
+                        n >= 7 && (n - 7) % 367 < 5
+                    } else if patch == 2 || patch == 3 {
+                        (7..27500).contains(&n)
+                    } else {
+                        n >= 7
+                            && if n < 16384 {
+                                (n - 7) % 101 < 4
+                            } else {
+                                (n - 16384) % 1317 < 17
+                            }
+                    })
+                })
+                .collect();
+            let mut out = vec![0.; frames * 2];
+            for (from, to) in [(0, 8192), (8192, 11264), (11264, 32768)] {
+                if from != 0 {
+                    host.set_control(node, freeze, f32::from(from == 8192))
+                        .unwrap();
+                }
+                world.fill_duplex(
+                    &mut out[from * hold * 2..to * hold * 2],
+                    2,
+                    &input[from * hold..to * hold],
+                    1,
+                );
+            }
+            while let Some(e) = events.poll() {
+                assert!(!matches!(e, plyphon::Event::SynthFailed { .. }), "{e:?}");
+            }
+            for (i, reference) in probes.iter().zip(v[5..].as_chunks::<2>().0) {
+                for ch in 0..2 {
+                    let error = (out[i * hold * 2 + ch] - reference[ch]).abs();
+                    assert!(
+                        error < 0.00004,
+                        "patch {patch}, frame {i}, channel {ch}, hold {hold}: error {error}"
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn changing_the_allocator_preserves_the_dry_factory_voice_with_drift() {
+    let input: Vec<_> = (0..32768).map(|i| f32::from((i % 193) < 42)).collect();
+    let mut controls = [
+        ("source", 3.),
+        ("seed_mode", 0.),
+        ("mix", 0.),
+        ("wave_drift", 0.9),
+        ("density", 60.),
+        ("reverb", 0.64),
+    ];
+    for rate in [44100., 48000., 96000.] {
+        controls[1].1 = 0.;
+        let expected = render_at("eurorack.beads", &controls, &input, 2, rate, 64);
+        for mode in [1., 2., 3., 4.] {
+            controls[1].1 = mode;
+            assert_eq!(
+                expected,
+                render_at("eurorack.beads", &controls, &input, 2, rate, 16)
+            );
+        }
+    }
+}
+
+#[test]
+fn regular_grains_at_44100_follow_the_native_clock() {
+    let p = [
+        ("source", 3.),
+        ("seed_mode", 2.),
+        ("input_seed", 2.),
+        ("density", 57.25),
+        ("mix", 0.8),
+    ];
+    let native = render_at("eurorack.beads", &p, &vec![1.; 9216], 2, 48000., 64);
+    let host = render_at("eurorack.beads", &p, &vec![1.; 8192], 2, 44100., 32);
+    for (i, frame) in host.as_chunks::<2>().0.iter().enumerate() {
+        let start = i * 48000;
+        let end = start + 48000;
+        for ch in 0..2 {
+            let expected = (start / 44100..=(end - 1) / 44100)
+                .map(|j| {
+                    let width = end.min((j + 1) * 44100) - start.max(j * 44100);
+                    f64::from(native[2 * j + ch]) * width as f64
+                })
+                .sum::<f64>()
+                / 48000.;
+            assert!((frame[ch] - expected as f32).abs() < 1e-6);
+        }
+    }
+}
+
 fn render_grains(p: &[f32], block_size: usize) -> Vec<f32> {
     let (mut host, mut events, mut world) = plyphon::engine(Options {
         sample_rate: f64::from(p[2]),

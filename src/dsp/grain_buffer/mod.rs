@@ -17,7 +17,7 @@ impl UnitDef for Constructor {
         if ctx.rate != Rate::Audio {
             return Err(BuildError::UnsupportedRate(ctx.rate));
         }
-        if !matches!(ctx.input_rates.len(), 14 | 15 | 17) || ctx.num_outputs != 2 {
+        if !matches!(ctx.input_rates.len(), 14 | 15 | 17 | 18) || ctx.num_outputs != 2 {
             return Err(BuildError::WrongInputCount);
         }
         let frames = (ctx.audio.sample_rate * 2.).clamp(1024., 384000.) as usize;
@@ -86,9 +86,11 @@ impl Unit for Tape {
         let oscillator = read(12) >= 0.5;
         let beads = read(13) >= 0.5;
         let rate = ctx.audio.sample_rate as f32;
-        let wavetable = (ctx.ins.len() == 17 && beads && read(12) >= 1.5)
+        let wavetable = (ctx.ins.len() >= 17 && beads && read(12) >= 1.5)
             .then(|| beads::WaveSettings::new(read(15), read(16), read(7), rate));
-        let playback = if ctx.ins.len() >= 15 {
+        let playback = if ctx.ins.len() == 18 && read(17) >= 0.5 {
+            3
+        } else if ctx.ins.len() >= 15 {
             read(14).round().clamp(0., if beads { 2. } else { 3. }) as u32
         } else {
             0
@@ -192,7 +194,7 @@ impl Unit for Tape {
                     }
                     if let Some((settings, gain)) = wave {
                         slot.wavetable =
-                            settings.start(offset, 0.5 + slot.pan, gain, &slot.beads_envelope);
+                            settings.start(offset, 0.5 + slot.pan, gain, &slot.beads_envelope, 0.);
                     }
                 }
             }
@@ -212,6 +214,7 @@ impl Unit for Tape {
                     grain.wavetable.render(
                         &grain.beads_envelope,
                         frozen,
+                        1.,
                         wavetable_pair.get_or_insert([0.; 2]),
                     );
                     if !grain.wavetable.active() {

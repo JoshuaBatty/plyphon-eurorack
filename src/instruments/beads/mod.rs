@@ -2,7 +2,9 @@
 
 use bytemuck::{Pod, Zeroable};
 
+mod allocator;
 mod reverb;
+mod seed_clock;
 pub(crate) mod synth;
 mod wavetable;
 pub(crate) use wavetable::{WaveSettings, WavetableGrain};
