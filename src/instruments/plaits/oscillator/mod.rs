@@ -1,7 +1,11 @@
 //! Band-limited oscillator primitives and interpolation between block controls.
 
 mod divide_down;
+mod fast_sine;
 mod grainlet;
+mod nes_triangle;
+pub(super) use fast_sine::FastSineOscillator;
+pub(super) use nes_triangle::NesTriangleOscillator;
 mod variable_saw;
 pub(super) use divide_down::StringSynthOscillator;
 mod variable_shape;

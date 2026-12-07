@@ -23,6 +23,9 @@ int main(int argc, char**) {
   engine.LoadUserData(nullptr);
 #endif
   engine.Reset();
+#ifdef TEST_CHIP
+  if (argc>1) engine.set_envelope_shape(0.0f);
+#endif
 #ifdef TEST_SPEECH
   engine.set_prosody_amount(argc>1 ? 0.7f : 0.0f);
   engine.set_speed(argc>1 ? -0.3f : 0.0f);

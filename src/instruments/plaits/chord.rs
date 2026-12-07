@@ -27,18 +27,12 @@ impl Chord {
     pub(super) fn fill(&mut self, p: &Parameters, lanes: &mut [[f32; SIZE]; 2]) {
         self.morph += 0.1 * (p.morph - self.morph);
         self.timbre += 0.1 * (p.timbre - self.timbre);
-        let index = p.harmonics * 1.02 * 11. - 0.5;
-        let offset = if index > self.chord as f32 {
-            -0.075
-        } else {
-            0.075
-        };
-        self.chord = ((index + offset + 0.5) as i32).clamp(0, 10);
+        select_chord(&mut self.chord, p.harmonics);
         let mut harmonics = [0.; 8];
         compute_registration((1. - self.morph * 2.15).max(0.), &mut harmonics);
         let mut ratios = [0.; 5];
         let mut amps = [0.; 5];
-        let mask = self.inversion(self.timbre, &mut ratios, &mut amps);
+        let mask = inversion(self.chord, self.timbre, &mut ratios, &mut amps);
         lanes.fill([0.; SIZE]);
         let f0 = frequency(p.note) * 0.998;
         let waveform = ((self.morph - 0.535) * 2.15).max(0.);
@@ -59,55 +53,6 @@ impl Chord {
             *o += *a;
             *a *= 3.;
         }
-    }
-    fn inversion(&self, mut inversion: f32, ratios: &mut [f32], amplitudes: &mut [f32]) -> i32 {
-        inversion *= (CHORD_NUM_NOTES * 5) as f32;
-
-        let inversion_integral = inversion as usize;
-        let inversion_fractional = inversion - (inversion_integral as f32);
-
-        let num_rotations = inversion_integral / CHORD_NUM_NOTES;
-        let rotated_note = inversion_integral % CHORD_NUM_NOTES;
-
-        const BASE_GAIN: f32 = 0.25;
-
-        let mut mask = 0;
-
-        for (i, interval) in CHORDS[self.chord as usize].into_iter().enumerate() {
-            let transposition = 0.25
-                * (1 << ((CHORD_NUM_NOTES - 1 + inversion_integral - i) / CHORD_NUM_NOTES)) as f32;
-            let target_voice =
-                (i.wrapping_sub(num_rotations).wrapping_add(CHORD_NUM_VOICES)) % CHORD_NUM_VOICES;
-            let previous_voice =
-                (target_voice.wrapping_sub(1).wrapping_add(CHORD_NUM_VOICES)) % CHORD_NUM_VOICES;
-
-            let ratio = crate::dsp::lookup_pitch_ratio(interval);
-
-            #[allow(clippy::comparison_chain)]
-            if i == rotated_note {
-                ratios[target_voice] = ratio * transposition;
-                ratios[previous_voice] = ratios[target_voice] * 2.0;
-                amplitudes[previous_voice] = BASE_GAIN * inversion_fractional;
-                amplitudes[target_voice] = BASE_GAIN * (1.0 - inversion_fractional);
-            } else if i < rotated_note {
-                ratios[previous_voice] = ratio * transposition;
-                amplitudes[previous_voice] = BASE_GAIN;
-            } else {
-                ratios[target_voice] = ratio * transposition;
-                amplitudes[target_voice] = BASE_GAIN;
-            }
-
-            if i == 0 {
-                if i >= rotated_note {
-                    mask |= 1 << target_voice;
-                }
-                if i <= rotated_note {
-                    mask |= 1 << previous_voice;
-                }
-            }
-        }
-
-        mask
     }
 }
 
@@ -157,7 +102,68 @@ impl Scan {
         }
     }
 }
-const CHORDS: [[f32; CHORD_NUM_NOTES]; 11] = [
+pub(super) fn select_chord(chord: &mut i32, parameter: f32) {
+    let index = parameter * 1.02 * 11. - 0.5;
+    let offset = if index > *chord as f32 { -0.075 } else { 0.075 };
+    *chord = ((index + offset + 0.5) as i32).clamp(0, 10);
+}
+
+pub(super) fn inversion(
+    chord: i32,
+    mut inversion: f32,
+    ratios: &mut [f32],
+    amplitudes: &mut [f32],
+) -> i32 {
+    inversion *= (CHORD_NUM_NOTES * 5) as f32;
+
+    let inversion_integral = inversion as usize;
+    let inversion_fractional = inversion - (inversion_integral as f32);
+
+    let num_rotations = inversion_integral / CHORD_NUM_NOTES;
+    let rotated_note = inversion_integral % CHORD_NUM_NOTES;
+
+    const BASE_GAIN: f32 = 0.25;
+
+    let mut mask = 0;
+
+    for (i, interval) in CHORDS[chord as usize].into_iter().enumerate() {
+        let transposition =
+            0.25 * (1 << ((CHORD_NUM_NOTES - 1 + inversion_integral - i) / CHORD_NUM_NOTES)) as f32;
+        let target_voice =
+            (i.wrapping_sub(num_rotations).wrapping_add(CHORD_NUM_VOICES)) % CHORD_NUM_VOICES;
+        let previous_voice =
+            (target_voice.wrapping_sub(1).wrapping_add(CHORD_NUM_VOICES)) % CHORD_NUM_VOICES;
+
+        let ratio = crate::dsp::lookup_pitch_ratio(interval);
+
+        #[allow(clippy::comparison_chain)]
+        if i == rotated_note {
+            ratios[target_voice] = ratio * transposition;
+            ratios[previous_voice] = ratios[target_voice] * 2.0;
+            amplitudes[previous_voice] = BASE_GAIN * inversion_fractional;
+            amplitudes[target_voice] = BASE_GAIN * (1.0 - inversion_fractional);
+        } else if i < rotated_note {
+            ratios[previous_voice] = ratio * transposition;
+            amplitudes[previous_voice] = BASE_GAIN;
+        } else {
+            ratios[target_voice] = ratio * transposition;
+            amplitudes[target_voice] = BASE_GAIN;
+        }
+
+        if i == 0 {
+            if i >= rotated_note {
+                mask |= 1 << target_voice;
+            }
+            if i <= rotated_note {
+                mask |= 1 << previous_voice;
+            }
+        }
+    }
+
+    mask
+}
+
+pub(super) const CHORDS: [[f32; CHORD_NUM_NOTES]; 11] = [
     [0.00, 0.01, 11.99, 12.00], // OCT
     [0.00, 7.00, 7.01, 12.00],  // 5
     [0.00, 5.00, 7.00, 12.00],  // sus4

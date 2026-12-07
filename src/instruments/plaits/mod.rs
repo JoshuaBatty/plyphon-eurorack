@@ -2,6 +2,7 @@
 
 mod analog_vcf;
 mod block;
+mod chiptune;
 mod chord;
 mod drums;
 mod formant;
@@ -14,7 +15,9 @@ mod phase_distortion;
 mod physical;
 mod six_op;
 mod speech;
+mod string_machine;
 mod swarm;
+mod terrain;
 mod virtual_analog;
 mod waveshaping;
 mod wavetable;
@@ -25,7 +28,6 @@ use plyphon_unit::unit::registry::{BuildContext, UnitDef};
 use plyphon_unit::unit::{unit_spec_aux, BuiltUnit, DoneAction, ProcessCtx, Unit};
 use plyphon_unit::BuildError;
 
-const RATIOS: &[u8; 130 * 4] = include_bytes!("tables/fm-ratios.f32le");
 const SINE: &[u8; 641 * 4] = include_bytes!("tables/sine.f32le");
 const FIR: [f32; 4] = [0.02442415, 0.09297315, 0.16712938, 0.21547332];
 const TURN: f32 = 4294967296.0;
@@ -86,6 +88,9 @@ pub(crate) struct OscillatorVoice {
     particles: particle::Particles,
     speech: speech::Speech,
     six_op: six_op::SixOp,
+    terrain: terrain::Terrain,
+    machine: string_machine::StringMachine,
+    chip: chiptune::Chip,
     vcf: analog_vcf::AnalogVcf,
     phase_distortion: phase_distortion::PhaseDistortion,
     chord: chord::Chord,
@@ -97,11 +102,11 @@ pub(crate) struct OscillatorVoice {
     harmonics: harmonics::Harmonics,
     waveshaping: waveshaping::Waveshaping,
     gate: low_pass_gate::LowPassGate,
-    model: u64,
+    model: u32,
 }
 
 impl OscillatorVoice {
-    fn select(&mut self, model: u64, ctx: &mut ProcessCtx<'_>) {
+    fn select(&mut self, model: u32, ctx: &mut ProcessCtx<'_>) {
         self.model = model;
         match model {
             0 => self.fm = FmVoice::zeroed(),
@@ -122,7 +127,10 @@ impl OscillatorVoice {
             15 => self.speech.init(),
             16 => self.vcf.init(),
             17 => self.phase_distortion.init(),
-            _ => self.six_op.init(),
+            18..=20 => self.six_op.init(),
+            21 => self.terrain.init(),
+            22 => self.machine.init(ctx.aux.f32_mut()),
+            _ => self.chip.init(),
         }
         if model >= 3 {
             self.block = block::Block::new();
@@ -132,7 +140,7 @@ impl OscillatorVoice {
 
 impl Unit for OscillatorVoice {
     fn init(&mut self, ctx: &mut ProcessCtx<'_>) -> DoneAction {
-        self.select(ctx.ins.control(4).round().clamp(0., 20.) as u64, ctx);
+        self.select(ctx.ins.control(4).round().clamp(0., 23.) as u32, ctx);
         if self.model == 0 {
             self.fm.init(ctx)
         } else {
@@ -143,7 +151,7 @@ impl Unit for OscillatorVoice {
     }
 
     fn process(&mut self, ctx: &mut ProcessCtx<'_>) -> DoneAction {
-        let model = ctx.ins.control(4).round().clamp(0., 20.) as u64;
+        let model = ctx.ins.control(4).round().clamp(0., 23.) as u32;
         if model != self.model {
             self.select(model, ctx);
         }
@@ -156,7 +164,8 @@ impl Unit for OscillatorVoice {
             14 => [-2., 1.],
             15 => [-0.7, 0.8],
             16 | 18..=20 => [1., 1.],
-            17 => [0.7, 0.7],
+            17 | 21 => [0.7, 0.7],
+            23 => [0.5, 0.5],
             _ => [0.8, 0.8],
         };
         let mut speech_plays_word = false;
@@ -215,6 +224,9 @@ impl Unit for OscillatorVoice {
                                 seed,
                                 lanes,
                             ),
+                            21 => self.terrain.fill(&p, None, lanes),
+                            22 => self.machine.fill(&p, lanes, memory),
+                            23 => self.chip.fill(&p, strike, seed, 0., lanes),
                             16 => self.vcf.fill(&p, lanes),
                             17 => self.phase_distortion.fill(&p, lanes),
                             _ => self
@@ -227,6 +239,7 @@ impl Unit for OscillatorVoice {
             }
         };
         if ctx.ins.len() >= 9
+            && !(model == 23 && ctx.ins.control(6).round() == 1.)
             && !(18..=20).contains(&model)
             && !speech_plays_word
             && !(7..=9).contains(&model)
@@ -275,7 +288,10 @@ pub(crate) struct FmVoice {
 impl Unit for FmVoice {
     fn process(&mut self, ctx: &mut ProcessCtx<'_>) -> DoneAction {
         let hz = ctx.ins.control(0).clamp(1., 20_000.);
-        let ratio = crate::dsp::table(RATIOS, ctx.ins.control(1).clamp(0., 1.) * 128.);
+        let ratio = crate::dsp::table(
+            crate::dsp::FM_RATIOS,
+            ctx.ins.control(1).clamp(0., 1.) * 128.,
+        );
         let timbre = ctx.ins.control(2).clamp(0., 1.);
         let feedback = 2. * ctx.ins.control(3).clamp(0., 1.) - 1.;
         let modulator = hz * (ratio / 12.).exp2();
