@@ -67,6 +67,17 @@ def import_tables(source):
         for curve in curves
     )
 
+    source_ratios = (source / "tides2/poly_slope_generator.cc").read_text(encoding="utf-8")
+    packed = bytearray()
+    for bank in ("control", "audio"):
+        body = source_ratios.split(f"::{bank}_ratio_table_[21]", 1)[1].split("};", 1)[0]
+        entries = re.findall(r"\{\s*([\d.]+)f,\s*(\d+)\s*\}", body)
+        if len(entries) != 21 * 4:
+            raise ValueError(f"Expected 21 four-lane Tides 2018 {bank} ratios")
+        for factor, period in entries:
+            packed.extend(struct.pack("<fB", float(factor), int(period)))
+    tables["instruments/tides2/tables/ratios.bin"] = packed
+
     # The Tides output filter reads only the upper 16 bits of each coefficient.
     cutoff = read_table(resources["tides"], "lut_cutoff")
     tables["instruments/tides/tables/cutoff.u16le"] = struct.pack(
