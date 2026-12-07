@@ -27,7 +27,7 @@ def import_tables(source):
     tables = {}
     resources = {
         module: (source / module / "resources.cc").read_text(encoding="utf-8")
-        for module in ("rings", "braids", "plaits", "grids", "marbles")
+        for module in ("rings", "braids", "plaits", "grids", "marbles", "warps")
     }
     for module, name, destination, fmt in [
         ("marbles", "lut_logit", "instruments/marbles/tables/logit.f32le", "257f"),
@@ -50,6 +50,11 @@ def import_tables(source):
         else:
             values = [int(word.removesuffix("UL"), 0) for word in words]
         tables[destination] = struct.pack("<" + fmt, *values)
+
+    fold = read_table(resources["warps"], "lut_bipolar_fold")
+    tables["instruments/warps/tables/fold.i16le"] = struct.pack(
+        "<4097h", *(round(float(word.removesuffix("f")) * 32768) for word in fold)
+    )
 
     units = (source / "stmlib/dsp/units.cc").read_text(encoding="utf-8")
     ratios = read_table(units, "lut_pitch_ratio_high") + read_table(units, "lut_pitch_ratio_low")
