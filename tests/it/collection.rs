@@ -49,7 +49,7 @@ pub(super) fn render_configured(
         .find(|(def, _, _)| def.name == name)
         .unwrap();
     for param in &mut def.params {
-        if param.name.starts_with("input_") {
+        if param.name.starts_with("input_") && param.default >= 0. {
             param.default = width as f32;
         }
     }

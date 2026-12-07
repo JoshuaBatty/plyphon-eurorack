@@ -2,7 +2,7 @@
   "name": "eurorack.branches",
   "display_name": "Twin Coin Gate",
   "category": "Eurorack/Clocks",
-  "summary": "Branches. Toss a coin on each rising edge. Toggle changes the active route and latch holds the selected output after the input falls. Channels are A1, B1, A2, B2.",
+  "summary": "Toss or toggle each route on a rising edge. Latch holds it after the gate falls. The bias buses add normalized probability CV. Gate 2 can use its own bus or follow gate 1. Outputs are A1, B1, A2, B2.",
   "params": [
     {"name": "input_gate_a", "role": "input_bus"},
     {"name": "input_gate_b", "role": "input_bus"},
@@ -10,6 +10,11 @@
     {"name": "bias_b", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
     {"name": "toggle", "role": "dropdown", "options": ["Toss", "Toggle"]},
     {"name": "latch", "role": "dropdown", "options": ["Gate", "Latch"]},
-    {"name": "out", "role": "output_bus"}
+    {"name": "out", "role": "output_bus"},
+    {"name": "toggle_b", "role": "dropdown", "options": ["Follow channel 1", "Toss", "Toggle"]},
+    {"name": "latch_b", "role": "dropdown", "options": ["Follow channel 1", "Gate", "Latch"]},
+    {"name": "input_bias_a", "role": "input_bus"},
+    {"name": "input_bias_b", "role": "input_bus"},
+    {"name": "gate_b_source", "role": "dropdown", "options": ["Gate 2 bus", "Gate 1"]}
   ]
 }

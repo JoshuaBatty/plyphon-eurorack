@@ -215,7 +215,7 @@
       "name": "eurorack.branches",
       "display_name": "Twin Coin Gate",
       "category": "Eurorack/Clocks",
-      "summary": "Branches. Toss a coin on each rising edge. Toggle changes the active route and latch holds the selected output after the input falls. Channels are A1, B1, A2, B2.",
+      "summary": "Toss or toggle each route on a rising edge. Latch holds it after the gate falls. The bias buses add normalized probability CV. Gate 2 can use its own bus or follow gate 1. Outputs are A1, B1, A2, B2.",
       "params": [
         {"name": "input_gate_a", "role": "input_bus"},
         {"name": "input_gate_b", "role": "input_bus"},
@@ -223,7 +223,12 @@
         {"name": "bias_b", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "toggle", "role": "dropdown", "options": ["Toss", "Toggle"]},
         {"name": "latch", "role": "dropdown", "options": ["Gate", "Latch"]},
-        {"name": "out", "role": "output_bus"}
+        {"name": "out", "role": "output_bus"},
+        {"name": "toggle_b", "role": "dropdown", "options": ["Follow channel 1", "Toss", "Toggle"]},
+        {"name": "latch_b", "role": "dropdown", "options": ["Follow channel 1", "Gate", "Latch"]},
+        {"name": "input_bias_a", "role": "input_bus"},
+        {"name": "input_bias_b", "role": "input_bus"},
+        {"name": "gate_b_source", "role": "dropdown", "options": ["Gate 2 bus", "Gate 1"]}
       ]
     },
     {
@@ -253,7 +258,7 @@
       "name": "eurorack.grids",
       "display_name": "Drum Topography",
       "category": "Eurorack/Clocks",
-      "summary": "Grids drum map and Euclidean tables. Each rising clock advances one step. Six outputs carry kick, snare, hat and their accents or cycle resets.",
+      "summary": "Three drum or Euclidean lanes. Choose one step per edge or a panel clock resolution. At 40 BPM and above the internal clock takes over. Swing uses the chaos knob. Clock outputs replace accents with common accent or cycle, clock and reset.",
       "params": [
         {"name": "input_clock", "role": "input_bus"},
         {"name": "input_reset", "role": "input_bus"},
@@ -267,7 +272,12 @@
         {"name": "length1", "role": "value", "min": 1, "max": 32, "warp": "linear", "unit": ""},
         {"name": "length2", "role": "value", "min": 1, "max": 32, "warp": "linear", "unit": ""},
         {"name": "length3", "role": "value", "min": 1, "max": 32, "warp": "linear", "unit": ""},
-        {"name": "out", "role": "output_bus"}
+        {"name": "out", "role": "output_bus"},
+        {"name": "resolution", "role": "dropdown", "options": ["One step per edge", "4 PPQN", "8 PPQN", "24 PPQN"]},
+        {"name": "output_clock", "role": "dropdown", "options": ["Individual accents / cycle resets", "Common / Clock / Reset"]},
+        {"name": "gate_mode", "role": "dropdown", "options": ["1 ms triggers", "Follow clock gates"]},
+        {"name": "tempo", "role": "value", "min": 0, "max": 240, "warp": "linear", "unit": "BPM"},
+        {"name": "swing", "role": "dropdown", "options": ["Chaos", "Swing"]}
       ]
     },
     {
@@ -468,7 +478,7 @@
       "name": "eurorack.marbles",
       "display_name": "Repeating Random Sampler",
       "category": "Eurorack/Clocks",
-      "summary": "Marbles-style gates and voltages with the 16-slot déjà vu loop. At halfway, the sequence repeats. Below halfway it changes values. Above halfway it jumps between them. Outputs are three gates and three held voltages.",
+      "summary": "Three gates and three held voltages. Select a firmware gate model for jitter, gate width and clock ratios. Rate 0 follows the external clock. At halfway the random loop repeats. The three voltages follow the middle gate.",
       "params": [
         {"name": "input_clock", "role": "input_bus"},
         {"name": "rate", "role": "value", "min": 0, "max": 32, "warp": "linear", "unit": "Hz"},
@@ -477,7 +487,14 @@
         {"name": "memory", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "length", "role": "value", "min": 1, "max": 16, "warp": "linear", "unit": ""},
         {"name": "seed", "role": "value", "min": 1, "max": 65535, "warp": "linear", "unit": ""},
-        {"name": "out", "role": "output_bus"}
+        {"name": "out", "role": "output_bus"},
+        {"name": "model", "role": "dropdown", "options": ["Original patch", "Complementary Bernoulli", "Clusters", "Drums", "Independent Bernoulli", "Divider", "Three states", "Markov"]},
+        {"name": "jitter", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+        {"name": "width", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+        {"name": "width_variation", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+        {"name": "clock_ratio", "role": "dropdown", "options": ["1:4", "1:3", "1:2", "2:3", "1:1", "3:2", "2:1", "3:1", "4:1"]},
+        {"name": "input_reset", "role": "input_bus"},
+        {"name": "clock_range", "role": "dropdown", "options": ["Quarter speed", "Normal", "Quadruple speed"]}
       ]
     },
     {

@@ -9,8 +9,9 @@ here is [pichenettes/eurorack at f4cfa76](https://github.com/pichenettes/eurorac
 | Fractional delay, filter and fixed-point interpolation | `stmlib/dsp/{delay_line,filter}.h`, `stmlib/utils/{dsp,random}.h` | [LICENSE-2014](LICENSE-2014) and [LICENSE-Braids](LICENSE-Braids) |
 | Braids wavetable banks, wave map, three FM modes, triple ring modulation and digital toy | `braids/digital_oscillator.cc`, `braids/parameter_interpolation.h`, `braids/resources.cc` | [LICENSE-Braids](LICENSE-Braids) |
 | Plaits two-operator FM, harmonic oscillator, sine, ratio and FIR tables | `plaits/dsp/engine/{fm,additive}_engine.cc`, `plaits/dsp/oscillator/harmonic_oscillator.h`, `plaits/resources.cc` | [LICENSE-Plaits](LICENSE-Plaits) |
-| Grids pattern map, Euclidean masks and interpolation | `grids/resources.cc`, `grids/pattern_generator.cc` | [NOTICE-Grids](NOTICE-Grids) and [crate licence](../LICENSE) |
-| Marbles random loop | `marbles/random/random_sequence.h` | Copyright 2015 Emilie Gillet, MIT. See [LICENSE-Rings](LICENSE-Rings) for the notice. |
+| Grids patterns, clock, interpolation and random generator | `grids/resources.cc`, `grids/pattern_generator.{h,cc}`, `grids/clock.{h,cc}`, `avrlib/random.{h,cc}`, `avrlib/op.h` | [NOTICE-Grids](NOTICE-Grids) and [crate licence](../LICENSE) |
+| Branches threshold table, random generator and gate routing | `branches/branches.cc` | Copyright 2012 Emilie Gillet, GPL-3.0-or-later. See [NOTICE-Grids](NOTICE-Grids) and [crate licence](../LICENSE). |
+| Marbles T generator, random loop, timing, distributions and pitch ratios | `marbles/random/t_generator.{h,cc}`, `marbles/random/{random_sequence,random_generator,distributions}.h`, `marbles/ramp/{slave_ramp.h,ramp_extractor.cc}`, `marbles/resources.cc`, `stmlib/dsp/{units.cc,hysteresis_quantizer.h}` | [LICENSE-Marbles](LICENSE-Marbles) |
 | Beads grain envelope and Stages segment behavior | `beads/dsp/grain_envelope.h`, `stages/segment_generator.cc` | Copyright 2017 Emilie Gillet, MIT. See [LICENSE-2017](LICENSE-2017). |
 
 The Rust implementations adapt the algorithms to Plyphon sample rates and

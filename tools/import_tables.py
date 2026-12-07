@@ -27,9 +27,10 @@ def import_tables(source):
     tables = {}
     resources = {
         module: (source / module / "resources.cc").read_text(encoding="utf-8")
-        for module in ("rings", "braids", "plaits", "grids")
+        for module in ("rings", "braids", "plaits", "grids", "marbles")
     }
     for module, name, destination, fmt in [
+        ("marbles", "lut_logit", "instruments/marbles/tables/logit.f32le", "257f"),
         ("rings", "lut_stiffness", "dsp/modal_resonator/tables/stiffness.f32le", "257f"),
         ("rings", "lut_4_decades", "dsp/modal_resonator/tables/decay.f32le", "257f"),
         ("rings", "lut_svf_shift", "instruments/rings/tables/filter-shift.f32le", "257f"),
@@ -49,6 +50,25 @@ def import_tables(source):
         else:
             values = [int(word.removesuffix("UL"), 0) for word in words]
         tables[destination] = struct.pack("<" + fmt, *values)
+
+    units = (source / "stmlib/dsp/units.cc").read_text(encoding="utf-8")
+    ratios = read_table(units, "lut_pitch_ratio_high") + read_table(units, "lut_pitch_ratio_low")
+    tables["instruments/marbles/tables/pitch-ratio.f32le"] = struct.pack(
+        "<512f", *(float(v.removesuffix("f")) for v in ratios)
+    )
+
+    distributions = bytearray()
+    for bias in range(5):
+        for spread in range(9):
+            words = read_table(resources["marbles"], f"dist_icdf_{bias}_{spread}")
+            distributions.extend(struct.pack("<387f", *(float(v.removesuffix("f")) for v in words)))
+    tables["instruments/marbles/tables/distributions.f32le"] = distributions
+
+    branches = (source / "branches/branches.cc").read_text(encoding="utf-8")
+    thresholds = read_table(branches, "linear_table")
+    tables["instruments/branches/tables/thresholds.u16le"] = struct.pack(
+        "<256H", *(int(word) for word in thresholds)
+    )
 
     maps = bytearray()
     for i in range(25):
