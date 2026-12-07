@@ -5,6 +5,7 @@ here is [pichenettes/eurorack at f4cfa76](https://github.com/pichenettes/eurorac
 
 | Crate data or code | Original files | Notice |
 | --- | --- | --- |
+| Edges fourth-voice noise oscillators and pitch increments | `edges/digital_oscillator.{h,cc}`, `edges/resources.cc` | Copyright 2012 Emilie Gillet, GPL-3.0-or-later. See the [crate licence](../LICENSE). |
 | Clouds looping delay, tap clock and Hermite buffer reader | `clouds/dsp/looping_sample_player.h`, `clouds/dsp/audio_buffer.h` | [LICENSE-2014](LICENSE-2014) |
 | Rings modal bank, inharmonic and sympathetic strings, plucker, limiter and tuning tables | `rings/dsp/{resonator,part,string}.cc`, `rings/dsp/{part,string,plucker,limiter}.h`, `rings/resources.cc` | [LICENSE-Rings](LICENSE-Rings) |
 | Fractional delay, filter, cosine oscillator, pitch conversion and fixed-point interpolation | `stmlib/dsp/{delay_line,filter,cosine_oscillator,units}.h`, `stmlib/utils/{dsp,random}.h` | [LICENSE-2014](LICENSE-2014) and [LICENSE-Braids](LICENSE-Braids) |
