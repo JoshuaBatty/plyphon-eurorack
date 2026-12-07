@@ -57,6 +57,7 @@ const BLADES_CELL: &str = "EurorackBladesCell";
 const RIPPLES: &str = "EurorackRipples";
 const SHELVES: &str = "EurorackShelves";
 const CROSS_MOD: &str = "EurorackCrossMod";
+const STREAMS_GAIN: &str = "EurorackStreamsGain";
 const RESONATOR: &str = "EurorackResonator";
 const TAPE: &str = "EurorackTape";
 const BRANCHES: &str = "EurorackBranches";
@@ -89,11 +90,13 @@ pub const UNITS: &[&str] = &[
     CROSS_MOD,
     BASS_DRUM,
     EDGES_NOISE,
+    STREAMS_GAIN,
 ];
 
 /// Adds the collection's native unit generators to a host's registry.
 pub fn register(registry: &mut UnitRegistry) {
     install::<instruments::edges::Noise>(registry, EDGES_NOISE, &[2], 1);
+    install::<instruments::streams::Compressor>(registry, STREAMS_GAIN, &[5], 1);
     install::<instruments::warps::CrossMod>(registry, CROSS_MOD, &[5], 1);
     install::<instruments::peaks::BassDrum>(registry, BASS_DRUM, &[6], 1);
     install::<instruments::blades::Cell>(registry, BLADES_CELL, &[6], 1);

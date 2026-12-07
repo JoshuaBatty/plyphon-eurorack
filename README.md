@@ -57,7 +57,7 @@ routing. Panel voltages are represented by floating-point signals.
 | [Tides](src/instruments/tides) | Variable-slope envelope or oscillator with unipolar, bipolar and gate outputs. |
 | [Tides 2018](src/instruments/tides2) | Four related outputs with variable phase, ratio or amplitude. |
 | [Yarns](src/instruments/yarns) | Four preallocated note/gate pairs converted to pitch CV and gates. The host handles MIDI input and voice allocation. |
-| [Streams](src/instruments/streams) | Two dynamics channels with VCA, envelope follower and compressor responses. |
+| [Streams](src/instruments/streams) | Two independent [Streams compressor channels](src/instruments/streams/README.md) with hard/soft knee, automatic sidechain, makeup and limiting. Also includes the original VCA, follower and generic compressor patch modes. |
 | [Warps](src/instruments/warps) | Six oversampled [cross-modulation algorithms](src/instruments/warps/README.md) with continuous transitions. The original graph also offers a ten-band vocoder. |
 | [Blades](src/instruments/blades) | Two driven morphing filters with soft clipping or wavefolding, independent resonance, pitch tracking, cutoff coupling and a single/parallel/series main output. |
 | [Blinds](src/instruments/blinds) | v6.0. Four bipolar multipliers with +5 V input normals, signed gain modulation and switched mix outputs. |
