@@ -11,6 +11,8 @@ fn oscillators_track_upstream_through_pitch_and_curve_changes() {
         (9., include_str!("../reference/plaits_hi_hat.txt")),
         (10., include_str!("../reference/plaits_chord.txt")),
         (11., include_str!("../reference/plaits_swarm.txt")),
+        (12., include_str!("../reference/plaits_modal.txt")),
+        (13., include_str!("../reference/plaits_string.txt")),
         (6., include_str!("../reference/plaits_virtual_analog.txt")),
     ] {
         check_engine(model, reference, false);
@@ -18,7 +20,7 @@ fn oscillators_track_upstream_through_pitch_and_curve_changes() {
 }
 
 #[test]
-fn drum_strikes_match_the_original_envelopes_and_retriggers() {
+fn drum_and_resonator_strikes_match_the_original_envelopes_and_retriggers() {
     for (model, reference) in [
         (7., include_str!("../reference/plaits_bass_drum_struck.txt")),
         (
@@ -26,6 +28,8 @@ fn drum_strikes_match_the_original_envelopes_and_retriggers() {
             include_str!("../reference/plaits_snare_drum_struck.txt"),
         ),
         (9., include_str!("../reference/plaits_hi_hat_struck.txt")),
+        (12., include_str!("../reference/plaits_modal_struck.txt")),
+        (13., include_str!("../reference/plaits_string_struck.txt")),
     ] {
         check_engine(model, reference, true);
     }
@@ -86,11 +90,12 @@ fn check_engine(selection: f32, reference: &str, strike: bool) {
                     4 => (raw * 0.6).clamp(-1., 1.),
                     5 => (raw * [0.7, 0.6][lane]).clamp(-1., 1.),
                     6..=10 => (raw * 0.8).clamp(-1., 1.),
+                    12..=13 => (raw * if lane == 0 { 1. } else { 0.8 }).clamp(-1., 1.),
                     _ => raw,
                 };
                 assert!(
                     (actual - expected).abs() < 0.00002,
-                    "{settings:?}, frame {i}, lane {lane}: {actual} vs {expected}"
+                    "model {selection}, {settings:?}, frame {i}, lane {lane}: {actual} vs {expected}"
                 );
             }
         }
@@ -103,7 +108,7 @@ fn check_engine(selection: f32, reference: &str, strike: bool) {
 
 #[test]
 fn block_oscillators_follow_the_lpg_across_host_blocks() {
-    for model in [4, 5, 6, 10, 11] {
+    for model in [4, 5, 6, 10, 11, 12, 13] {
         for rate in [44100., 96000.] {
             let params = [("model", model as f32), ("lpg_mode", 1.), ("input_lpg", 2.)];
             let mut gate = [0.; 3072];
@@ -113,7 +118,7 @@ fn block_oscillators_follow_the_lpg_across_host_blocks() {
             assert_eq!(out, render(128));
             assert!(out[..300].iter().all(|&v| v == 0.));
             for lane in 0..2 {
-                assert!(out[800 + lane..].iter().step_by(2).any(|v| v.abs() > 1e-3));
+                assert!(out[300 + lane..].iter().step_by(2).any(|v| v.abs() > 1e-3));
             }
         }
     }

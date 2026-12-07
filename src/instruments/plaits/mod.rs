@@ -8,13 +8,17 @@ mod harmonics;
 mod low_pass_gate;
 mod noise;
 mod oscillator;
+mod physical;
 mod swarm;
 mod virtual_analog;
 mod waveshaping;
 mod wavetable;
 
 use bytemuck::{Pod, Zeroable};
-use plyphon_unit::unit::{DoneAction, ProcessCtx, Unit};
+use plyphon_dsp::rate::Rate;
+use plyphon_unit::unit::registry::{BuildContext, UnitDef};
+use plyphon_unit::unit::{unit_spec_aux, BuiltUnit, DoneAction, ProcessCtx, Unit};
+use plyphon_unit::BuildError;
 
 const RATIOS: &[u8; 130 * 4] = include_bytes!("tables/fm-ratios.f32le");
 const SINE: &[u8; 641 * 4] = include_bytes!("tables/sine.f32le");
@@ -69,6 +73,8 @@ pub(crate) struct OscillatorVoice {
     wavetable: wavetable::Wavetable,
     formant: formant::Formant,
     va: virtual_analog::VirtualAnalogEngine,
+    strings: physical::Strings,
+    modal: physical::Modal,
     chord: chord::Chord,
     swarm: swarm::SwarmEngine,
     bass_drum: drums::BassDrumEngine,
@@ -78,11 +84,11 @@ pub(crate) struct OscillatorVoice {
     harmonics: harmonics::Harmonics,
     waveshaping: waveshaping::Waveshaping,
     gate: low_pass_gate::LowPassGate,
-    model: u64,
+    model: u32,
 }
 
 impl OscillatorVoice {
-    fn select(&mut self, model: u64) {
+    fn select(&mut self, model: u32, ctx: &mut ProcessCtx<'_>) {
         self.model = model;
         match model {
             0 => self.fm = FmVoice::zeroed(),
@@ -96,7 +102,9 @@ impl OscillatorVoice {
             8 => self.snare_drum.init(),
             9 => self.hi_hat = drums::HiHat::new(),
             10 => self.chord.init(),
-            _ => self.swarm.init(),
+            11 => self.swarm.init(),
+            12 => self.modal.init(),
+            _ => self.strings.init(ctx.aux.f32_mut()),
         }
         if model >= 3 {
             self.block = block::Block::new();
@@ -106,7 +114,7 @@ impl OscillatorVoice {
 
 impl Unit for OscillatorVoice {
     fn init(&mut self, ctx: &mut ProcessCtx<'_>) -> DoneAction {
-        self.select(ctx.ins.control(4).round().clamp(0., 11.) as u64);
+        self.select(ctx.ins.control(4).round().clamp(0., 13.) as u32, ctx);
         if self.model == 0 {
             self.fm.init(ctx)
         } else {
@@ -117,15 +125,16 @@ impl Unit for OscillatorVoice {
     }
 
     fn process(&mut self, ctx: &mut ProcessCtx<'_>) -> DoneAction {
-        let model = ctx.ins.control(4).round().clamp(0., 11.) as u64;
+        let model = ctx.ins.control(4).round().clamp(0., 13.) as u32;
         if model != self.model {
-            self.select(model);
+            self.select(model, ctx);
         }
         let gains = match model {
             3 => [-1., -1.],
             4 => [0.6, 0.6],
             5 => [0.7, 0.6],
             11 => [-3., 1.],
+            12..=13 => [-1., 0.8],
             _ => [0.8, 0.8],
         };
         let result = match model {
@@ -143,31 +152,32 @@ impl Unit for OscillatorVoice {
                 if model == 3 {
                     let settings = noise::Settings::new(&p);
                     self.block
-                        .render(ctx, p.patched, gains, |sync, seed, _, lanes| {
+                        .render(ctx, p.patched, gains, |sync, seed, _, lanes, _| {
                             self.noise.fill(&settings, sync, seed, lanes)
                         });
                 } else {
-                    self.block
-                        .render(
-                            ctx,
-                            p.patched,
-                            gains,
-                            |strike, seed, accent, lanes| match model {
-                                4 => self.wavetable.fill(&p, lanes),
-                                5 => self.formant.fill(&p, lanes),
-                                6 => self.va.fill(&p, lanes),
-                                7 => self.bass_drum.fill(&p, strike, accent, seed, lanes),
-                                8 => self.snare_drum.fill(&p, strike, accent, seed, lanes),
-                                9 => self.hi_hat.fill(&p, strike, accent, seed, lanes),
-                                10 => self.chord.fill(&p, lanes),
-                                _ => self.swarm.fill(&p, strike, seed, lanes),
-                            },
-                        );
+                    self.block.render(
+                        ctx,
+                        p.patched,
+                        gains,
+                        |strike, seed, accent, lanes, memory| match model {
+                            4 => self.wavetable.fill(&p, lanes),
+                            5 => self.formant.fill(&p, lanes),
+                            6 => self.va.fill(&p, lanes),
+                            7 => self.bass_drum.fill(&p, strike, accent, seed, lanes),
+                            8 => self.snare_drum.fill(&p, strike, accent, seed, lanes),
+                            9 => self.hi_hat.fill(&p, strike, accent, seed, lanes),
+                            10 => self.chord.fill(&p, lanes),
+                            11 => self.swarm.fill(&p, strike, seed, lanes),
+                            12 => self.modal.fill(&p, strike, accent, seed, lanes),
+                            _ => self.strings.fill(&p, strike, accent, seed, lanes, memory),
+                        },
+                    );
                 }
                 DoneAction::Nothing
             }
         };
-        if ctx.ins.len() == 9 && !(7..=9).contains(&model) {
+        if ctx.ins.len() == 9 && !(7..=9).contains(&model) && model < 12 {
             self.gate.process(ctx);
         }
         if model >= 4 {
@@ -253,5 +263,23 @@ impl Unit for FmVoice {
         }
         self.previous = target;
         DoneAction::Nothing
+    }
+}
+
+pub(crate) struct Constructor;
+
+impl UnitDef for Constructor {
+    fn build(&self, ctx: &BuildContext<'_>) -> Result<BuiltUnit, BuildError> {
+        if ctx.rate != Rate::Audio {
+            return Err(BuildError::UnsupportedRate(ctx.rate));
+        }
+        if ctx.num_outputs != 2 || !matches!(ctx.input_rates.len(), 5 | 9) {
+            return Err(BuildError::WrongInputCount);
+        }
+        Ok(unit_spec_aux(
+            OscillatorVoice::zeroed(),
+            physical::MEMORY * size_of::<f32>(),
+            align_of::<f32>(),
+        ))
     }
 }

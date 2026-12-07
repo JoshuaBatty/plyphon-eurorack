@@ -1,5 +1,6 @@
 //! Signal processing used by more than one instrument.
 
+pub(crate) mod delay;
 pub(crate) mod filter;
 pub(crate) mod grain_buffer;
 pub(crate) mod modal_resonator;

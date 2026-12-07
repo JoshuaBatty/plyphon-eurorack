@@ -41,14 +41,9 @@ enum Approximation {
 }
 
 fn tangent(f: f32, approximation: Approximation) -> f32 {
-    let pi = std::f32::consts::PI;
-    let pi3 = pi * pi * pi;
     match approximation {
-        Approximation::Dirty => f * (pi + 0.3736 * pi3 * f * f),
-        Approximation::Fast => {
-            let f2 = f * f;
-            f * (pi + f2 * (0.326 * pi3 + 0.1823 * pi3 * pi * pi * f2))
-        }
+        Approximation::Dirty => crate::dsp::filter::dirty_tangent(f),
+        Approximation::Fast => crate::dsp::filter::fast_tangent(f),
     }
 }
 
