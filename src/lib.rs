@@ -133,7 +133,7 @@ pub const UNITS: &[&str] = &[
 
 /// Adds the collection's native unit generators to a host's registry.
 pub fn register(registry: &mut UnitRegistry) {
-    install::<instruments::yarns::part::Part>(registry, YARNS_PART, &[19], 8);
+    install::<instruments::yarns::part::Part>(registry, YARNS_PART, &[19, 25], 8);
     install::<instruments::yarns::Oscillator>(registry, YARNS_VOICE, &[4, 6], 1);
     install::<instruments::yarns::tuning::Tuning>(registry, YARNS_TUNING, &[9], 4);
     registry.register(

@@ -454,7 +454,7 @@
         {"name": "adaptive_tuning", "role": "dropdown", "options": ["Equal temperament", "Adaptive just intonation"]},
         {"name": "input_clock", "role": "input_bus"},
         {"name": "input_reset", "role": "input_bus"},
-        {"name": "playback", "role": "dropdown", "options": ["Direct", "Arpeggiator"]},
+        {"name": "playback", "role": "dropdown", "options": ["Direct", "Arpeggiator", "Phrase"]},
         {"name": "clock_division", "role": "dropdown", "options": ["96 ticks", "48 ticks", "32 ticks", "24 ticks", "16 ticks", "12 ticks", "8 ticks", "6 ticks", "4 ticks", "3 ticks", "2 ticks", "1 tick"]},
         {"name": "gate_ticks", "role": "value", "min": 1, "max": 48, "warp": "linear", "unit": "ticks"},
         {"name": "arp_octaves", "role": "value", "min": 1, "max": 4, "warp": "linear", "unit": "oct"},
@@ -462,7 +462,14 @@
         {"name": "arp_pattern", "role": "value", "min": 0, "max": 21, "warp": "linear", "unit": ""},
         {"name": "euclidean_length", "role": "value", "min": 0, "max": 32, "warp": "linear", "unit": "steps"},
         {"name": "euclidean_fill", "role": "value", "min": 0, "max": 32, "warp": "linear", "unit": "pulses"},
-        {"name": "euclidean_rotate", "role": "value", "min": 0, "max": 32, "warp": "linear", "unit": "steps"}
+        {"name": "euclidean_rotate", "role": "value", "min": 0, "max": 32, "warp": "linear", "unit": "steps"},
+        {"name": "phrase_buffer", "role": "value", "min": -1, "max": 1023, "warp": "linear", "unit": "buffer"},
+        {"name": "record_mode", "role": "dropdown", "options": ["Off", "New phrase", "Overdub"]},
+        {"name": "input_record_rest", "role": "input_bus"},
+        {"name": "input_record_tie", "role": "input_bus"},
+        {"name": "record_slide", "role": "dropdown", "options": ["Retrigger", "Slide"]},
+        {"name": "record_velocity", "role": "value", "min": 0, "max": 127, "warp": "linear", "unit": ""},
+        {"name": "phrase_velocity_b", "role": "dropdown", "options": ["Silent B", "Step velocity on B"]}
       ]
     },
     {
