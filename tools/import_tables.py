@@ -54,6 +54,9 @@ def import_tables(source):
         ("braids", "ws_moderate_overdrive", "instruments/braids/tables/overdrive.i16le", "257h"),
         ("braids", "lut_fm_frequency_quantizer", "instruments/braids/tables/fm-ratios.u16le", "129H"),
         ("braids", "lut_oscillator_increments", "instruments/braids/tables/increments.u32le", "97I"),
+        ("braids", "lut_bell", "instruments/braids/tables/bell.u16le", "257H"),
+        ("braids", "wav_formant_sine", "instruments/braids/tables/formant-sine.i16le", "256h"),
+        ("braids", "wav_formant_square", "instruments/braids/tables/formant-square.i16le", "256h"),
         ("braids", "ws_violent_overdrive", "instruments/braids/tables/fuzz.i16le", "257h"),
         ("braids", "ws_tri_fold", "instruments/braids/tables/triangle-fold.i16le", "257h"),
         ("braids", "ws_sine_fold", "instruments/braids/tables/sine-fold.i16le", "257h"),
@@ -149,6 +152,13 @@ def import_tables(source):
     tables["instruments/grids/tables/drum-map.u8"] = maps
 
     oscillator = (source / "braids/digital_oscillator.cc").read_text(encoding="utf-8")
+    formants = bytearray()
+    for name in ("formant_f_data", "formant_a_data"):
+        array = oscillator.split(name + "[", 1)[1].split("= {", 1)[1].split("};", 1)[0]
+        numbers = re.findall(r"\d+", re.sub(r"//[^\n]*", "", array))
+        formants.extend(struct.pack("<125h", *map(int, numbers)))
+    tables["instruments/braids/tables/formants.i16le"] = formants
+
     definitions = oscillator.split("wavetable_definitions[] = {", 1)[1].split("};", 1)[0]
     banks = bytearray()
     for count, indices in re.findall(r"\{\s*(\d+)\s*,\s*\{([^}]+)\}", definitions):

@@ -8,7 +8,6 @@ use bytemuck::{Pod, Zeroable};
 
 pub(super) const FIRST: u32 = 12;
 const FUZZ: &[u8] = include_bytes!("tables/fuzz.i16le");
-const CUTOFF: &[u8] = include_bytes!("tables/cutoff.u16le");
 const INTERVALS: [i32; 65] = [
     -24 * 128,
     -24 * 128,
@@ -117,16 +116,7 @@ impl Voice {
                 a.update(shape, pitch, param, 0);
                 b.update(second, pitch, 0, 0);
                 self.balance = balance;
-                let phase = ((pitch - (color >> 1) + 16384).clamp(0, 32767) as u32) << 17;
-                let at = |offset: usize| {
-                    i32::from(u16::from_le_bytes([
-                        CUTOFF[2 * offset],
-                        CUTOFF[2 * offset + 1],
-                    ]))
-                };
-                let index = (phase >> 24) as usize;
-                self.cutoff = at(index)
-                    + (((at(index + 1) - at(index)) * ((phase >> 8) & 65535) as i32) >> 16);
+                self.cutoff = super::digital::cutoff(pitch - (color >> 1) + 16384);
                 self.drive = (color * 2 - (pitch - 80 * 128).max(0) * 16).max(0);
             }
             2 => {
