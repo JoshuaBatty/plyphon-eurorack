@@ -13,6 +13,12 @@ Frequency as the tonic. A bus index of −1 disconnects that input.
 | 3. Quantized chords | Structure selects octave, fifth, sus4, minor, m7, m9, m11, 6/9, M9, M7 and major at 0.1 intervals. Each boundary holds the previous chord within ±0.01 of its midpoint. The voicing changes with the voice count. |
 | 4. FM voice | Structure sets the ratio of the two operators. Position sets signed feedback. External audio drives a three-band envelope follower. A strum can start the internal envelope. High damping fades into continuous oscillation. |
 | 5. String and reverb | Position crossfades the dispersive string’s pickups before they enter the stereo reverb. Damping changes decay and wet mix. Brightness filters the reverb tail. |
+| 6. String synth | Strums play chords with up to twelve sounding notes. Structure selects the chord. Brightness blends square and saw stops. Damping sets the attack and decay, reaching a continuous drone at its upper limit. |
+
+In String synth, `string_synth_fx` selects one of six stereo effects. Position
+sweeps the vowel in either formant mode, or adjusts the chorus, ensemble or
+reverb. External audio joins the oscillators before the effect. Strums rotate
+through the voice groups in order.
 
 Polyphony sets the voice count from one to four. In mono the two outputs
 carry separate pickups. With multiple voices, successive notes keep ringing.
