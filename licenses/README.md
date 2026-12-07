@@ -5,7 +5,7 @@ here is [pichenettes/eurorack at f4cfa76](https://github.com/pichenettes/eurorac
 
 | Crate data or code | Original files | Notice |
 | --- | --- | --- |
-| Yarns pitched audio oscillators, pitch increments and sine table | `yarns/voice.{h,cc}`, `yarns/resources.cc` | Copyright 2013 Emilie Gillet, MIT. See the [2013 notice](LICENSE-Peaks). |
+| Yarns audio oscillators, adaptive tuning, consonance, pitch increments and sine table | `yarns/{voice,just_intonation_processor}.{h,cc}`, `yarns/resources.cc` | Copyright 2013 Emilie Gillet, MIT. See the [2013 notice](LICENSE-Peaks). |
 | Elements mallet, plectrum and particle exciters, strike filter, damping and gain response | `elements/dsp/{exciter,voice}.cc`, `elements/resources/lookup_tables.py`, `stmlib/utils/random.{h,cc}` | [2014 MIT notice](LICENSE-2014) and [2012 MIT notice](LICENSE-Braids) |
 | Edges fourth-voice oscillator, triangle and NES wave tables, pitch and sample-hold increments | `edges/digital_oscillator.{h,cc}`, `edges/resources.cc` | Copyright 2012 Emilie Gillet, GPL-3.0-or-later. See the [crate licence](../LICENSE). |
 | Streams RMS compressor, threshold and gain response | `streams/compressor.{h,cc}`, `streams/gain.h`, `streams/resources.cc` | Copyright 2013, 2014 Emilie Gillet, MIT. See [LICENSE-2014](LICENSE-2014). |
