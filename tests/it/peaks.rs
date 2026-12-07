@@ -3,7 +3,7 @@ use super::collection::render_configured;
 #[test]
 fn peaks_bass_drum_matches_the_reference_on_independent_channels() {
     // Each pair hashes 8,192 signed output samples from the standalone driver
-    // in tests/reference/peaks_bass_drum.cc, including six distinct strikes.
+    // in tests/reference/peaks_drums.cc, including six distinct strikes.
     let cases = [
         (
             [32768, 65535, 32768, 32768],
@@ -30,6 +30,33 @@ fn peaks_bass_drum_matches_the_reference_on_independent_channels() {
             ],
         ),
     ];
+    check_drums(4., ["bd_pitch", "bd_punch", "bd_tone", "bd_decay"], cases);
+}
+
+#[test]
+fn peaks_snare_matches_the_original_during_isolated_hits_and_rolls() {
+    let cases = include_str!("../reference/peaks_snare.txt")
+        .lines()
+        .map(|row| {
+            let mut fields = row.split_whitespace();
+            let knobs = std::array::from_fn(|_| fields.next().unwrap().parse().unwrap());
+            let hashes = std::array::from_fn(|_| {
+                std::array::from_fn(|_| u64::from_str_radix(fields.next().unwrap(), 16).unwrap())
+            });
+            (knobs, hashes)
+        });
+    check_drums(
+        5.,
+        ["sd_frequency", "sd_tone", "sd_snappy", "sd_decay"],
+        cases,
+    );
+}
+
+fn check_drums(
+    mode: f32,
+    names: [&str; 4],
+    cases: impl IntoIterator<Item = ([u16; 4], [[u64; 2]; 3])>,
+) {
     let triggers = [
         [7, 121, 197, 2999, 3004, 6741],
         [19, 65, 517, 2505, 5821, 6179],
@@ -43,32 +70,34 @@ fn peaks_bass_drum_matches_the_reference_on_independent_channels() {
             }
         }
     }
+    if mode == 5. {
+        for hit in 0..32 {
+            for lane in 0..2 {
+                input[2 * (3300 + hit * 3 + lane) + lane] = 1.;
+            }
+        }
+    }
     for (knobs, references) in cases {
-        let [pitch, punch, tone, decay] = knobs.map(|v| v as f32 / 65535.);
-        let parameters = [
-            ("mode_a", 4.),
-            ("mode_b", 4.),
+        let mut parameters = vec![
+            ("mode_a", mode),
+            ("mode_b", mode),
             ("input_trig_a", 2.),
             ("input_trig_b", 3.),
-            ("bd_pitch", pitch),
-            ("bd_punch", punch),
-            ("bd_tone", tone),
-            ("bd_decay", decay),
         ];
-        for ((rate, block), expected) in [(44100., 16), (48000., 64), (96000., 128)]
-            .into_iter()
-            .zip(references)
-        {
-            let output =
-                render_configured("eurorack.peaks", &parameters, &input, 2, 2, rate, block);
-            let mut hashes = [14695981039346656037u64; 2];
-            for frame in output.as_chunks::<2>().0 {
-                for (sample, hash) in frame.iter().zip(&mut hashes) {
-                    let word = (sample * 32768.).round() as i16 as u16;
-                    *hash = (*hash ^ u64::from(word)).wrapping_mul(1099511628211);
+        parameters.extend(names.into_iter().zip(knobs.map(|v| f32::from(v) / 65535.)));
+        for (rate, expected) in [44100., 48000., 96000.].into_iter().zip(references) {
+            for block in [16, 64, 128] {
+                let output =
+                    render_configured("eurorack.peaks", &parameters, &input, 2, 2, rate, block);
+                let mut hashes = [14695981039346656037u64; 2];
+                for frame in output.as_chunks::<2>().0 {
+                    for (sample, hash) in frame.iter().zip(&mut hashes) {
+                        let word = (sample * 32768.).round() as i16 as u16;
+                        *hash = (*hash ^ u64::from(word)).wrapping_mul(1099511628211);
+                    }
                 }
+                assert_eq!(hashes, expected, "{knobs:?} at {rate} Hz / {block} samples");
             }
-            assert_eq!(hashes, expected, "{knobs:?} at {rate} Hz");
         }
     }
 }
@@ -90,12 +119,14 @@ fn peaks_selects_the_resonant_drum_separately_on_each_channel() {
         )
     };
     let drum = render(4., 4.);
-    let lfo = render(1., 1.);
-    assert_ne!(drum, lfo);
-    for (modes, selected) in [((4., 1.), 0), ((1., 4.), 1)] {
-        let mixed = render(modes.0, modes.1);
-        for (i, sample) in mixed.into_iter().enumerate() {
-            assert_eq!(sample, if i % 2 == selected { drum[i] } else { lfo[i] });
+    for other in [1., 5.] {
+        let both = render(other, other);
+        assert_ne!(drum, both);
+        for (modes, selected) in [((4., other), 0), ((other, 4.), 1)] {
+            let mixed = render(modes.0, modes.1);
+            for (i, sample) in mixed.into_iter().enumerate() {
+                assert_eq!(sample, if i % 2 == selected { drum[i] } else { both[i] });
+            }
         }
     }
 }

@@ -1,4 +1,7 @@
-//! The Peaks bass drum excites a resonant filter with two pulses.
+//! The Peaks drums share pulse excitation, resonant filters and a 48 kHz clock.
+
+mod snare;
+pub(crate) use snare::SnareDrum;
 
 use bytemuck::{Pod, Zeroable};
 use plyphon_unit::unit::{DoneAction, ProcessCtx, Unit};
@@ -14,6 +17,78 @@ fn interpolate(table: &[u8; 514], position: i32) -> i32 {
     a + (((read(index + 2) - a) * (position & 127)) >> 7)
 }
 
+fn words(ctx: &ProcessCtx<'_>) -> [u32; 4] {
+    std::array::from_fn(|i| (ctx.ins.control(i + 1).clamp(0., 1.) * 65535.).round() as u32)
+}
+
+fn pulse(state: &mut u32, decay: u32, level: u32) -> i32 {
+    *state = (state.wrapping_mul(decay) >> 12) + level;
+    *state as i32
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Pod, Zeroable)]
+struct BandPass {
+    low: i32,
+    band: i32,
+}
+
+impl BandPass {
+    // The snare clips symmetrically. The bass drum uses the full signed range.
+    fn step(&mut self, input: i32, cutoff: i32, damping: i32, floor: i32) -> i32 {
+        let notch = input - ((self.band * damping) >> 15);
+        self.low = (self.low + ((cutoff * self.band) >> 15)).clamp(floor, 32767);
+        self.band = (self.band + (cutoff.wrapping_mul(notch - self.low) >> 15)).clamp(floor, 32767);
+        self.band
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Pod, Zeroable)]
+struct DrumClock {
+    remaining: f64,
+    output: i32,
+    gate_high: u16,
+    triggered: u16,
+}
+
+impl DrumClock {
+    fn stop(&mut self, ctx: &mut ProcessCtx<'_>) {
+        let gate = ctx
+            .ins
+            .audio(0)
+            .last()
+            .copied()
+            .unwrap_or_else(|| ctx.ins.control(0));
+        self.gate_high = u16::from(gate > 0.);
+        ctx.outs.audio(0).fill(0.);
+    }
+
+    fn render(&mut self, ctx: &mut ProcessCtx<'_>, mut tick: impl FnMut(bool, i32) -> i32) {
+        let gates = ctx.ins.audio(0);
+        let dc = ctx.ins.control(0);
+        let rate = ctx.audio.sample_rate.max(1.);
+        for (i, sample) in ctx.outs.audio(0).iter_mut().enumerate() {
+            let high = u16::from(gates.get(i).copied().unwrap_or(dc) > 0.);
+            self.triggered |= u16::from(high != 0 && self.gate_high == 0);
+            self.gate_high = high;
+            // A short gate between two native ticks stays pending until the next tick.
+            let mut left = DRUM_RATE;
+            let mut sum = 0.;
+            while left > 0. {
+                let (advance, width) =
+                    crate::dsp::held_sample_width(&mut self.remaining, rate, &mut left);
+                if advance {
+                    self.output = tick(self.triggered != 0, self.output);
+                    self.triggered = 0;
+                }
+                sum += width * f64::from(self.output.clamp(-32768, 32767));
+            }
+            *sample = (sum / (DRUM_RATE * 32768.)) as f32;
+        }
+    }
+}
+
 struct Settings {
     cutoff: i32,
     attack_cutoff: i32,
@@ -24,11 +99,11 @@ struct Settings {
 
 impl Settings {
     fn from_controls(ctx: &ProcessCtx<'_>) -> Self {
-        let word = |port| (ctx.ins.control(port).clamp(0., 1.) * 65535.).round() as u32;
-        let pitch = (31 << 7) + (((word(1) as i32 - 32768) * 896) >> 15);
-        let punch = word(2).pow(2) >> 16;
-        let tone = word(3).pow(2) >> 16;
-        let decay = 65535 - word(4);
+        let [pitch, punch, tone, decay] = words(ctx);
+        let pitch = (31 << 7) + (((pitch as i32 - 32768) * 896) >> 15);
+        let punch = punch.pow(2) >> 16;
+        let tone = tone.pow(2) >> 16;
+        let decay = 65535 - decay;
         let decay_curve = ((decay.pow(2) >> 16) * decay) >> 18;
         Self {
             cutoff: interpolate(CUTOFF, pitch),
@@ -43,40 +118,36 @@ impl Settings {
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
 pub(crate) struct BassDrum {
-    remaining: f64,
+    clock: DrumClock,
+    body: Bass,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Pod, Zeroable)]
+struct Bass {
     up: u32,
     down: u32,
     down_delay: u32,
     pitch_delay: u32,
-    low: i32,
-    band: i32,
-    output: i32,
-    gate_high: u16,
-    triggered: u16,
+    resonator: BandPass,
 }
 
-impl BassDrum {
-    fn tick(&mut self, settings: &Settings) {
-        self.up = self.up.wrapping_mul(3340) >> 12;
-        self.down = self.down.wrapping_mul(3072) >> 12;
-        if self.triggered != 0 {
-            // A retrigger adds to the first pulse and restarts both delays.
-            self.up += 275251;
-            // Counting the trigger tick gives 1 ms for the second pulse and
-            // 4 ms for the pitch transient at the drum's native rate.
+impl Bass {
+    fn tick(&mut self, settings: &Settings, trigger: bool, previous: i32) -> i32 {
+        if trigger {
             self.down_delay = 49;
             self.pitch_delay = 193;
-            self.triggered = 0;
         }
-        let mut excitation = self.up as i32;
+        let mut excitation = pulse(&mut self.up, 3340, u32::from(trigger) * 275251);
         if self.down_delay > 0 {
             excitation += 16384;
-            self.down_delay -= 1;
-            if self.down_delay == 0 {
-                self.down += 13763;
-            }
         }
-        excitation -= self.down as i32;
+        excitation -= pulse(
+            &mut self.down,
+            3072,
+            u32::from(self.down_delay == 1) * 13763,
+        );
+        self.down_delay = self.down_delay.saturating_sub(1);
         self.pitch_delay = self.pitch_delay.saturating_sub(1);
         let mut cutoff = if self.pitch_delay > 0 {
             settings.attack_cutoff
@@ -85,16 +156,13 @@ impl BassDrum {
         };
         let mut damping = settings.damping;
         if settings.punch != 0 {
-            let envelope = if self.low > 4096 { self.low } else { 2048 };
+            let low = self.resonator.low;
+            let envelope = if low > 4096 { low } else { 2048 };
             cutoff += ((envelope >> 4) * settings.punch) >> 9;
             damping += (envelope - 2048) >> 3;
         }
-        let notch = excitation - ((self.band * damping) >> 15);
-        self.low = (self.low + ((cutoff * self.band) >> 15)).clamp(-32768, 32767);
-        self.band =
-            (self.band + (cutoff.wrapping_mul(notch - self.low) >> 15)).clamp(-32768, 32767);
-        let mixed = (excitation >> 4) + self.band;
-        self.output += (mixed - self.output).wrapping_mul(settings.tone) >> 15;
+        let mixed = (excitation >> 4) + self.resonator.step(excitation, cutoff, damping, -32768);
+        previous + ((mixed - previous).wrapping_mul(settings.tone) >> 15)
     }
 }
 
@@ -105,33 +173,14 @@ impl Unit for BassDrum {
     }
 
     fn process(&mut self, ctx: &mut ProcessCtx<'_>) -> DoneAction {
-        let gates = ctx.ins.audio(0);
-        let dc = ctx.ins.control(0);
         if ctx.ins.control(5) < 0.5 {
             *self = Self::zeroed();
-            self.gate_high = u16::from(gates.last().copied().unwrap_or(dc) > 0.);
-            ctx.outs.audio(0).fill(0.);
-            return DoneAction::Nothing;
-        }
-        let settings = Settings::from_controls(ctx);
-        let rate = ctx.audio.sample_rate.max(1.);
-        for (i, sample) in ctx.outs.audio(0).iter_mut().enumerate() {
-            let high = u16::from(gates.get(i).copied().unwrap_or(dc) > 0.);
-            self.triggered |= u16::from(high != 0 && self.gate_high == 0);
-            self.gate_high = high;
-            // Average the held 48 kHz samples over this host sample interval.
-            // A short gate between two drum ticks stays pending until the tick.
-            let mut left = DRUM_RATE;
-            let mut sum = 0.;
-            while left > 0. {
-                let (tick, width) =
-                    crate::dsp::held_sample_width(&mut self.remaining, rate, &mut left);
-                if tick {
-                    self.tick(&settings);
-                }
-                sum += width * f64::from(self.output.clamp(-32768, 32767));
-            }
-            *sample = (sum / (DRUM_RATE * 32768.)) as f32;
+            self.clock.stop(ctx);
+        } else {
+            let settings = Settings::from_controls(ctx);
+            self.clock.render(ctx, |trigger, previous| {
+                self.body.tick(&settings, trigger, previous)
+            });
         }
         DoneAction::Nothing
     }

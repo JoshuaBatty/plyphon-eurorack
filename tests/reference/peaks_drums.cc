@@ -1,11 +1,19 @@
-// Build against the pinned Eurorack checkout, with -DTEST -fwrapv and its
-// peaks/drums/bass_drum.cc and peaks/resources.cc. Run to print both channels.
+// Build with -DTEST -fwrapv, the pinned Eurorack include path, peaks/resources.cc
+// and peaks/drums/bass_drum.cc. For the snare use -DPEAKS_SNARE,
+// peaks/drums/snare_drum.cc and stmlib/utils/random.cc instead.
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <vector>
+#ifdef PEAKS_SNARE
+#include "peaks/drums/snare_drum.h"
+#include "stmlib/utils/random.h"
+using Drum = peaks::SnareDrum;
+#else
 #include "peaks/drums/bass_drum.h"
+using Drum = peaks::BassDrum;
+#endif
 
 uint64_t reference(int rate, int channel, uint16_t* controls) {
   constexpr int frames = 8192;
@@ -13,8 +21,15 @@ uint64_t reference(int rate, int channel, uint16_t* controls) {
                           {19, 65, 517, 2505, 5821, 6179}};
   std::vector<peaks::GateFlags> flags((frames * 48000 + rate - 1) / rate);
   for (int i : edges[channel]) flags[(i * 48000 + rate - 1) / rate] = peaks::GATE_FLAG_RISING;
+#ifdef PEAKS_SNARE
+  stmlib::Random::Seed(33 + channel);
+  for (int hit = 0; hit < 32; ++hit) {
+    int i = 3300 + 3 * hit + channel;
+    flags[(i * 48000 + rate - 1) / rate] = peaks::GATE_FLAG_RISING;
+  }
+#endif
   std::vector<int16_t> audio(flags.size());
-  peaks::BassDrum drum{};
+  static Drum drum;  // The original instruments start in zero-initialized storage.
   drum.Init();
   drum.Configure(controls, peaks::CONTROL_MODE_FULL);
   drum.Process(flags.data(), audio.data(), audio.size());
@@ -34,13 +49,20 @@ uint64_t reference(int rate, int channel, uint16_t* controls) {
 }
 
 int main() {
+#ifdef PEAKS_SNARE
+  uint16_t settings[][4] = {{32768, 0, 32768, 32768}, {0, 0, 0, 0},
+                            {65535, 65535, 65535, 65535}, {3198, 18453, 57343, 49151}};
+#else
   uint16_t settings[][4] = {{32768, 65535, 32768, 32768}, {0, 0, 0, 0},
                             {65535, 54321, 65535, 65535}};
+#endif
   for (auto& knobs : settings) {
+    for (auto knob : knobs) std::printf("%u ", unsigned(knob));
     for (int rate : {44100, 48000, 96000}) {
-      std::printf("%d %016llx %016llx\n", rate,
+      std::printf("%016llx %016llx ",
           (unsigned long long)reference(rate, 0, knobs),
           (unsigned long long)reference(rate, 1, knobs));
     }
+    std::puts("");
   }
 }

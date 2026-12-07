@@ -1,7 +1,7 @@
-SynthDef("eurorack.peaks", { |input_trig_a=0, input_trig_b=0, mode_a=0, mode_b=2, attack=0.01, decay=0.2, sustain=0.5, release=0.2, rate=2, tone=55, out=0, bd_pitch=0.5, bd_punch=1, bd_tone=0.5, bd_decay=0.5|
+SynthDef("eurorack.peaks", { |input_trig_a=0, input_trig_b=0, mode_a=0, mode_b=2, attack=0.01, decay=0.2, sustain=0.5, release=0.2, rate=2, tone=55, out=0, bd_pitch=0.5, bd_punch=1, bd_tone=0.5, bd_decay=0.5, sd_frequency=0.5, sd_tone=0, sd_snappy=0.5, sd_decay=0.5|
     var trig_a = In.ar(input_trig_a, 1);
     var trig_b = In.ar(input_trig_b, 1);
-    var channel = { |gate,mode|
+    var channel = { |gate,mode,seed|
         var edge = Trig1.ar(HPZ1.ar(gate>0).max(0),SampleDur.ir);
         var env = EnvGen.ar(Env.adsr(attack,decay,sustain,release), gate);
         var phase = Phasor.ar(edge,rate*SampleDur.ir,0,1);
@@ -9,8 +9,9 @@ SynthDef("eurorack.peaks", { |input_trig_a=0, input_trig_b=0, mode_a=0, mode_b=2
         var pitch = Decay.ar(edge,0.035);
         var kick = SinOsc.ar(tone*(1+(pitch*3))) * body;
         var snare = (BPF.ar(WhiteNoise.ar,2200,0.7) + (SinOsc.ar(tone*3)*0.3)) * body;
-        var bass = EurorackBassDrum.ar(gate,bd_pitch,bd_punch,bd_tone,bd_decay,mode >= 4);
-        Select.ar(mode,[env,(phase*2pi).sin,kick,snare,bass])
+        var bass = EurorackBassDrum.ar(gate,bd_pitch,bd_punch,bd_tone,bd_decay,(mode >= 4)*(mode < 5));
+        var resonantSnare = EurorackSnareDrum.ar(gate,sd_frequency,sd_tone,sd_snappy,sd_decay,mode >= 5,seed);
+        Select.ar(mode,[env,(phase*2pi).sin,kick,snare,bass,resonantSnare])
     };
-    Out.ar(out, [channel.value(trig_a,mode_a),channel.value(trig_b,mode_b)]);
+    Out.ar(out, [channel.value(trig_a,mode_a,33),channel.value(trig_b,mode_b,34)]);
 })
