@@ -53,6 +53,7 @@ pub const SYNTHDEFS: &[u8] = include_bytes!("../synthdefs/eurorack.scsyndef");
 /// Parameter roles, control ranges and display names for the collection.
 pub const METADATA: &[u8] = include_bytes!("../synthdefs/eurorack.json");
 
+const PEAKS_DRUMS: &str = "EurorackPeaksDrums";
 const SNARE_DRUM: &str = "EurorackSnareDrum";
 const BASS_DRUM: &str = "EurorackBassDrum";
 const EDGES_NOISE: &str = "EurorackEdgesNoise";
@@ -109,6 +110,7 @@ pub const UNITS: &[&str] = &[
     WARPS_SHIFTER,
     SNARE_DRUM,
     FRAMES_LFO,
+    PEAKS_DRUMS,
 ];
 
 /// Adds the collection's native unit generators to a host's registry.
@@ -131,6 +133,7 @@ pub fn register(registry: &mut UnitRegistry) {
     install::<instruments::tides::OutputStage>(registry, TIDES_OUTPUT, &[7], 2);
     install::<instruments::warps::CrossMod>(registry, CROSS_MOD, &[5], 1);
     install::<instruments::warps::shifter::Shifter>(registry, WARPS_SHIFTER, &[8], 2);
+    install::<instruments::peaks::Drums>(registry, PEAKS_DRUMS, &[7], 1);
     install::<instruments::peaks::SnareDrum>(registry, SNARE_DRUM, &[7], 1);
     install::<instruments::peaks::BassDrum>(registry, BASS_DRUM, &[6], 1);
     install::<instruments::blades::Cell>(registry, BLADES_CELL, &[6], 1);
