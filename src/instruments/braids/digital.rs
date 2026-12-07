@@ -10,13 +10,27 @@ const CHAOTIC_FM: u32 = 4;
 pub(super) const TRIPLE_RING: u32 = 5;
 const TOY: u32 = 6;
 
-const SINE: &[u8; 514] = include_bytes!("tables/sine.i16le");
-const DRIVE: &[u8; 514] = include_bytes!("tables/overdrive.i16le");
+pub(super) const SINE: &[u8; 514] = include_bytes!("tables/sine.i16le");
+pub(super) const DRIVE: &[u8; 514] = include_bytes!("tables/overdrive.i16le");
 const RATIOS: &[u8; 258] = include_bytes!("tables/fm-ratios.u16le");
 const INCREMENTS: &[u8; 388] = include_bytes!("tables/increments.u32le");
 
-fn word(table: &[u8], i: usize) -> i32 {
+pub(super) fn word(table: &[u8], i: usize) -> i32 {
     i16::from_le_bytes([table[2 * i], table[2 * i + 1]]) as i32
+}
+
+pub(super) fn unsigned_wave(table: &[u8], phase: u32) -> i32 {
+    let index = (phase >> 24) as usize;
+    let a = i32::from(word(table, index) as u16);
+    let b = i32::from(word(table, index + 1) as u16);
+    a + (((b - a) * ((phase >> 8) & 65535) as i32) >> 16)
+}
+
+pub(super) fn cutoff(pitch: i32) -> i32 {
+    unsigned_wave(
+        include_bytes!("tables/cutoff.u16le"),
+        (pitch.clamp(0, 32767) as u32) << 17,
+    )
 }
 
 pub(super) fn sine(phase: u32) -> i32 {

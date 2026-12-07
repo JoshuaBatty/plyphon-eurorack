@@ -7,9 +7,8 @@ use crate::dsp::reverb;
 mod string_reverb;
 mod sympathetic;
 
-use crate::dsp::string_loop::{
-    dc_block, hermite, read, write, Dispersion, StringLoop, StringSettings, LINE_LENGTH,
-};
+use crate::dsp::delay::{dc_block, hermite, read, write};
+use crate::dsp::string_loop::{Dispersion, StringLoop, StringSettings, LINE_LENGTH};
 use crate::dsp::{bipolar_noise as noise, filter::Filter, modal_resonator::Resonator};
 use bytemuck::{Pod, Zeroable};
 use plyphon_dsp::rate::Rate;

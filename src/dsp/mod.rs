@@ -2,6 +2,7 @@
 
 pub(crate) const FM_RATIOS: &[u8; 130 * 4] = include_bytes!("tables/fm-ratios.f32le");
 
+pub(crate) mod delay;
 pub(crate) mod filter;
 pub(crate) mod grain_buffer;
 pub(crate) mod modal_resonator;
@@ -22,6 +23,14 @@ pub(crate) fn octave_increment(
     let base = read(i);
     let value = base + (((read(i + 1) - base) * (position & 15)) >> 4);
     (value, (-relative.div_euclid(octave)) as u32)
+}
+
+/// Looks up the 48 kHz oscillator increment for a pitch in 1/128 semitones.
+pub(crate) fn oscillator_increment_48k(pitch: i32) -> u32 {
+    const TABLE: &[u8; 97 * 4] = include_bytes!("tables/oscillator-48k.u32le");
+    let read = |i: usize| u32::from_le_bytes(TABLE[4 * i..][..4].try_into().unwrap());
+    let (value, shifts) = octave_increment(pitch.min(16383), 116, read);
+    value >> shifts
 }
 
 /// Linearly interpolates a little-endian table with a guard sample at its end.
