@@ -1,6 +1,55 @@
 use super::collection::render_at;
 
 #[test]
+fn adaptive_tuning_tracks_held_and_released_notes_across_four_lanes() {
+    let mut gates = Vec::new();
+    for step in 0..48 {
+        let mask = (step * 11) ^ (step >> 2);
+        for _ in 0..37 {
+            for lane in 0..4 {
+                gates.push(f32::from(mask & (1 << lane) != 0));
+            }
+        }
+    }
+    let patch = [
+        ("adaptive_tuning", 1.),
+        ("reference", 0.),
+        ("note_d", 71.),
+        ("input_gate_a", 8.),
+        ("input_gate_b", 9.),
+        ("input_gate_c", 10.),
+        ("input_gate_d", 11.),
+    ];
+    for (rate, block) in [(48_000., 16), (96_000., 64)] {
+        let out = super::collection::render_configured(
+            "eurorack.yarns",
+            &patch,
+            &gates,
+            4,
+            8,
+            rate,
+            block,
+        );
+        for line in include_str!("../reference/yarns_tuning.txt").lines() {
+            let values: Vec<usize> = line
+                .split_whitespace()
+                .map(|s| s.parse().unwrap())
+                .collect();
+            let [step, lane, tuned] = values[..] else {
+                panic!("invalid reference")
+            };
+            let frame = &out[step * 37 * 8..];
+            assert_eq!(
+                (frame[lane * 2] * (12. * 128.)).round() as usize,
+                tuned,
+                "step {step}, lane {lane}"
+            );
+            assert_eq!(frame[lane * 2 + 1], 1.);
+        }
+    }
+}
+
+#[test]
 fn pitched_shapes_and_gated_phase_match_the_original_oscillator() {
     // Each hash covers 4096 consecutive factory-calibrated DAC words, generated
     // independently by the original oscillator in tests/reference/yarns_voice.cc.

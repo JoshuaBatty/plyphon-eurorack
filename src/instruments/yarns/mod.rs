@@ -1,5 +1,7 @@
 //! The 48 kHz pitched oscillator that can replace a voice's pitch CV.
 
+pub(crate) mod tuning;
+
 use bytemuck::{Pod, Zeroable};
 use plyphon_unit::unit::{DoneAction, ProcessCtx, Unit};
 
@@ -114,6 +116,12 @@ impl Unit for Oscillator {
             return DoneAction::Nothing;
         }
         let increment = phase_increment(ctx.ins.control(1));
+        let use_played_note = ctx.ins.len() >= 6 && ctx.ins.control(5) > 0.;
+        let played = if use_played_note {
+            ctx.ins.audio(4)
+        } else {
+            &[]
+        };
         let gate = ctx.ins.audio(2);
         let gate_dc = ctx.ins.control(2);
         let rate = ctx.audio.sample_rate.max(1.);
@@ -123,7 +131,9 @@ impl Unit for Oscillator {
                 self.clock -= rate;
                 // Each original 64-sample render captures one pitch, shape and gate.
                 if self.remaining == 0 {
-                    self.increment = increment;
+                    self.increment = played
+                        .get(i)
+                        .map_or(increment, |&note| phase_increment(note));
                     self.shape = if mode > 5 && gate.get(i).copied().unwrap_or(gate_dc) <= 0. {
                         0
                     } else {
