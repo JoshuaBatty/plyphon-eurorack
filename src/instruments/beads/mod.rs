@@ -3,6 +3,7 @@
 use bytemuck::{Pod, Zeroable};
 
 mod allocator;
+mod delay;
 mod record_grains;
 pub(crate) mod recorder;
 mod reverb;

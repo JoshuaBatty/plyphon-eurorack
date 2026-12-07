@@ -1,5 +1,6 @@
 //! Beads' four recording media, filtered feedback loop and stereo output stages.
 use super::{
+    delay::{Delay, Tap},
     record_grains::Grains,
     reverb::Reverb,
     seed_clock::{Seed, SeedClock},
@@ -30,7 +31,9 @@ pub(super) struct Parameters {
     pub reverse: bool,
     pub freeze: bool,
     pub monophonic: bool,
-    density: f32,
+    pub density: f32,
+    pub free_delay: bool,
+    bandwidth: f32,
     mode: u32,
     sync: f32,
     feedback: f32,
@@ -39,11 +42,11 @@ pub(super) struct Parameters {
 }
 
 pub(super) struct Media {
-    quality: u32,
+    pub quality: u32,
     pub mono: bool,
     pub frames: usize,
     pub rate: f32,
-    output_rate: f32,
+    pub output_rate: f32,
 }
 impl Media {
     fn new(quality: u32, mono: bool) -> Self {
@@ -175,6 +178,8 @@ fn fir(h: &[Frame], phase: usize, stride: usize) -> Frame {
 #[derive(Copy, Clone, Pod, Zeroable)]
 struct Engine {
     grains: Grains,
+    delay: Delay,
+    transition: f32,
     line: Line,
     seed: SeedClock,
     rng: u32,
@@ -194,6 +199,8 @@ impl Engine {
     fn init(&mut self, m: &Media) {
         bytemuck::bytes_of_mut(self).fill(0);
         self.grains.init();
+        self.delay.init(m.output_rate);
+        self.transition = -1.5;
         self.seed.init(m.output_rate);
         self.rng = 0x21;
         self.peak = [[0.5; 2]; 3];
@@ -212,31 +219,44 @@ impl Engine {
         out: &mut [Frame; N],
     ) {
         let mut triggers: [Option<Seed>; N] = std::array::from_fn(|_| None);
-        for (seed, [high, rising]) in triggers.iter_mut().zip(gate) {
-            *seed = if p.mode == 0 {
-                let due = self.auto_phase <= 0. && p.density > 0.;
-                if due {
-                    self.auto_phase += m.output_rate / p.density;
-                }
-                self.auto_phase = (self.auto_phase - 1.).max(-1.);
-                (due || *rising != 0).then_some(Seed {
-                    fraction: 0.,
-                    regularity: 1.,
-                })
-            } else {
-                self.seed.tick(
-                    p.mode,
-                    p.density,
-                    p.sync,
-                    *high != 0,
-                    *rising != 0,
-                    &mut self.rng,
-                )
-            };
-        }
+        let delay_mode = self.transition > 0.;
+        let threshold = if delay_mode { 0.98 } else { 0.99 };
+        let direction = if p.size > threshold { 1. } else { -1. };
+        self.transition = (self.transition + direction * N as f32 / m.output_rate).clamp(-1.5, 1.5);
+        let wet_fade = (self.transition.abs() / 0.75).min(1.);
+        let wet_fade = wet_fade * wet_fade * (3. - 2. * wet_fade);
+        let taps = if delay_mode {
+            self.delay.controls(m, p, gate, &mut self.rng)
+        } else {
+            for (seed, [high, rising]) in triggers.iter_mut().zip(gate) {
+                *seed = if p.mode == 0 {
+                    let due = self.auto_phase <= 0. && p.density > 0.;
+                    if due {
+                        self.auto_phase += m.output_rate / p.density;
+                    }
+                    self.auto_phase = (self.auto_phase - 1.).max(-1.);
+                    (due || *rising != 0).then_some(Seed {
+                        fraction: 0.,
+                        regularity: 1.,
+                    })
+                } else {
+                    self.seed.tick(
+                        p.mode,
+                        p.density,
+                        p.sync,
+                        *high != 0,
+                        *rising != 0,
+                        &mut self.rng,
+                    )
+                };
+            }
+            [[Tap::zeroed(); 8]; N]
+        };
         let (room, memory) = mem.split_at_mut(ROOM);
         let ratio = if m.quality == 3 { 2 } else { 1 };
         let count = N / ratio;
+        let steps = self.delay.steps(p.pitch, p.bandwidth, count);
+        let max_gain = if delay_mode { 1.5 } else { 3. };
         let feedback_step = (p.feedback - self.feedback) / count as f32;
         let distortion = match m.quality {
             1 => 0.,
@@ -260,9 +280,9 @@ impl Engine {
             };
             self.feedback += feedback_step;
             let gain = if distortion > 0. {
-                self.feedback * (3. / distortion)
+                self.feedback * (max_gain / distortion)
             } else {
-                self.feedback * self.feedback * 3.
+                self.feedback * self.feedback * max_gain
             };
             let x = std::array::from_fn(|ch| clean[ch] + self.old[ch] * gain);
             let mut x = limit(x, &mut self.peak[0], 1. / m.rate, 0.95);
@@ -285,9 +305,13 @@ impl Engine {
                 }
             }
             self.line.write(m, memory, x, p.freeze);
-            let frame = self
-                .grains
-                .tick(m, p, seed, &mut self.rng, |d| self.line.read(m, memory, d));
+            let read = |d| self.line.read(m, memory, d);
+            let frame = if delay_mode {
+                self.delay
+                    .audio(&taps[j * ratio], ratio as i32, steps, read)
+            } else {
+                self.grains.tick(m, p, seed, &mut self.rng, read)
+            };
             for (ch, x) in frame.into_iter().enumerate() {
                 self.old[ch] += lp * (self.filters[ch].multimode(x).0 - self.old[ch]);
             }
@@ -312,7 +336,7 @@ impl Engine {
         let target = [
             0.,
             (1. - p.mix) * (1. + p.mix) * 0.75,
-            p.mix * (2. - p.mix) * 1.5,
+            p.mix * (2. - p.mix) * 1.5 * wet_fade,
             (1. - reverb) * (1. + reverb),
             0.4 / gain,
             send * (2. - send) * gain,
@@ -354,7 +378,7 @@ impl UnitDef for Constructor {
         if ctx.rate != Rate::Audio {
             return Err(BuildError::UnsupportedRate(ctx.rate));
         }
-        if ctx.input_rates.len() != 19 || ctx.num_outputs != 2 {
+        if !matches!(ctx.input_rates.len(), 19 | 21) || ctx.num_outputs != 2 {
             return Err(BuildError::WrongInputCount);
         }
         Ok(unit_spec_aux(
@@ -421,6 +445,12 @@ impl Unit for Recorder {
             time: val(6, 0., 1.),
             size: val(7, 0., 1.),
             density: val(8, 0., 80.),
+            free_delay: ctx.ins.len() >= 21 && val(19, 0., 1.) >= 0.5,
+            bandwidth: if ctx.ins.len() >= 21 {
+                val(20, 0., 1.)
+            } else {
+                0.5
+            },
             pitch: val(9, -36., 36.),
             shape: val(10, 0., 1.),
             scatter: val(11, 0., 1.),

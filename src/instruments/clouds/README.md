@@ -60,7 +60,7 @@ the host sample. The spectral memory is independent of the two-second tape.
 
 ## Native tape
 
-Select `tape_quality` 1–4 to record 16-bit stereo, 16-bit mono, eight-bit
+Select `tape_quality` 1â€“4 to record 16-bit stereo, 16-bit mono, eight-bit
 stereo or eight-bit mono. The 16-bit tape runs at 32 kHz. The eight-bit
 tape runs at 16 kHz and uses mu-law compression with 45-tap resampling
 filters. Recording times are approximately 1.02, 1.86, 4.09 and 7.42
@@ -68,7 +68,7 @@ seconds. A quality change starts an empty recording. Switching between
 grain, delay and stretch modes preserves the tape.
 
 In granular mode, density spans the original knob over the numerical
-range 0–80. Low values schedule periodic grains, high values schedule
+range 0â€“80. Low values schedule periodic grains, high values schedule
 random grains, and the center leaves seeding to the trigger. Size uses
 the normalized grain size curve. The upper quarter of texture adds stereo
 diffusion. In the delay and stretch modes, density sets diffusion and
