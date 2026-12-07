@@ -17,13 +17,6 @@ fn phase_increment(note: f32) -> u32 {
     value >> shifts
 }
 
-fn sine(phase: u32) -> i32 {
-    let i = (phase >> 22) as usize;
-    let read = |i: usize| i32::from(i16::from_le_bytes([SINE[2 * i], SINE[2 * i + 1]]));
-    let a = read(i);
-    a + (((read(i + 1) - a) * ((phase >> 6) & 0xffff) as i32) >> 16)
-}
-
 // Divide one discontinuity between the samples on either side of the edge.
 fn blep(offset: u32, increment: u32) -> (i32, i32) {
     let t = (offset / (increment >> 16)).min(65535);
@@ -52,7 +45,7 @@ impl Oscillator {
         }
         self.phase = self.phase.wrapping_add(self.increment);
         if self.shape == SINE_WAVE {
-            return sine(self.phase);
+            return crate::dsp::wave_1024(SINE, self.phase);
         }
         let mut current = self.next;
         self.next = 0;

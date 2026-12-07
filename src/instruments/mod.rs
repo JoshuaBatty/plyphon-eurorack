@@ -16,5 +16,6 @@ pub(crate) mod ripples;
 pub(crate) mod shelves;
 pub(crate) mod stages;
 pub(crate) mod streams;
+pub(crate) mod tides;
 pub(crate) mod warps;
 pub(crate) mod yarns;

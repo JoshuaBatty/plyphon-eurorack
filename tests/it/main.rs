@@ -10,6 +10,7 @@ mod plaits;
 mod resonator;
 mod stages;
 mod streams;
+mod tides;
 mod voices;
 mod warps;
 mod yarns;
