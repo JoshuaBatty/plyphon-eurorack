@@ -2,7 +2,7 @@
   "name": "eurorack.grids",
   "display_name": "Drum Topography",
   "category": "Eurorack/Clocks",
-  "summary": "Grids drum map and Euclidean tables. Each rising clock advances one step. Six outputs carry kick, snare, hat and their accents or cycle resets.",
+  "summary": "Three drum or Euclidean lanes. Choose one step per edge or a panel clock resolution. At 40 BPM and above the internal clock takes over. Swing uses the chaos knob. Clock outputs replace accents with common accent or cycle, clock and reset.",
   "params": [
     {"name": "input_clock", "role": "input_bus"},
     {"name": "input_reset", "role": "input_bus"},
@@ -16,6 +16,11 @@
     {"name": "length1", "role": "value", "min": 1, "max": 32, "warp": "linear", "unit": ""},
     {"name": "length2", "role": "value", "min": 1, "max": 32, "warp": "linear", "unit": ""},
     {"name": "length3", "role": "value", "min": 1, "max": 32, "warp": "linear", "unit": ""},
-    {"name": "out", "role": "output_bus"}
+    {"name": "out", "role": "output_bus"},
+    {"name": "resolution", "role": "dropdown", "options": ["One step per edge", "4 PPQN", "8 PPQN", "24 PPQN"]},
+    {"name": "output_clock", "role": "dropdown", "options": ["Individual accents / cycle resets", "Common / Clock / Reset"]},
+    {"name": "gate_mode", "role": "dropdown", "options": ["1 ms triggers", "Follow clock gates"]},
+    {"name": "tempo", "role": "value", "min": 0, "max": 240, "warp": "linear", "unit": "BPM"},
+    {"name": "swing", "role": "dropdown", "options": ["Chaos", "Swing"]}
   ]
 }
