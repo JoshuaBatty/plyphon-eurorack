@@ -1,6 +1,147 @@
 use super::collection::render_at;
 
 #[test]
+fn recorded_and_buffered_phrases_match_ties_slides_transposition_and_overdub() {
+    use plyphon::{AddAction, Buffer, Options, ROOT_GROUP_ID};
+    use plyphon_eurorack::{register, SYNTHDEFS};
+    for buffered in [false, true] {
+        let (mut host, mut events, mut world) = plyphon::engine(Options {
+            block_size: 16,
+            sample_rate: 48000.,
+            input_channels: 5,
+            output_channels: 8,
+            ..Default::default()
+        });
+        register(host.registry_mut());
+        let (mut def, _, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
+            .unwrap()
+            .into_iter()
+            .find(|(def, _, _)| def.name == "eurorack.yarns")
+            .unwrap();
+        let [note, record, playback, slide, velocity] = [
+            "note_a",
+            "record_mode",
+            "playback",
+            "record_slide",
+            "record_velocity",
+        ]
+        .map(|name| def.param_index(name).unwrap());
+        for (name, value) in [
+            ("input_gate_a", 8.),
+            ("input_gate_b", 12.),
+            ("input_gate_c", 12.),
+            ("input_gate_d", 12.),
+            ("input_clock", 9.),
+            ("input_record_rest", 10.),
+            ("input_record_tie", 11.),
+            ("reference", 0.),
+            ("gate_ticks", 1.),
+            ("clock_division", 9.),
+            ("phrase_velocity_b", 1.),
+            ("phrase_buffer", if buffered { 5. } else { -1. }),
+        ] {
+            let i = def.param_index(name).unwrap();
+            def.params[i].default = value;
+        }
+        if buffered {
+            let steps = vec![128., 0., 60., 80., 129., 0., 67., 218., 54., 78.];
+            host.buffer_set(5, Box::new(Buffer::from_interleaved(steps, 2, 1.)))
+                .unwrap();
+        }
+        host.add_synthdef(def);
+        let node = host
+            .synth_new("eurorack.yarns", ROOT_GROUP_ID, AddAction::Tail)
+            .unwrap();
+        let mut block = |key: bool, pulse: Option<usize>| {
+            let mut input = [0.; 16 * 5];
+            for frame in input.as_chunks_mut::<5>().0 {
+                frame[0] = f32::from(key);
+            }
+            if let Some(bus) = pulse {
+                input[5 * 5 + bus] = 1.;
+            }
+            let mut out = [0.; 16 * 8];
+            world.fill_duplex(&mut out, 8, &input, 5);
+            out.as_chunks::<8>().0[5]
+        };
+        if !buffered {
+            host.set_control(node, record, 1.).unwrap();
+            block(false, Some(2));
+            host.set_control(node, velocity, 80.).unwrap();
+            block(true, None);
+            block(false, Some(3));
+            host.set_control(node, slide, 1.).unwrap();
+            host.set_control(node, note, 67.).unwrap();
+            host.set_control(node, velocity, 90.).unwrap();
+            block(true, None);
+            block(false, None);
+            host.set_control(node, slide, 0.).unwrap();
+            host.set_control(node, note, 54.).unwrap();
+            host.set_control(node, velocity, 78.).unwrap();
+            block(true, None);
+            block(false, None);
+            host.set_control(node, record, 0.).unwrap();
+        }
+        host.set_control(node, playback, 2.).unwrap();
+        for line in include_str!("../reference/yarns_phrase.txt").lines() {
+            let values: Vec<u32> = line
+                .split_whitespace()
+                .map(|s| s.parse().unwrap())
+                .collect();
+            let [tick, pitch, gate, vel] = values[..] else {
+                panic!("invalid reference")
+            };
+            if tick == 24 {
+                host.set_control(node, note, 127.).unwrap();
+            }
+            if tick == 49 {
+                host.set_control(node, note, 0.).unwrap();
+            }
+            if tick == 72 {
+                if buffered {
+                    host.buffer_set_sample(5, 0, 129.).unwrap();
+                    host.buffer_set_sample(5, 2, 69.).unwrap();
+                    host.buffer_set_sample(5, 3, 87.).unwrap();
+                } else {
+                    host.set_control(node, record, 2.).unwrap();
+                    block(false, Some(3));
+                    host.set_control(node, note, 69.).unwrap();
+                    host.set_control(node, velocity, 7.).unwrap();
+                    block(true, None);
+                    block(false, None);
+                    host.set_control(node, record, 0.).unwrap();
+                }
+            }
+            let frame = block((24..63).contains(&tick), Some(1));
+            assert_eq!(
+                [
+                    (frame[0] * 12.).round() as u32,
+                    frame[1] as u32,
+                    (frame[2] * 127.).round() as u32
+                ],
+                [pitch, gate, vel],
+                "tick {tick}, buffer {buffered}"
+            );
+        }
+        if buffered {
+            for data in [vec![0.; 130], vec![f32::NAN; 2], vec![0.5; 2]] {
+                host.buffer_set(5, Box::new(Buffer::from_interleaved(data, 2, 1.)))
+                    .unwrap();
+                for _ in 0..3 {
+                    block(false, Some(1));
+                }
+                assert_eq!(block(false, None)[1], 0.);
+            }
+            host.buffer_free(5).unwrap();
+            assert_eq!(block(false, Some(1))[1], 0.);
+        }
+        while let Some(event) = events.poll() {
+            assert!(!matches!(event, plyphon::Event::SynthFailed { .. }));
+        }
+    }
+}
+
+#[test]
 fn clocked_arpeggios_match_generated_note_and_gate_events() {
     let mut inputs = Vec::new();
     for tick in 0..192 {
