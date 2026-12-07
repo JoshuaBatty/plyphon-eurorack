@@ -1,5 +1,7 @@
 //! Signal processing used by more than one instrument.
 
+pub(crate) const FM_RATIOS: &[u8; 130 * 4] = include_bytes!("tables/fm-ratios.f32le");
+
 pub(crate) mod filter;
 pub(crate) mod grain_buffer;
 pub(crate) mod modal_resonator;
