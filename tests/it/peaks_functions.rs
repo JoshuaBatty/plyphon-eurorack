@@ -1,7 +1,7 @@
 use super::collection::render_configured;
 
 #[test]
-fn pulse_ball_and_sequencer_outputs_match_the_original_processors() {
+fn function_outputs_match_the_original_gate_processors() {
     let edges = [
         [0, 128, 244, 816, 852, 2200, 6204, 8252],
         [4, 72, 276, 804, 912, 2300, 4812, 8012],

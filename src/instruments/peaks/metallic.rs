@@ -1,14 +1,12 @@
 //! Peaks' six-square-wave hi-hat and feedback FM drum.
 
+use super::tables::{interpolate_phase, DECAY, EXPO, SINE};
 use super::{interpolate, pulse, BandPass, DrumClock, CUTOFF, DAMP};
 use crate::dsp::{oscillator_increment_48k, wave_1024};
 use bytemuck::{Pod, Zeroable};
 use plyphon_unit::unit::{DoneAction, ProcessCtx, Unit};
 
-const SINE: &[u8; 2050] = include_bytes!("tables/sine.i16le");
 const DRIVE: &[u8; 2050] = include_bytes!("tables/overdrive.i16le");
-const EXPO: &[u8; 514] = include_bytes!("tables/expo.u16le");
-const DECAY: &[u8; 1028] = include_bytes!("tables/env-increments.u32le");
 
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
@@ -73,10 +71,7 @@ impl Settings {
 }
 
 fn envelope(phase: u32) -> u32 {
-    let index = (phase >> 24) as usize;
-    let at = |i: usize| u32::from(u16::from_le_bytes([EXPO[2 * i], EXPO[2 * i + 1]]));
-    let a = at(index);
-    65535 - (a + (((at(index + 1) - a) * ((phase >> 8) & 65535)) >> 16))
+    65535 - interpolate_phase(EXPO, phase)
 }
 
 fn mix(a: i32, b: i32, balance: i32) -> i32 {

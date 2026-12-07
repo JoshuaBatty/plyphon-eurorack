@@ -1,5 +1,6 @@
 //! Software gate processors on the Peaks sample and control clocks.
 
+use super::modulation::{Envelope, Lfo};
 use super::pulses::{lookup, PulseShaper, Randomizer};
 use bytemuck::{Pod, Zeroable};
 use plyphon_unit::unit::{DoneAction, ProcessCtx, Unit};
@@ -40,6 +41,8 @@ pub(crate) struct Functions {
     shaper: PulseShaper,
     randomizer: Randomizer,
     ball: Ball,
+    envelope: Envelope,
+    lfo: Lfo,
     seed: u32,
     model: u32,
     high: u32,
@@ -70,6 +73,8 @@ impl Functions {
                 }
                 ((p[self.step as usize] as i32 - 32768) * 40960) >> 16
             }
+            12 => self.envelope.tick(flags, p),
+            13 | 14 => self.lfo.tick(flags, p, self.model == 14, &mut self.seed),
             _ => 0,
         }
     }
@@ -91,6 +96,8 @@ impl Unit for Functions {
                 ..Self::zeroed()
             };
             self.randomizer.reset();
+            self.envelope.init();
+            self.lfo.init();
         }
         let gates = ctx.ins.audio(0);
         let aux = ctx.ins.audio(7);

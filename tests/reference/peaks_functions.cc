@@ -2,8 +2,11 @@
 // peaks/resources.cc, stmlib/utils/random.cc, and the pinned Eurorack include path.
 #include <algorithm>
 #include <cstdint>
+#include <type_traits>
 #include <cstdio>
 #include "peaks/modulations/bouncing_ball.h"
+#include "peaks/modulations/multistage_envelope.h"
+#include "peaks/modulations/lfo.h"
 #include "peaks/modulations/mini_sequencer.h"
 #include "peaks/pulse_processor/pulse_shaper.h"
 #include "peaks/pulse_processor/pulse_randomizer.h"
@@ -11,11 +14,12 @@
 
 template<typename Processor>
 void reference(int mode, int lane, uint16_t* p) {
-  static Processor instances[8];
+  static Processor instances[24];
   static int instance;
   Processor& dsp=instances[instance++];
   stmlib::Random::Seed(33+lane);
   dsp.Init();
+  if constexpr (std::is_same_v<Processor,peaks::Lfo>) dsp.set_sync(mode==14);
   dsp.Configure(p,peaks::CONTROL_MODE_FULL);
   uint64_t hash=14695981039346656037ull;
   const int edges[][8]={{0,128,244,816,852,2200,6204,8252},{4,72,276,804,912,2300,4812,8012}};
@@ -45,5 +49,13 @@ int main(){
     reference<peaks::PulseRandomizer>(9,ch,p);
     reference<peaks::BouncingBall>(10,ch,p);
     reference<peaks::MiniSequencer>(11,ch,p);
+    reference<peaks::MultistageEnvelope>(12,ch,p);
+    reference<peaks::Lfo>(13,ch,p);
+    reference<peaks::Lfo>(14,ch,p);
+  }
+  uint16_t more[][4]={{49152,1000,60000,0},{55000,24000,30000,40000},{56000,34500,10000,48000}};
+  for(auto& p:more) for(int ch=0;ch<2;++ch) {
+    reference<peaks::Lfo>(13,ch,p);
+    reference<peaks::Lfo>(14,ch,p);
   }
 }
