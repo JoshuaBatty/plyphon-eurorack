@@ -7,8 +7,10 @@ mod drums;
 mod formants;
 mod harmonics;
 mod noise;
+mod performance;
 mod radio;
 mod saws;
+mod scales;
 mod struck;
 mod synthesis;
 mod waveguides;
@@ -43,6 +45,7 @@ fn wave(index: u8, phase: u32) -> f32 {
 #[repr(C)]
 #[derive(Copy, Clone, Pod, Zeroable)]
 pub(crate) struct Wavetable {
+    performance: performance::Performance,
     phase: u32,
     gate: f32,
     model: u32,
@@ -59,7 +62,7 @@ impl UnitDef for Constructor {
         if ctx.rate != Rate::Audio {
             return Err(BuildError::UnsupportedRate(ctx.rate));
         }
-        if !matches!(ctx.input_rates.len(), 5 | 6) || ctx.num_outputs != 1 {
+        if !matches!(ctx.input_rates.len(), 5 | 6 | 19) || ctx.num_outputs != 1 {
             return Err(BuildError::WrongInputCount);
         }
         Ok(unit_spec_aux(
@@ -72,7 +75,10 @@ impl UnitDef for Constructor {
 
 impl Unit for Wavetable {
     fn init(&mut self, ctx: &mut ProcessCtx<'_>) -> DoneAction {
-        if ctx.ins.control(3).round() < digital::FM as f32 {
+        self.performance.init();
+        if ctx.ins.control(3).round() < digital::FM as f32
+            && performance::Settings::read(ctx, false).is_none()
+        {
             self.process(ctx)
         } else {
             ctx.outs.audio(0).fill(0.);
@@ -98,7 +104,16 @@ impl Unit for Wavetable {
                 }
             }
         }
+        if self.model != model {
+            self.performance.restart_block();
+        }
         self.model = model;
+        if let Some(settings) = performance::Settings::read(ctx, self.performance.engaged()) {
+            self.render_performance(ctx, settings, model);
+            return DoneAction::Nothing;
+        }
+        let frames = ctx.outs.audio(0).len();
+        self.performance.observe(ctx, frames);
         if model > HARMONICS {
             self.synthesis.render(ctx, &mut self.gate, model);
             return DoneAction::Nothing;
