@@ -12,6 +12,7 @@ mod oscillator;
 mod particle;
 mod phase_distortion;
 mod physical;
+mod six_op;
 mod speech;
 mod swarm;
 mod virtual_analog;
@@ -63,7 +64,10 @@ impl Trigger {
     }
 
     fn tick(&mut self) -> bool {
-        self.history = (self.history << 1) | u32::from(self.pending);
+        // The low bits delay edges; the upper bits delay the corresponding gate level.
+        self.history = ((self.history & 0x001f001f) << 1)
+            | u32::from(self.pending)
+            | (u32::from(self.high | self.pending) << 16);
         self.pending = 0;
         self.history & (1 << 4) != 0
     }
@@ -81,6 +85,7 @@ pub(crate) struct OscillatorVoice {
     modal: physical::Modal,
     particles: particle::Particles,
     speech: speech::Speech,
+    six_op: six_op::SixOp,
     vcf: analog_vcf::AnalogVcf,
     phase_distortion: phase_distortion::PhaseDistortion,
     chord: chord::Chord,
@@ -92,11 +97,11 @@ pub(crate) struct OscillatorVoice {
     harmonics: harmonics::Harmonics,
     waveshaping: waveshaping::Waveshaping,
     gate: low_pass_gate::LowPassGate,
-    model: u32,
+    model: u64,
 }
 
 impl OscillatorVoice {
-    fn select(&mut self, model: u32, ctx: &mut ProcessCtx<'_>) {
+    fn select(&mut self, model: u64, ctx: &mut ProcessCtx<'_>) {
         self.model = model;
         match model {
             0 => self.fm = FmVoice::zeroed(),
@@ -116,7 +121,8 @@ impl OscillatorVoice {
             14 => self.particles.init(ctx.aux.f32_mut()),
             15 => self.speech.init(),
             16 => self.vcf.init(),
-            _ => self.phase_distortion.init(),
+            17 => self.phase_distortion.init(),
+            _ => self.six_op.init(),
         }
         if model >= 3 {
             self.block = block::Block::new();
@@ -126,7 +132,7 @@ impl OscillatorVoice {
 
 impl Unit for OscillatorVoice {
     fn init(&mut self, ctx: &mut ProcessCtx<'_>) -> DoneAction {
-        self.select(ctx.ins.control(4).round().clamp(0., 17.) as u32, ctx);
+        self.select(ctx.ins.control(4).round().clamp(0., 20.) as u64, ctx);
         if self.model == 0 {
             self.fm.init(ctx)
         } else {
@@ -137,7 +143,7 @@ impl Unit for OscillatorVoice {
     }
 
     fn process(&mut self, ctx: &mut ProcessCtx<'_>) -> DoneAction {
-        let model = ctx.ins.control(4).round().clamp(0., 17.) as u32;
+        let model = ctx.ins.control(4).round().clamp(0., 20.) as u64;
         if model != self.model {
             self.select(model, ctx);
         }
@@ -149,7 +155,7 @@ impl Unit for OscillatorVoice {
             12..=13 => [-1., 0.8],
             14 => [-2., 1.],
             15 => [-0.7, 0.8],
-            16 => [1., 1.],
+            16 | 18..=20 => [1., 1.],
             17 => [0.7, 0.7],
             _ => [0.8, 0.8],
         };
@@ -180,7 +186,7 @@ impl Unit for OscillatorVoice {
                 if model == 3 {
                     let settings = noise::Settings::new(&p);
                     self.block
-                        .render(ctx, p.patched, gains, |sync, seed, _, lanes, _| {
+                        .render(ctx, p.patched, gains, |sync, _, seed, _, lanes, _| {
                             self.noise.fill(&settings, sync, seed, lanes)
                         });
                 } else {
@@ -188,7 +194,7 @@ impl Unit for OscillatorVoice {
                         ctx,
                         p.patched,
                         gains,
-                        |strike, seed, accent, lanes, memory| match model {
+                        |strike, high, seed, accent, lanes, memory| match model {
                             4 => self.wavetable.fill(&p, lanes),
                             5 => self.formant.fill(&p, lanes),
                             6 => self.va.fill(&p, lanes),
@@ -200,6 +206,15 @@ impl Unit for OscillatorVoice {
                             12 => self.modal.fill(&p, strike, accent, seed, lanes),
                             13 => self.strings.fill(&p, strike, accent, seed, lanes, memory),
                             14 => self.particles.fill(&p, strike, seed, lanes, memory),
+                            18..=20 => self.six_op.fill(
+                                &p,
+                                (model - 18) as usize,
+                                strike,
+                                high,
+                                accent,
+                                seed,
+                                lanes,
+                            ),
                             16 => self.vcf.fill(&p, lanes),
                             17 => self.phase_distortion.fill(&p, lanes),
                             _ => self
@@ -212,6 +227,7 @@ impl Unit for OscillatorVoice {
             }
         };
         if ctx.ins.len() >= 9
+            && !(18..=20).contains(&model)
             && !speech_plays_word
             && !(7..=9).contains(&model)
             && !(12..=13).contains(&model)

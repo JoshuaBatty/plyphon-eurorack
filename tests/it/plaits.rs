@@ -54,6 +54,30 @@ fn speech_vowels_and_five_word_banks_match_scan_and_triggered_playback() {
     );
 }
 
+#[test]
+fn all_96_six_operator_patches_match_their_native_scan_and_release() {
+    for (bank, open, struck) in [
+        (
+            18.,
+            include_str!("../reference/fm_bank0.txt"),
+            include_str!("../reference/fm_bank0_gate.txt"),
+        ),
+        (
+            19.,
+            include_str!("../reference/fm_bank1.txt"),
+            include_str!("../reference/fm_bank1_gate.txt"),
+        ),
+        (
+            20.,
+            include_str!("../reference/fm_bank2.txt"),
+            include_str!("../reference/fm_bank2_gate.txt"),
+        ),
+    ] {
+        check_engine(bank, open, false);
+        check_engine(bank, struck, true);
+    }
+}
+
 fn check_engine(selection: f32, reference: &str, strike: bool) {
     use plyphon::{AddAction, Options, ROOT_GROUP_ID};
     use plyphon_eurorack::{register, SYNTHDEFS};
@@ -72,7 +96,9 @@ fn check_engine(selection: f32, reference: &str, strike: bool) {
         .unwrap();
     let model = def.param_index("model").unwrap();
     def.params[model].default = selection;
+    let six_op = (18. ..=20.).contains(&selection);
     let length = match selection as u32 {
+        18..=20 => 1536,
         15 => 12288,
         14 => 3840,
         _ => 384,
@@ -91,6 +117,11 @@ fn check_engine(selection: f32, reference: &str, strike: bool) {
         }
         gates[0] = 1.;
         gates[180] = 1.;
+        if six_op {
+            gates.fill(0.);
+            gates[0..300].fill(1.);
+            gates[708..852].fill(1.);
+        }
     }
     let controls =
         ["frequency", "harmonics", "timbre", "morph"].map(|name| def.param_index(name).unwrap());
@@ -101,7 +132,17 @@ fn check_engine(selection: f32, reference: &str, strike: bool) {
     let mut reference = reference
         .split_whitespace()
         .map(|word| word.parse::<f32>().unwrap());
-    let controls_table: &[[f32; 4]] = if selection == 15. {
+    let fm_patches: [_; 32] = std::array::from_fn(|i| {
+        [
+            110. * (1u32 << (i % 4)) as f32,
+            (i as f32 + 0.5) / (32. * 1.02),
+            ((i * 7) % 13) as f32 / 12.,
+            ((i * 3) % 11) as f32 / 10.,
+        ]
+    });
+    let controls_table: &[[f32; 4]] = if six_op {
+        &fm_patches
+    } else if selection == 15. {
         &[
             [220., 0., 0.68, 0.37],
             [440., 0.165, 0.17, 0.99],
@@ -134,7 +175,9 @@ fn check_engine(selection: f32, reference: &str, strike: bool) {
         }
         let mut output = vec![0.; 2 * length];
         world.fill_duplex(&mut output, 2, &gates, 1);
-        for i in if selection == 15. {
+        for i in if six_op {
+            [48, 89, 197, 381, 600, 875, 1206, 1532]
+        } else if selection == 15. {
             [0, 11, 103, 383, 1201, 4803, 9191, 12287]
         } else if selection == 14. {
             [0, 5, 11, 45, 383, 1023, 2801, 3839]
@@ -150,7 +193,7 @@ fn check_engine(selection: f32, reference: &str, strike: bool) {
                     6..=10 => (raw * 0.8).clamp(-1., 1.),
                     12..=13 | 15 => (raw * if lane == 0 { 1. } else { 0.8 }).clamp(-1., 1.),
                     17 => (raw * 0.7).clamp(-1., 1.),
-                    16 | 14 => raw.clamp(-1., 1.),
+                    18..=20 | 16 | 14 => raw.clamp(-1., 1.),
                     _ => raw,
                 };
                 // Vowel strikes also pass through the separate LPG after this raw-engine reference.

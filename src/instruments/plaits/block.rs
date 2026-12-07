@@ -59,7 +59,7 @@ impl Block {
         ctx: &mut ProcessCtx<'_>,
         patched: bool,
         gains: [f32; 2],
-        mut fill: impl FnMut(bool, &mut u32, f32, &mut [[f32; SIZE]; 2], &mut [f32]),
+        mut fill: impl FnMut(bool, bool, &mut u32, f32, &mut [[f32; SIZE]; 2], &mut [f32]),
     ) {
         let level = ctx.ins.len() >= 9 && ctx.ins.control(6).round() == 2.;
         let gates = if patched || level {
@@ -102,6 +102,7 @@ impl Block {
                         };
                         fill(
                             self.trigger.tick(),
+                            self.trigger.history & (1 << 20) != 0,
                             &mut self.seed,
                             accent,
                             &mut self.lanes,
