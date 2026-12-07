@@ -235,6 +235,7 @@ struct ResonatorVoice {
     string: StringVoice,
     sympathetic: Sympathetic,
     model: u32,
+    chord: u32,
 }
 
 /// Reserves the eight sympathetic delay lines for the extended input layout.
@@ -261,7 +262,7 @@ impl UnitDef for Constructor {
 }
 
 fn selected_model(ctx: &ProcessCtx<'_>) -> u32 {
-    let last = if ctx.ins.len() == 8 { 1. } else { 2. };
+    let last = if ctx.ins.len() == 8 { 1. } else { 3. };
     ctx.ins.control(7).round().clamp(0., last) as u32
 }
 
@@ -271,7 +272,7 @@ impl Unit for ResonatorVoice {
         if self.model == 1 {
             self.string.reset(ctx.audio.sample_rate as f32);
         }
-        if self.model == 2 {
+        if self.model >= 2 {
             self.sympathetic.reset(ctx);
         }
         self.modal.init(ctx)
@@ -279,10 +280,11 @@ impl Unit for ResonatorVoice {
 
     fn process(&mut self, ctx: &mut ProcessCtx<'_>) -> DoneAction {
         let model = selected_model(ctx);
+        self.chord = sympathetic::select_chord(ctx.ins.control(3), self.chord);
         if model != self.model {
             if model == 1 {
                 self.string.reset(ctx.audio.sample_rate as f32);
-            } else if model == 2 {
+            } else if model >= 2 {
                 self.sympathetic.reset(ctx);
             } else {
                 self.modal = Resonator::zeroed();
@@ -293,8 +295,9 @@ impl Unit for ResonatorVoice {
         if model == 0 {
             self.modal.process(ctx)
         } else {
-            if model == 2 {
-                self.sympathetic.render(ctx);
+            if model >= 2 {
+                self.sympathetic
+                    .render(ctx, (model == 3).then_some(self.chord));
             } else {
                 self.string.render(ctx);
             }

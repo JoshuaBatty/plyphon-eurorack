@@ -10,6 +10,7 @@ mod mixers;
 mod peaks;
 mod plaits;
 mod resonator;
+mod rings_chords;
 mod stages;
 mod streams;
 mod tides;

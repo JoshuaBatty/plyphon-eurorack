@@ -10,6 +10,34 @@ use plyphon_unit::unit::ProcessCtx;
 pub(super) const STRINGS: usize = 8;
 const LFO_HZ: [f32; STRINGS] = [0.5, 0.4, 0.35, 0.23, 0.211, 0.2, 0.171, 0.];
 
+// Bryan Noll's eight-string voicings in semitones relative to the played note.
+const CHORDS: [[f32; STRINGS]; 11] = [
+    [-12., -0.01, 0., 0.01, 0.02, 11.98, 11.99, 12.], // octave
+    [-12., -5., 0., 6.99, 7., 11.99, 12., 19.],       // fifth
+    [-12., -5., 0., 5., 7., 11.99, 12., 17.],         // sus4
+    [-12., -5., 0., 3., 7., 3.01, 12., 19.],          // minor
+    [-12., -5., 0., 3., 7., 3.01, 10., 19.],          // m7
+    [-12., -5., 0., 3., 14., 3.01, 10., 19.],         // m9
+    [-12., -5., 0., 3., 7., 3.01, 10., 17.],          // m11
+    [-12., -5., 0., 2., 7., 9., 16., 19.],            // 6/9
+    [-12., -5., 0., 4., 7., 11., 14., 19.],           // M9
+    [-12., -5., 0., 4., 7., 11., 10.99, 19.],         // M7
+    [-12., -5., 0., 4., 7., 11.99, 12., 19.],         // major
+];
+
+pub(super) fn select_chord(structure: f32, previous: u32) -> u32 {
+    if !structure.is_finite() {
+        return previous;
+    }
+    let position = structure.clamp(0., 1.) * (CHORDS.len() - 1) as f32;
+    let hysteresis = if position > previous as f32 {
+        -0.1
+    } else {
+        0.1
+    };
+    (position + hysteresis + 0.5) as u32
+}
+
 // Four strings move between scale tones. Three more slightly detune earlier strings.
 fn intervals(structure: f32) -> [f32; STRINGS] {
     let scale = [0., -12., -7.01955, 0., 7.01955, 12., 19.01955, 24., 24.];
@@ -80,7 +108,11 @@ impl Sympathetic {
         };
         self.exciter.configure(dirty_cutoff(cutoff), q);
         let root = 12. * (patch.frequency * patch.rate / 440.).log2();
-        for (i, interval) in intervals(patch.structure).into_iter().enumerate() {
+        let tuning = match patch.chord {
+            Some(chord) => CHORDS[chord as usize],
+            None => intervals(patch.structure),
+        };
+        for (i, interval) in tuning.into_iter().enumerate() {
             let [y0, y1] = self.lfo[i];
             self.lfo[i] = [self.coefficient[i] * y0 - y1, y0];
             let mut brightness = patch.brightness;
@@ -112,7 +144,7 @@ impl Sympathetic {
         }
     }
 
-    pub(super) fn render(&mut self, ctx: &mut ProcessCtx<'_>) {
+    pub(super) fn render(&mut self, ctx: &mut ProcessCtx<'_>, chord: Option<u32>) {
         let rate = ctx.audio.sample_rate as f32;
         let control = |i, fallback| {
             let value = ctx.ins.control(i);
@@ -126,6 +158,7 @@ impl Sympathetic {
             rate,
             frequency: control(2, 220.).clamp(8., 16000.) / rate,
             structure: control(3, 0.25).clamp(0., 1.),
+            chord,
             brightness: control(4, 0.5).clamp(0., 1.),
             damping: control(5, 0.3).clamp(0., 1.),
             position: control(6, 0.25).clamp(0., 1.),
@@ -194,6 +227,7 @@ struct Patch {
     rate: f32,
     frequency: f32,
     structure: f32,
+    chord: Option<u32>,
     brightness: f32,
     damping: f32,
     position: f32,
@@ -204,3 +238,7 @@ struct Patch {
 fn control_period(rate: f32) -> usize {
     (rate * 0.0005).round().max(1.) as usize
 }
+
+#[cfg(test)]
+#[path = "../../../tests/it/rings_chord_table.rs"]
+mod chord_tests;
