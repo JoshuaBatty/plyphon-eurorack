@@ -1,5 +1,7 @@
 //! The original Tides two-pole output filters and wavefolders.
 
+pub(crate) mod generator;
+
 use bytemuck::{Pod, Zeroable};
 use plyphon_unit::unit::{DoneAction, ProcessCtx, Unit};
 
@@ -116,18 +118,7 @@ impl Unit for OutputStage {
                     let b = bi.get(i).copied().unwrap_or(bi_dc);
                     let u = (u.clamp(0., 1.) * 32767.).round() as i32;
                     let b = ((b.clamp(-1., 1.) * 32768.).round() as i32).min(32767);
-                    let u = filter(&mut self.unipolar, u, coefficient) << 1;
-                    let b = filter(&mut self.bipolar, b, coefficient);
-                    let uf =
-                        crate::dsp::wave_1024(UNI_FOLD, (u as u32).wrapping_mul(gain as u32)) << 1;
-                    let bf = crate::dsp::wave_1024(
-                        BI_FOLD,
-                        (b as u32).wrapping_mul(gain as u32).wrapping_add(1 << 31),
-                    );
-                    self.held = [
-                        u + (((uf - u) * balance) >> 15),
-                        b + (((bf - b) * balance) >> 15),
-                    ];
+                    self.apply(u, b, coefficient, gain, balance);
                 }
                 sum[0] += f64::from(self.held[0]) * width;
                 sum[1] += f64::from(self.held[1]) * width;
@@ -136,5 +127,21 @@ impl Unit for OutputStage {
             out_bi[i] = (sum[1] / (NATIVE_RATE * 32768.)) as f32;
         }
         DoneAction::Nothing
+    }
+}
+
+impl OutputStage {
+    fn apply(&mut self, u: i32, b: i32, coefficient: i32, gain: i32, balance: i32) {
+        let u = filter(&mut self.unipolar, u, coefficient) << 1;
+        let b = filter(&mut self.bipolar, b, coefficient);
+        let uf = crate::dsp::wave_1024(UNI_FOLD, (u as u32).wrapping_mul(gain as u32)) << 1;
+        let bf = crate::dsp::wave_1024(
+            BI_FOLD,
+            (b as u32).wrapping_mul(gain as u32).wrapping_add(1 << 31),
+        );
+        self.held = [
+            u + (((uf - u) * balance) >> 15),
+            b + (((bf - b) * balance) >> 15),
+        ];
     }
 }

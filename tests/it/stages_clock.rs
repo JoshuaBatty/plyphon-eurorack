@@ -23,7 +23,7 @@ fn tap_and_pll_follow_the_original_clock_through_tempo_changes() {
         ];
         let out = render_at("eurorack.stages", &patch, &gate, 2, 31250., 8);
         let mut hash = 14695981039346656037u64;
-        for frame in out[16..].chunks_exact(2) {
+        for frame in out[16..].as_chunks::<2>().0 {
             for word in [
                 (frame[0] * 32768.).round() as i32 as u16 as u64,
                 frame[1] as u64,

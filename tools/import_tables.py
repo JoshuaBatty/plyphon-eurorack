@@ -41,6 +41,8 @@ def import_tables(source):
         ("yarns", "wav_sine", "instruments/yarns/tables/sine.i16le", "1025h"),
         ("edges", "lut_res_oscillator_increments", "instruments/edges/tables/increments.u16le", "97H"),
         ("streams", "lut_log2", "instruments/streams/tables/log2.u32le", "257I"),
+        ("tides", "lut_slope_compression", "instruments/tides/tables/slope.u16le", "257H"),
+        ("tides", "lut_increments", "instruments/tides/tables/increments.u32le", "97I"),
         ("tides", "wav_unipolar_fold", "instruments/tides/tables/unipolar-fold.i16le", "1025h"),
         ("tides", "wav_bipolar_fold", "instruments/tides/tables/bipolar-fold.i16le", "1025h"),
         ("peaks", "lut_env_quartic", "instruments/peaks/tables/quartic.u16le", "257H"),
@@ -193,6 +195,12 @@ def import_tables(source):
     tables["instruments/plaits/tables/shaper.i16le"] = b"".join(
         struct.pack("<257h", *(int(word) for word in read_table(resources["plaits"], f"lut_ws_{curve}")))
         for curve in curves
+    )
+
+    names = read_table(resources["tides"], "waveform_table")[:12]
+    tables["instruments/tides/tables/shapes.i16le"] = b"".join(
+        struct.pack("<2049h", *(int(word) for word in read_table(resources["tides"], name)))
+        for name in names
     )
 
     source_ratios = (source / "tides2/poly_slope_generator.cc").read_text(encoding="utf-8")
