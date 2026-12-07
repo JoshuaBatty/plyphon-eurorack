@@ -49,6 +49,14 @@ and morph depths for speech intonation and playback speed. A nonzero
 `timbre_modulation` for its own decay envelope. Negative depth affects OUT, and a
 positive depth also applies the envelope to the bass.
 
+Route an audio bus to `input_pitch`, `input_timbre` or `input_morph` to replace
+that destination's internal envelope. Each bus starts disconnected at -1. Pitch
+input is measured in semitones. Timbre and Morph accept signed offsets in their
+0–1 parameter range. The three depth controls scale their respective inputs
+in Open, Trigger and Level CV modes. The voice samples each bus at the start
+of each twelve-sample synthesis block. Patching the pitch or morph input also
+releases its speech assignment. Patching timbre disables the chiptune envelope.
+
 ## Sound data from a host buffer
 
 Set `resource_buffer` to the number of a mono buffer with exactly 4,096 frames.

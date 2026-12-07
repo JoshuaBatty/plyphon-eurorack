@@ -14,6 +14,7 @@ mod mixers;
 mod peaks;
 mod peaks_functions;
 mod plaits;
+mod plaits_external;
 mod plaits_level;
 mod plaits_modulation;
 mod plaits_noise;
