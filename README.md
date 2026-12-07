@@ -56,7 +56,7 @@ routing. Panel voltages are represented by floating-point signals.
 | [Peaks](src/instruments/peaks) | Two channels with envelope, resettable LFO, kick and snare models. Either channel can also play the original Peaks resonant bass drum with pitch, punch, tone and decay controls. |
 | [Tides](src/instruments/tides) | Variable-slope envelope or oscillator with unipolar, bipolar and gate outputs. |
 | [Tides 2018](src/instruments/tides2) | Four related outputs with variable phase, ratio or amplitude. |
-| [Yarns](src/instruments/yarns) | Four preallocated note/gate pairs converted to pitch CV and gates. The host handles MIDI input and voice allocation. |
+| [Yarns](src/instruments/yarns) | Four allocated note/gate pairs. Each lane defaults to pitch CV. Select saw, 25% pulse, square, triangle or sine with `mode_a` through `mode_d`. Gated variants output silence and hold phase while the gate is low. The audio oscillators capture pitch and gate every 64 samples at 48 kHz. Bend and glide apply to both pitch CV and audio. Reference sets the CV zero point. The host supplies MIDI notes and voice allocation. |
 | [Streams](src/instruments/streams) | Two independent [Streams compressor channels](src/instruments/streams/README.md) with hard/soft knee, automatic sidechain, makeup and limiting. Also includes the original VCA, follower and generic compressor patch modes. |
 | [Warps](src/instruments/warps) | Six oversampled [cross-modulation algorithms](src/instruments/warps/README.md) with continuous transitions. The original graph also offers a ten-band vocoder. |
 | [Blades](src/instruments/blades) | Two driven morphing filters with soft clipping or wavefolding, independent resonance, pitch tracking, cutoff coupling and a single/parallel/series main output. |

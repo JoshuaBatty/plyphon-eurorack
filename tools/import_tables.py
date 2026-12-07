@@ -27,9 +27,11 @@ def import_tables(source):
     tables = {}
     resources = {
         module: (source / module / "resources.cc").read_text(encoding="utf-8")
-        for module in ("rings", "braids", "plaits", "grids", "marbles", "warps", "peaks", "edges", "streams", "frames")
+        for module in ("rings", "braids", "plaits", "grids", "marbles", "warps", "peaks", "edges", "streams", "frames", "yarns")
     }
     for module, name, destination, fmt in [
+        ("yarns", "lut_oscillator_increments", "instruments/yarns/tables/increments.u32le", "97I"),
+        ("yarns", "wav_sine", "instruments/yarns/tables/sine.i16le", "1025h"),
         ("edges", "lut_res_oscillator_increments", "instruments/edges/tables/increments.u16le", "97H"),
         ("streams", "lut_log2", "instruments/streams/tables/log2.u32le", "257I"),
         ("peaks", "lut_svf_cutoff", "instruments/peaks/tables/svf-cutoff.u16le", "257H"),

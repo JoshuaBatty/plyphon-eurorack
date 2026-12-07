@@ -11,19 +11,13 @@ const NES_LONG: u32 = 5;
 /// spans one octave, with an entry every 16 pitch units and a guard entry.
 fn phase_increment(hz: f32) -> u32 {
     let note = ((69. + 12. * (hz.clamp(8., 12_000.) / 440.).log2()) * 128.).round() as i32;
-    let relative = note - 116 * 128;
-    let octave = 12 * 128;
-    let shifts = -relative.div_euclid(octave);
-    let pitch = relative.rem_euclid(octave) as usize;
-    let index = pitch >> 4;
     let read = |i: usize| {
         u32::from(u16::from_le_bytes([
             INCREMENTS[2 * i],
             INCREMENTS[2 * i + 1],
         ]))
     };
-    let a = read(index);
-    let interpolated = a + (((read(index + 1) - a) * (pitch & 15) as u32) >> 4);
+    let (interpolated, shifts) = crate::dsp::octave_increment(note, 116, read);
     (interpolated << 8) >> shifts
 }
 
