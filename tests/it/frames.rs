@@ -168,3 +168,127 @@ fn frames_curves_keep_the_stored_float_at_the_endpoints() {
         assert_eq!(&output.last_chunk::<5>().unwrap()[..4], &[gain; 4]);
     }
 }
+
+#[test]
+fn poly_lfo_gains_match_the_original_waveforms_spreads_and_coupling() {
+    let words = |s: usize| {
+        let rate = [65535, 43210, 58000, 0, 59817][s % 5];
+        let shape = if s == 15 {
+            65535
+        } else {
+            (s * 4096 + s * 107) & 65535
+        };
+        [
+            rate,
+            shape,
+            [32768, 0, 65535, 17777, 51000][s % 5],
+            [32768, 49152, 22222, 65535, 0, 30745, 32767][s % 7],
+            [32768, 0, 65535, 8192, 55323, 32767][s % 6],
+        ]
+    };
+    for row in include_str!("../reference/frames_poly_lfo.txt").lines() {
+        let mut fields = row.split_whitespace();
+        let rate = fields.next().unwrap().parse().unwrap();
+        let expected: [u64; 4] =
+            std::array::from_fn(|_| u64::from_str_radix(fields.next().unwrap(), 16).unwrap());
+        for block in [16, 64, 128] {
+            let (mut host, mut events, mut world) = plyphon::engine(Options {
+                sample_rate: rate,
+                block_size: block,
+                input_channels: 1,
+                output_channels: 5,
+                ..Default::default()
+            });
+            register(host.registry_mut());
+            let mut def = frames_definition();
+            for (p, v) in [
+                ("offset", 1.),
+                ("input_a", 5.),
+                ("input_b", 5.),
+                ("input_c", 5.),
+                ("input_d", 5.),
+            ] {
+                let i = def.param_index(p).unwrap();
+                def.params[i].default = v;
+            }
+            let params = [
+                "frame",
+                "lfo_shape",
+                "lfo_shape_spread",
+                "lfo_spread",
+                "lfo_coupling",
+            ]
+            .map(|p| def.param_index(p).unwrap());
+            let mode = def.param_index("mode").unwrap();
+            host.add_synthdef(def);
+            let node = host
+                .synth_new("eurorack.frames", ROOT_GROUP_ID, AddAction::Tail)
+                .unwrap();
+            let mut hashes = [14695981039346656037u64; 4];
+            for s in 0..42 {
+                let active = !matches!(s, 12 | 13 | 24);
+                host.set_control(node, mode, f32::from(active)).unwrap();
+                for (i, word) in params.into_iter().zip(words(s)) {
+                    host.set_control(node, i, word as f32 / 65535.).unwrap();
+                }
+                let mut out = [0.; 512 * 5];
+                world.fill_duplex(&mut out, 5, &[0.; 512], 1);
+                for frame in out.as_chunks::<5>().0 {
+                    assert!((frame[4] - frame[..4].iter().sum::<f32>()).abs() < 0.000001);
+                    if active {
+                        for (hash, sample) in hashes.iter_mut().zip(frame) {
+                            let word = (sample * 65535.).round() as u16;
+                            *hash = (*hash ^ u64::from(word)).wrapping_mul(1099511628211);
+                        }
+                    }
+                }
+            }
+            assert_eq!(hashes, expected, "{rate} Hz / {block} samples");
+            while let Some(event) = events.poll() {
+                assert!(!matches!(event, plyphon::Event::SynthFailed { .. }));
+            }
+        }
+    }
+}
+
+#[test]
+fn poly_lfo_processes_the_four_inputs_and_offset_before_summing() {
+    let render = |input: &[f32], offset| {
+        super::collection::render_configured(
+            "eurorack.frames",
+            &[
+                ("mode", 1.),
+                ("frame", 0.95),
+                ("lfo_shape", 0.42),
+                ("lfo_shape_spread", 0.82),
+                ("lfo_spread", 0.7),
+                ("lfo_coupling", 0.11),
+                ("offset", offset),
+                ("input_a", 5.),
+                ("input_b", 6.),
+                ("input_c", 7.),
+                ("input_d", 8.),
+            ],
+            input,
+            4,
+            5,
+            48000.,
+            32,
+        )
+    };
+    let input: Vec<_> = (0..8192).map(|i| ((i % 57) as f32 - 28.) / 32.).collect();
+    let cv = render(&vec![0.; input.len()], 1.);
+    let processed = render(&input, 0.375);
+    for ((input, gain), output) in input
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .zip(cv.as_chunks::<5>().0)
+        .zip(processed.as_chunks::<5>().0)
+    {
+        for i in 0..4 {
+            assert_eq!(output[i], (input[i] + 0.375) * gain[i]);
+        }
+        assert!((output[4] - output[..4].iter().sum::<f32>()).abs() < 0.000001);
+    }
+}
