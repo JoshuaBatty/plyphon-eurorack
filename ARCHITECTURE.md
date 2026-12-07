@@ -47,7 +47,9 @@ controls, routing and any differences in sound with the respective instruments.
   with the monophonic delay bank when polyphony is set to one.
 - Elements and Rings share filter tuning, pickup weights and the stereo reverb
   delay network. The Elements voice uses 52 straight modes, eight bowed
-  delay lines and its own modulation taps at 32 kHz.
+  delay lines and its own modulation taps at 32 kHz. The extended unit adds
+  a reed delay, an air diffuser and a per-synth random generator shared by
+  the bow, air and strike sources. They update in 16-sample batches.
 - Clouds and Beads use the same [stereo grain buffer](src/dsp/grain_buffer).
   Each instrument owns its grain window. The buffer applies that window for
   the lifetime of each grain.

@@ -1,5 +1,6 @@
 //! Elements' 52 modal filters, eight bowed waveguides and stereo space at 32 kHz.
 
+use super::sources::{AirMemory, Knobs, Sources};
 use crate::dsp::{
     filter::Filter,
     held_sample_width,
@@ -23,6 +24,7 @@ const BOWED: usize = 8;
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
 struct Memory {
+    air: AirMemory,
     delays: [[f32; 1024]; BOWED],
     room: [i16; reverb::MEMORY],
 }
@@ -32,6 +34,10 @@ struct Memory {
 struct Body {
     time: f64,
     input_area: f64,
+    blow_area: f64,
+    sources: Sources,
+    gate: u32,
+    edges: u32,
     filters: [Filter; MODES],
     bowed: [Filter; BOWED],
     loss: [f32; BOWED],
@@ -64,6 +70,8 @@ impl Body {
         *self = Self::zeroed();
         memory.delays.iter_mut().for_each(|d| d.fill(0.));
         memory.room.fill(0);
+        memory.air = AirMemory::zeroed();
+        self.sources.reset();
         self.room.reset(RATE);
         self.enabled = 1;
         for f in &mut self.filters {
@@ -200,6 +208,20 @@ impl Unit for Body {
             position: knob(8, 0.25, 0., 1.),
             space: knob(9, 0.15, 0., 2.),
         };
+        let knobs = (ctx.ins.len() == 22).then(|| Knobs {
+            bow: knob(11, 0., 0., 1.),
+            blow: knob(12, 0., 0., 1.),
+            strike: knob(13, 0., 0., 1.),
+            model: knob(14, 0., 0., 4.).round() as u32,
+            shape: knob(15, 0.5, 0., 1.),
+            timbre: knob(16, 0.5, 0., 1.),
+            signature: knob(17, 0., 0., 1.),
+            envelope: knob(18, 1., 0., 1.),
+            friction: knob(19, 0.5, 0., 1.),
+            flow: knob(20, 0.5, 0., 1.),
+            air: knob(21, 0.5, 0., 1.),
+            strength: knob(3, 0.5, 0., 1.),
+        });
         let audio = [0, 1, 2, 3].map(|port| ctx.ins.audio(port));
         let dc = [0, 1, 2, 3].map(|port| ctx.ins.control(port));
         let rate = ctx.audio.sample_rate;
@@ -215,7 +237,7 @@ impl Unit for Body {
             self.reset(memory);
         }
         for (i, (l, r)) in out.iter_mut().zip(aux).enumerate() {
-            let mut source = std::array::from_fn(|k| {
+            let source: [f32; 4] = std::array::from_fn(|k| {
                 let x = audio[k].get(i).copied().unwrap_or(dc[k]);
                 if x.is_finite() {
                     x
@@ -223,15 +245,39 @@ impl Unit for Body {
                     0.
                 }
             });
-            let x = f64::from(source[0]);
+            if knobs.is_some() {
+                let high = u32::from(source[1] > 0.);
+                if high != self.gate {
+                    self.edges |= if high == 1 { 1 } else { 2 };
+                    self.gate = high;
+                }
+            }
             let mut left = f64::from(RATE);
             let mut sum = [0_f64; 2];
             while left > 0. {
                 let (tick, width) = held_sample_width(&mut self.time, rate, &mut left);
-                self.input_area += x * width / rate;
+                self.input_area += f64::from(source[0]) * width / rate;
+                self.blow_area += f64::from(source[2]) * width / rate;
                 if tick {
-                    source[0] = self.input_area as f32;
-                    self.held = self.sample(memory, settings, source);
+                    let excitation = if let Some(k) = knobs {
+                        let rise = self.edges & 1 != 0;
+                        let fall = !rise && self.edges & 2 != 0;
+                        if rise || fall {
+                            self.edges &= if rise { !1 } else { !2 };
+                            self.tick = 0;
+                        }
+                        self.sources.sample(
+                            &mut memory.air,
+                            k,
+                            [settings.frequency, settings.damping, settings.brightness],
+                            [rise || self.gate != 0, rise, fall],
+                            [self.input_area as f32, self.blow_area as f32],
+                        )
+                    } else {
+                        [self.input_area as f32, source[1], source[2], source[3]]
+                    };
+                    self.held = self.sample(memory, settings, excitation);
+                    self.blow_area = 0.;
                     self.input_area = 0.;
                 }
                 for (s, v) in sum.iter_mut().zip(self.held) {
@@ -250,7 +296,7 @@ impl UnitDef for Constructor {
         if ctx.rate != Rate::Audio {
             return Err(BuildError::UnsupportedRate(ctx.rate));
         }
-        if ctx.input_rates.len() != 11 || ctx.num_outputs != 2 {
+        if !matches!(ctx.input_rates.len(), 11 | 22) || ctx.num_outputs != 2 {
             return Err(BuildError::WrongInputCount);
         }
         Ok(unit_spec_aux(

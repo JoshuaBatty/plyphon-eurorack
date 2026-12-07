@@ -660,7 +660,7 @@
       "name": "eurorack.elements",
       "display_name": "Excited Modal Voice",
       "category": "Eurorack/Voices",
-      "summary": "Bow, blow, strike and external audio excite a stereo modal body. Select a noise strike, filtered mallet, two-pulse plectrum or stream of particle impacts.",
+      "summary": "Bow, blow, strike and external audio excite a stereo modal body. Select the Elements voice for a flow bow, granular air, reed tube, five strike sources and stereo space.",
       "params": [
         {"name": "input_gate", "role": "input_bus"},
         {"name": "input_external", "role": "input_bus"},
@@ -674,11 +674,17 @@
         {"name": "position", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "space", "role": "value", "min": 0, "max": 2, "warp": "linear", "unit": ""},
         {"name": "out", "role": "output_bus"},
-        {"name": "strike_model", "role": "dropdown", "options": ["Noise strike", "Mallet", "Plectrum", "Particles"]},
+        {"name": "strike_model", "role": "dropdown", "options": ["Noise strike", "Mallet", "Plectrum", "Particles", "Sampled strike"]},
         {"name": "strike_shape", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "strike_timbre", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "strike_signature", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
-        {"name": "voice", "role": "dropdown", "options": ["Patch", "Elements"]}
+        {"name": "voice", "role": "dropdown", "options": ["Patch", "Elements"]},
+        {"name": "envelope_shape", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+        {"name": "bow_timbre", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+        {"name": "blow_shape", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+        {"name": "blow_timbre", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+        {"name": "strength", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+        {"name": "input_blow", "role": "input_bus"}
       ]
     }
   ]
