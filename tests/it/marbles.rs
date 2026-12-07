@@ -208,6 +208,28 @@ fn host_notes_and_audio_streams_learn_weighted_scales() {
         host.set_control(node, edit, 2.0).unwrap();
         let restored = render(0.0, false, settle)[3];
         assert!((restored - 12.0).abs() < 0.00012);
+        if stream {
+            // This repeat count used to round the most frequent note's weight below 255.
+            let repetitions = 65_795;
+            host.set_control(node, edit, 1.0).unwrap();
+            host.set_control(node, steps, 1.0).unwrap();
+            host.set_control(node, note, 4.0).unwrap();
+            for start in (0..2 * (repetitions + 1)).step_by(block) {
+                for (i, frame) in input.as_chunks_mut::<2>().0.iter_mut().enumerate() {
+                    let sample = start + i;
+                    let pitch = if sample < 2 * repetitions { 0.0 } else { 4.0 };
+                    let gate = sample <= 2 * repetitions && sample % 2 == 0;
+                    *frame = [pitch, f32::from(gate)];
+                }
+                world.fill_duplex(&mut output, 8, &input, 2);
+            }
+            host.set_control(node, edit, 0.0).unwrap();
+            input.fill(0.0);
+            for _ in 0..settle {
+                world.fill_duplex(&mut output, 8, &input, 2);
+            }
+            assert!(output.as_chunks::<8>().0.last().unwrap()[3].abs() < 0.00012);
+        }
         while let Some(event) = events.poll() {
             assert!(
                 !matches!(event, plyphon::Event::SynthFailed { .. }),

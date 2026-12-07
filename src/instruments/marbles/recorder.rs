@@ -89,7 +89,11 @@ impl Recorder {
         let mut weights = [0; 16];
         for (i, degree) in degrees.iter().enumerate() {
             notes[i] = degree.average;
-            weights[i] = ((255.0 * degree.count / highest) as u8).max(1);
+            weights[i] = if degree.count == highest {
+                255
+            } else {
+                ((255.0 * degree.count / highest) as u8).max(1)
+            };
         }
         Some(Scale::new(&notes[..len], &weights[..len]))
     }

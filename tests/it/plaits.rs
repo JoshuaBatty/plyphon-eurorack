@@ -1,7 +1,42 @@
 use super::collection::render_at;
 
 #[test]
-fn waveshaping_tracks_upstream_through_pitch_and_curve_changes() {
+fn oscillators_track_upstream_through_pitch_and_curve_changes() {
+    for (model, reference) in [
+        (2., include_str!("../reference/plaits_waveshaping.txt")),
+        (4., include_str!("../reference/plaits_wavetable.txt")),
+        (5., include_str!("../reference/plaits_grain.txt")),
+        (7., include_str!("../reference/plaits_bass_drum.txt")),
+        (8., include_str!("../reference/plaits_snare_drum.txt")),
+        (9., include_str!("../reference/plaits_hi_hat.txt")),
+        (10., include_str!("../reference/plaits_chord.txt")),
+        (11., include_str!("../reference/plaits_swarm.txt")),
+        (12., include_str!("../reference/plaits_modal.txt")),
+        (13., include_str!("../reference/plaits_string.txt")),
+        (14., include_str!("../reference/plaits_particle.txt")),
+        (6., include_str!("../reference/plaits_virtual_analog.txt")),
+    ] {
+        check_engine(model, reference, false);
+    }
+}
+
+#[test]
+fn drum_and_resonator_strikes_match_the_original_envelopes_and_retriggers() {
+    for (model, reference) in [
+        (7., include_str!("../reference/plaits_bass_drum_struck.txt")),
+        (
+            8.,
+            include_str!("../reference/plaits_snare_drum_struck.txt"),
+        ),
+        (9., include_str!("../reference/plaits_hi_hat_struck.txt")),
+        (12., include_str!("../reference/plaits_modal_struck.txt")),
+        (13., include_str!("../reference/plaits_string_struck.txt")),
+    ] {
+        check_engine(model, reference, true);
+    }
+}
+
+fn check_engine(selection: f32, reference: &str, strike: bool) {
     use plyphon::{AddAction, Options, ROOT_GROUP_ID};
     use plyphon_eurorack::{register, SYNTHDEFS};
     let (mut host, mut events, mut world) = plyphon::engine(Options {
@@ -18,34 +53,66 @@ fn waveshaping_tracks_upstream_through_pitch_and_curve_changes() {
         .find(|(d, _, _)| d.name == "eurorack.plaits")
         .unwrap();
     let model = def.param_index("model").unwrap();
-    def.params[model].default = 2.;
+    def.params[model].default = selection;
+    let length = if selection == 14. { 3840 } else { 384 };
+    let mut gates = vec![0.; length];
+    if strike {
+        for (key, value) in [("lpg_mode", 1.), ("input_lpg", 2.)] {
+            let index = def.param_index(key).unwrap();
+            def.params[index].default = value;
+        }
+        gates[0] = 1.;
+        gates[180] = 1.;
+    }
     let controls =
         ["frequency", "harmonics", "timbre", "morph"].map(|name| def.param_index(name).unwrap());
     host.add_synthdef(def);
     let node = host
         .synth_new("eurorack.plaits", ROOT_GROUP_ID, AddAction::Tail)
         .unwrap();
-    let mut reference = include_str!("../reference/plaits_waveshaping.txt")
+    let mut reference = reference
         .split_whitespace()
         .map(|word| word.parse::<f32>().unwrap());
-    for settings in [
-        [220., 0.15, 0., 0.],
-        [440., 0.98, 0.85, 1.],
-        [7040., 0.2, 1., 0.8],
-        [880., 0.59, 0.42, 0.65],
-    ] {
+    let controls_table = if selection == 14. {
+        [
+            [220., 0.15, 0.95, 0.05],
+            [440., 0.98, 0.85, 0.02],
+            [7040., 0.2, 1., 0.8],
+            [880., 0.59, 0.42, 0.1],
+        ]
+    } else {
+        [
+            [220., 0.15, 0., 0.],
+            [440., 0.98, 0.85, 1.],
+            [7040., 0.2, 1., 0.8],
+            [880., 0.59, 0.42, 0.65],
+        ]
+    };
+    for settings in controls_table {
         for (control, value) in controls.into_iter().zip(settings) {
             host.set_control(node, control, value).unwrap();
         }
-        let mut output = [0.; 768];
-        world.fill_duplex(&mut output, 2, &[0.; 384], 1);
-        for i in [0, 5, 11, 19, 45, 103, 225, 381] {
+        let mut output = vec![0.; 2 * length];
+        world.fill_duplex(&mut output, 2, &gates, 1);
+        for i in if selection == 14. {
+            [0, 5, 11, 45, 383, 1023, 2801, 3839]
+        } else {
+            [0, 5, 11, 19, 45, 103, 225, 381]
+        } {
             for lane in 0..2 {
                 let actual = output[2 * i + lane] / 0.35;
-                let expected = reference.next().unwrap();
+                let raw = reference.next().unwrap();
+                let expected = match selection as u32 {
+                    4 => (raw * 0.6).clamp(-1., 1.),
+                    5 => (raw * [0.7, 0.6][lane]).clamp(-1., 1.),
+                    6..=10 => (raw * 0.8).clamp(-1., 1.),
+                    12..=13 => (raw * if lane == 0 { 1. } else { 0.8 }).clamp(-1., 1.),
+                    14 => raw.clamp(-1., 1.),
+                    _ => raw,
+                };
                 assert!(
                     (actual - expected).abs() < 0.00002,
-                    "{settings:?}, frame {i}, lane {lane}: {actual} vs {expected}"
+                    "model {selection}, {settings:?}, frame {i}, lane {lane}: {actual} vs {expected}"
                 );
             }
         }
@@ -53,6 +120,24 @@ fn waveshaping_tracks_upstream_through_pitch_and_curve_changes() {
     assert!(reference.next().is_none());
     while let Some(event) = events.poll() {
         assert!(!matches!(event, plyphon::Event::SynthFailed { .. }));
+    }
+}
+
+#[test]
+fn block_oscillators_follow_the_lpg_across_host_blocks() {
+    for model in [4, 5, 6, 10, 11, 12, 13] {
+        for rate in [44100., 96000.] {
+            let params = [("model", model as f32), ("lpg_mode", 1.), ("input_lpg", 2.)];
+            let mut gate = [0.; 3072];
+            gate[150] = 1.;
+            let render = |block| render_at("eurorack.plaits", &params, &gate, 2, rate, block);
+            let out = render(16);
+            assert_eq!(out, render(128));
+            assert!(out[..300].iter().all(|&v| v == 0.));
+            for lane in 0..2 {
+                assert!(out[300 + lane..].iter().step_by(2).any(|v| v.abs() > 1e-3));
+            }
+        }
     }
 }
 
