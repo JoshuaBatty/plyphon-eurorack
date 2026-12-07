@@ -8,6 +8,7 @@ mod drums;
 mod formant;
 mod harmonics;
 mod low_pass_gate;
+mod modulation;
 mod noise;
 mod oscillator;
 mod particle;
@@ -103,11 +104,15 @@ pub(crate) struct OscillatorVoice {
     waveshaping: waveshaping::Waveshaping,
     gate: low_pass_gate::LowPassGate,
     model: u32,
+    decay_envelope: f32,
+    direct: u32,
+    pad: u32,
 }
 
 impl OscillatorVoice {
     fn select(&mut self, model: u32, ctx: &mut ProcessCtx<'_>) {
         self.model = model;
+        self.direct = 0;
         match model {
             0 => self.fm = FmVoice::zeroed(),
             1 => self.harmonics = harmonics::Harmonics::zeroed(),
@@ -132,16 +137,18 @@ impl OscillatorVoice {
             22 => self.machine.init(ctx.aux.f32_mut()),
             _ => self.chip.init(),
         }
-        if model >= 3 {
-            self.block = block::Block::new();
-        }
+        self.block = block::Block::new();
     }
 }
 
 impl Unit for OscillatorVoice {
     fn init(&mut self, ctx: &mut ProcessCtx<'_>) -> DoneAction {
         self.select(ctx.ins.control(4).round().clamp(0., 23.) as u32, ctx);
-        if self.model == 0 {
+        if self.model == 0
+            && !(ctx.ins.len() >= 14
+                && ctx.ins.control(6).round() == 1.
+                && modulation::Depths::read(ctx).raw != [0.; 3])
+        {
             self.fm.init(ctx)
         } else {
             ctx.outs.audio(0).fill(0.);
@@ -168,42 +175,78 @@ impl Unit for OscillatorVoice {
             23 => [0.5, 0.5],
             _ => [0.8, 0.8],
         };
+        let base = block::Parameters::read(ctx);
+        let depth = modulation::Depths::read(ctx);
+        if !base.patched {
+            self.decay_envelope = 0.;
+        }
+        let host_clock = model <= 2 && !(base.patched && depth.raw != [0.; 3]);
+        if !host_clock && self.direct != 0 {
+            // Resume the running note when a live depth edit moves an oscillator
+            // from the host clock to Plaits’ twelve-sample synthesis blocks.
+            let (trigger, value) = self.gate.modulation_state();
+            self.decay_envelope = value;
+            self.block.resume(trigger);
+        }
+        self.direct = u32::from(host_clock);
         let mut speech_plays_word = false;
         let result = match model {
-            0 => self.fm.process(ctx),
-            1 => {
+            0 if host_clock => self.fm.process(ctx),
+            1 if host_clock => {
                 self.harmonics.render(ctx);
                 DoneAction::Nothing
             }
-            2 => {
+            2 if host_clock => {
                 self.waveshaping.render(ctx);
                 DoneAction::Nothing
             }
             _ => {
-                let p = block::Parameters::read(ctx);
                 let bank = if model == 15 {
-                    self.speech.bank(p.harmonics)
+                    self.speech.bank(base.harmonics)
                 } else {
                     -1
                 };
-                speech_plays_word = bank >= 0 && p.patched;
-                let expression = if model == 15 && p.patched && ctx.ins.len() >= 11 {
-                    [9, 10].map(|i| finite_control(ctx, i, 0.).clamp(-1., 1.))
+                speech_plays_word = bank >= 0 && base.patched;
+                let expression = if model == 15 && base.patched && ctx.ins.len() >= 11 {
+                    [9, 10].map(|i| {
+                        let legacy = finite_control(ctx, i, 0.).clamp(-1., 1.);
+                        if legacy != 0. {
+                            legacy
+                        } else {
+                            depth.raw[if i == 9 { 0 } else { 2 }]
+                        }
+                    })
                 } else {
                     [0.; 2]
                 };
-                if model == 3 {
-                    let settings = noise::Settings::new(&p);
-                    self.block
-                        .render(ctx, p.patched, gains, |sync, _, seed, _, lanes, _| {
-                            self.noise.fill(&settings, sync, seed, lanes)
-                        });
-                } else {
-                    self.block.render(
-                        ctx,
-                        p.patched,
-                        gains,
-                        |strike, high, seed, accent, lanes, memory| match model {
+                let noise = (model == 3 && (!base.patched || depth.raw == [0.; 3]))
+                    .then(|| noise::Settings::new(&base));
+                self.block.render(
+                    ctx,
+                    base.patched,
+                    gains,
+                    |strike, high, seed, accent, lanes, memory| {
+                        depth.advance(&mut self.decay_envelope, strike);
+                        let p = depth.apply(base, model, self.decay_envelope);
+                        match model {
+                            0..=2 => {
+                                let hz = block::frequency(p.note) * HARDWARE_RATE as f32;
+                                let controls = [hz, p.harmonics, p.timbre, p.morph];
+                                let [a, b] = lanes;
+                                match model {
+                                    0 => self.fm.fill(HARDWARE_RATE as f32, controls, a, b),
+                                    1 => self.harmonics.fill(HARDWARE_RATE as f32, controls, a, b),
+                                    _ => {
+                                        self.waveshaping.fill(HARDWARE_RATE as f32, controls, a, b)
+                                    }
+                                }
+                            }
+                            3 => self.noise.fill(
+                                &noise.unwrap_or_else(|| noise::Settings::new(&p)),
+                                strike,
+                                seed,
+                                lanes,
+                            ),
                             4 => self.wavetable.fill(&p, lanes),
                             5 => self.formant.fill(&p, lanes),
                             6 => self.va.fill(&p, lanes),
@@ -226,15 +269,15 @@ impl Unit for OscillatorVoice {
                             ),
                             21 => self.terrain.fill(&p, None, lanes),
                             22 => self.machine.fill(&p, lanes, memory),
-                            23 => self.chip.fill(&p, strike, seed, 0., lanes),
+                            23 => self.chip.fill(&p, strike, seed, depth.raw[1], lanes),
                             16 => self.vcf.fill(&p, lanes),
                             17 => self.phase_distortion.fill(&p, lanes),
                             _ => self
                                 .speech
                                 .fill(&p, bank, strike, seed, accent, expression, lanes),
-                        },
-                    );
-                }
+                        }
+                    },
+                );
                 DoneAction::Nothing
             }
         };
@@ -245,7 +288,7 @@ impl Unit for OscillatorVoice {
             && !(7..=9).contains(&model)
             && !(12..=13).contains(&model)
         {
-            self.gate.process(ctx);
+            self.gate.process(ctx, base, model, &depth);
         }
         if model >= 4 {
             // The wavetable differentiator can produce a large startup transient.
@@ -288,25 +331,40 @@ pub(crate) struct FmVoice {
 impl Unit for FmVoice {
     fn process(&mut self, ctx: &mut ProcessCtx<'_>) -> DoneAction {
         let hz = ctx.ins.control(0).clamp(1., 20_000.);
-        let ratio = crate::dsp::table(
-            crate::dsp::FM_RATIOS,
-            ctx.ins.control(1).clamp(0., 1.) * 128.,
-        );
+        let harmonics = ctx.ins.control(1).clamp(0., 1.);
         let timbre = ctx.ins.control(2).clamp(0., 1.);
-        let feedback = 2. * ctx.ins.control(3).clamp(0., 1.) - 1.;
+        let morph = ctx.ins.control(3).clamp(0., 1.);
+        if let Some((out, aux)) = ctx.outs.audio_pair(0, 1) {
+            self.fill(
+                ctx.audio.sample_rate as f32,
+                [hz, harmonics, timbre, morph],
+                out,
+                aux,
+            );
+        }
+        DoneAction::Nothing
+    }
+}
+impl FmVoice {
+    fn fill(
+        &mut self,
+        rate: f32,
+        [hz, harmonics, timbre, morph]: [f32; 4],
+        out: &mut [f32],
+        aux: &mut [f32],
+    ) {
+        let ratio = crate::dsp::table(crate::dsp::FM_RATIOS, harmonics * 128.);
+        let feedback = 2. * morph - 1.;
         let modulator = hz * (ratio / 12.).exp2();
         let mod_note = 69. + 12. * (modulator / 440.).log2() - 24.;
         let taming = (1. - (mod_note - 72.) * 0.025).clamp(0., 1.);
-        let rate = ctx.audio.sample_rate as f32 * 4.;
+        let rate = rate * 4.;
         let target = [
             hz / rate,
             (modulator / rate).min(0.5),
             2. * timbre * timbre * taming * taming,
             feedback,
         ];
-        let Some((out, aux)) = ctx.outs.audio_pair(0, 1) else {
-            return DoneAction::Nothing;
-        };
         let step: [f32; 4] =
             std::array::from_fn(|i| (target[i] - self.previous[i]) / out.len().max(1) as f32);
         for (main, sub) in out.iter_mut().zip(aux) {
@@ -337,7 +395,6 @@ impl Unit for FmVoice {
             *sub = head[1];
         }
         self.previous = target;
-        DoneAction::Nothing
     }
 }
 
@@ -348,7 +405,7 @@ impl UnitDef for Constructor {
         if ctx.rate != Rate::Audio {
             return Err(BuildError::UnsupportedRate(ctx.rate));
         }
-        if ctx.num_outputs != 2 || !matches!(ctx.input_rates.len(), 5 | 9 | 11) {
+        if ctx.num_outputs != 2 || !matches!(ctx.input_rates.len(), 5 | 9 | 11 | 14) {
             return Err(BuildError::WrongInputCount);
         }
         Ok(unit_spec_aux(

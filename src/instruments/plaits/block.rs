@@ -12,6 +12,7 @@ pub(super) fn frequency(note: f32) -> f32 {
     (A0 * 0.25) * lookup_pitch_ratio(note - 9.)
 }
 
+#[derive(Clone, Copy)]
 pub(super) struct Parameters {
     pub note: f32,
     pub harmonics: f32,
@@ -52,6 +53,12 @@ impl Block {
             peak: [0.5; 2],
             ..Self::zeroed()
         }
+    }
+
+    pub(super) fn resume(&mut self, trigger: Trigger) {
+        self.frame = SIZE as u32 - 1;
+        self.remaining = 0.;
+        self.trigger = trigger;
     }
 
     pub(super) fn render(
