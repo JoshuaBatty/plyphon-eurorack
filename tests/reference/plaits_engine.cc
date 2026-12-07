@@ -22,9 +22,19 @@ int main(int argc, char**) {
   stmlib::Limiter main_limiter;
   main_limiter.Init();
   const float controls[][4] = {
+#ifdef TEST_PARTICLES
+    {57, 0.15f, 0.95f, 0.05f}, {69, 0.98f, 0.85f, 0.02f},
+    {117, 0.2f, 1, 0.8f}, {81, 0.59f, 0.42f, 0.1f},
+#else
     {57, 0.15f, 0, 0}, {69, 0.98f, 0.85f, 1},
     {117, 0.2f, 1, 0.8f}, {81, 0.59f, 0.42f, 0.65f},
+#endif
   };
+#ifdef TEST_PARTICLES
+  const int length=3840, indices[]={0,5,11,45,383,1023,2801,3839};
+#else
+  const int length=384, indices[]={0,5,11,19,45,103,225,381};
+#endif
   for (const auto& c : controls) {
     plaits::EngineParameters p = {};
     p.trigger = plaits::TRIGGER_UNPATCHED;
@@ -33,16 +43,16 @@ int main(int argc, char**) {
     p.harmonics = c[1];
     p.timbre = c[2];
     p.morph = c[3];
-    float out[384], aux[384];
+    float out[length], aux[length];
     bool enveloped = false;
-    for (int i = 0; i < 384; i += 12) {
+    for (int i = 0; i < length; i += 12) {
       if (argc > 1) p.trigger = (i == 48 || i == 228) ? plaits::TRIGGER_RISING_EDGE | plaits::TRIGGER_HIGH : plaits::TRIGGER_LOW;
       engine.Render(p, out + i, aux + i, 12, &enveloped);
 #ifdef MAIN_LIMITER_GAIN
       main_limiter.Process(MAIN_LIMITER_GAIN, out+i, 12);
 #endif
     }
-    for (int i : {0, 5, 11, 19, 45, 103, 225, 381}) {
+    for (int i : indices) {
       std::printf("%.9g %.9g\n", out[i], aux[i]);
     }
   }

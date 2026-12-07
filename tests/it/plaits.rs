@@ -13,6 +13,7 @@ fn oscillators_track_upstream_through_pitch_and_curve_changes() {
         (11., include_str!("../reference/plaits_swarm.txt")),
         (12., include_str!("../reference/plaits_modal.txt")),
         (13., include_str!("../reference/plaits_string.txt")),
+        (14., include_str!("../reference/plaits_particle.txt")),
         (6., include_str!("../reference/plaits_virtual_analog.txt")),
     ] {
         check_engine(model, reference, false);
@@ -53,7 +54,8 @@ fn check_engine(selection: f32, reference: &str, strike: bool) {
         .unwrap();
     let model = def.param_index("model").unwrap();
     def.params[model].default = selection;
-    let mut gates = [0.; 384];
+    let length = if selection == 14. { 3840 } else { 384 };
+    let mut gates = vec![0.; length];
     if strike {
         for (key, value) in [("lpg_mode", 1.), ("input_lpg", 2.)] {
             let index = def.param_index(key).unwrap();
@@ -71,18 +73,32 @@ fn check_engine(selection: f32, reference: &str, strike: bool) {
     let mut reference = reference
         .split_whitespace()
         .map(|word| word.parse::<f32>().unwrap());
-    for settings in [
-        [220., 0.15, 0., 0.],
-        [440., 0.98, 0.85, 1.],
-        [7040., 0.2, 1., 0.8],
-        [880., 0.59, 0.42, 0.65],
-    ] {
+    let controls_table = if selection == 14. {
+        [
+            [220., 0.15, 0.95, 0.05],
+            [440., 0.98, 0.85, 0.02],
+            [7040., 0.2, 1., 0.8],
+            [880., 0.59, 0.42, 0.1],
+        ]
+    } else {
+        [
+            [220., 0.15, 0., 0.],
+            [440., 0.98, 0.85, 1.],
+            [7040., 0.2, 1., 0.8],
+            [880., 0.59, 0.42, 0.65],
+        ]
+    };
+    for settings in controls_table {
         for (control, value) in controls.into_iter().zip(settings) {
             host.set_control(node, control, value).unwrap();
         }
-        let mut output = [0.; 768];
+        let mut output = vec![0.; 2 * length];
         world.fill_duplex(&mut output, 2, &gates, 1);
-        for i in [0, 5, 11, 19, 45, 103, 225, 381] {
+        for i in if selection == 14. {
+            [0, 5, 11, 45, 383, 1023, 2801, 3839]
+        } else {
+            [0, 5, 11, 19, 45, 103, 225, 381]
+        } {
             for lane in 0..2 {
                 let actual = output[2 * i + lane] / 0.35;
                 let raw = reference.next().unwrap();
@@ -91,6 +107,7 @@ fn check_engine(selection: f32, reference: &str, strike: bool) {
                     5 => (raw * [0.7, 0.6][lane]).clamp(-1., 1.),
                     6..=10 => (raw * 0.8).clamp(-1., 1.),
                     12..=13 => (raw * if lane == 0 { 1. } else { 0.8 }).clamp(-1., 1.),
+                    14 => raw.clamp(-1., 1.),
                     _ => raw,
                 };
                 assert!(
