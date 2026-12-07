@@ -14,6 +14,7 @@ mod plaits_noise;
 mod resonator;
 mod rings_chords;
 mod rings_fm;
+mod rings_poly;
 mod rings_reverb;
 mod stages;
 mod streams;
