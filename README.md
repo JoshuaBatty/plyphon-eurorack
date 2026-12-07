@@ -53,7 +53,7 @@ routing. Panel voltages are represented by floating-point signals.
 | [Branches](src/instruments/branches) | Two Bernoulli routers with the firmware probability curve and shared random generator. Each channel has probability CV and independent toss/toggle and gate/latch modes. Gate 2 can follow gate 1. |
 | [Edges](src/instruments/edges) | Three pulse voices and a fourth selectable waveform. |
 | [Frames](src/instruments/frames) | Interpolation between two editable four-channel frames and a summed mix. |
-| [Peaks](src/instruments/peaks) | Two channels with envelope, resettable LFO, kick and snare models. |
+| [Peaks](src/instruments/peaks) | Two channels with envelope, resettable LFO, kick and snare models. Either channel can also play the original Peaks resonant bass drum with pitch, punch, tone and decay controls. |
 | [Tides](src/instruments/tides) | Variable-slope envelope or oscillator with unipolar, bipolar and gate outputs. |
 | [Tides 2018](src/instruments/tides2) | Four related outputs with variable phase, ratio or amplitude. |
 | [Yarns](src/instruments/yarns) | Four preallocated note/gate pairs converted to pitch CV and gates. The host handles MIDI input and voice allocation. |

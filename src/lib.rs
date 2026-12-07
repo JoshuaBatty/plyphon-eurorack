@@ -51,6 +51,7 @@ pub const SYNTHDEFS: &[u8] = include_bytes!("../synthdefs/eurorack.scsyndef");
 /// Parameter roles, control ranges and display names for the collection.
 pub const METADATA: &[u8] = include_bytes!("../synthdefs/eurorack.json");
 
+const BASS_DRUM: &str = "EurorackBassDrum";
 const BLADES_CELL: &str = "EurorackBladesCell";
 const RIPPLES: &str = "EurorackRipples";
 const SHELVES: &str = "EurorackShelves";
@@ -85,11 +86,13 @@ pub const UNITS: &[&str] = &[
     RIPPLES,
     SHELVES,
     CROSS_MOD,
+    BASS_DRUM,
 ];
 
 /// Adds the collection's native unit generators to a host's registry.
 pub fn register(registry: &mut UnitRegistry) {
     install::<instruments::warps::CrossMod>(registry, CROSS_MOD, &[5], 1);
+    install::<instruments::peaks::BassDrum>(registry, BASS_DRUM, &[6], 1);
     install::<instruments::blades::Cell>(registry, BLADES_CELL, &[6], 1);
     install::<instruments::ripples::Ripples>(registry, RIPPLES, &[5], 7);
     install::<instruments::shelves::Shelves>(registry, SHELVES, &[11], 7);
