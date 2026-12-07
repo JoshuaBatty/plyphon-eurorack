@@ -438,7 +438,7 @@
       "name": "eurorack.warps",
       "display_name": "Cross Modulator",
       "category": "Eurorack/Processors",
-      "summary": "Warps-inspired carrier/modulator processor. Sweep through crossfade, folding, ring modulation, comparator and a channel vocoder. Outputs are processed signal and carrier.",
+      "summary": "Use algorithm with crossmod below zero. Set crossmod to 0–5 to sweep through crossfade, wavefold, diode ring, digital ring, XOR and comparator. Outputs are processed signal and carrier.",
       "params": [
         {"name": "input_carrier", "role": "input_bus"},
         {"name": "input_modulator", "role": "input_bus"},
@@ -446,7 +446,8 @@
         {"name": "timbre", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "internal", "role": "dropdown", "options": ["External", "Sine", "Saw"]},
         {"name": "frequency", "role": "value", "min": 16, "max": 8000, "warp": "exponential", "unit": "Hz"},
-        {"name": "out", "role": "output_bus"}
+        {"name": "out", "role": "output_bus"},
+        {"name": "crossmod", "role": "value", "min": -1, "max": 5, "warp": "linear", "unit": ""}
       ]
     },
     {
@@ -550,7 +551,7 @@
       "name": "eurorack.stages",
       "display_name": "Six Segment Generator",
       "category": "Eurorack/Modulation",
-      "summary": "Stages-style contiguous group. A ramp moves to its target, a hold lasts for its time, and a step waits for another trigger. Select a loop with one-based segment numbers. Outputs are the envelope and active segment.",
+      "summary": "Stages-style contiguous group. A ramp moves to its target, a hold lasts for its time, and a step waits for another trigger. Select a loop with one-based segment numbers. Free-running LFO mode uses time1 for the period and level1 for the waveform. Outputs are the signal and active segment.",
       "params": [
         {"name": "input_trigger", "role": "input_bus"},
         {"name": "count", "role": "value", "min": 1, "max": 6, "warp": "linear", "unit": ""},
@@ -574,7 +575,8 @@
         {"name": "type6", "role": "dropdown", "options": ["Ramp", "Hold", "Step"]},
         {"name": "level6", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "time6", "role": "value", "min": 0.001, "max": 30, "warp": "linear", "unit": "s"},
-        {"name": "out", "role": "output_bus"}
+        {"name": "out", "role": "output_bus"},
+        {"name": "mode", "role": "dropdown", "options": ["Segment group", "Free-running LFO"]}
       ]
     },
     {

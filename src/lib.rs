@@ -54,6 +54,7 @@ pub const METADATA: &[u8] = include_bytes!("../synthdefs/eurorack.json");
 const BLADES_CELL: &str = "EurorackBladesCell";
 const RIPPLES: &str = "EurorackRipples";
 const SHELVES: &str = "EurorackShelves";
+const CROSS_MOD: &str = "EurorackCrossMod";
 const RESONATOR: &str = "EurorackResonator";
 const TAPE: &str = "EurorackTape";
 const BRANCHES: &str = "EurorackBranches";
@@ -83,10 +84,12 @@ pub const UNITS: &[&str] = &[
     BLADES_CELL,
     RIPPLES,
     SHELVES,
+    CROSS_MOD,
 ];
 
 /// Adds the collection's native unit generators to a host's registry.
 pub fn register(registry: &mut UnitRegistry) {
+    install::<instruments::warps::CrossMod>(registry, CROSS_MOD, &[5], 1);
     install::<instruments::blades::Cell>(registry, BLADES_CELL, &[6], 1);
     install::<instruments::ripples::Ripples>(registry, RIPPLES, &[5], 7);
     install::<instruments::shelves::Shelves>(registry, SHELVES, &[11], 7);
@@ -97,7 +100,7 @@ pub fn register(registry: &mut UnitRegistry) {
     install::<instruments::grids::DrumMap>(registry, DRUM_MAP, &[12, 17], 6);
     install::<instruments::braids::Wavetable>(registry, WAVETABLE, &[5], 1);
     install::<instruments::marbles::Sequence>(registry, SEQUENCE, &[4], 1);
-    install::<instruments::stages::Segments>(registry, SEGMENTS, &[22], 2);
+    install::<instruments::stages::Segments>(registry, SEGMENTS, &[22, 23], 2);
     install::<instruments::plaits::FmVoice>(registry, FM_VOICE, &[4], 2);
     registry.register(RESONATOR_VOICE, Box::new(instruments::rings::Constructor));
     install::<instruments::plaits::OscillatorVoice>(registry, OSCILLATOR_VOICE, &[5], 2);

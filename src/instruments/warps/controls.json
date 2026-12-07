@@ -2,7 +2,7 @@
   "name": "eurorack.warps",
   "display_name": "Cross Modulator",
   "category": "Eurorack/Processors",
-  "summary": "Warps-inspired carrier/modulator processor. Sweep through crossfade, folding, ring modulation, comparator and a channel vocoder. Outputs are processed signal and carrier.",
+  "summary": "Use algorithm with crossmod below zero. Set crossmod to 0–5 to sweep through crossfade, wavefold, diode ring, digital ring, XOR and comparator. Outputs are processed signal and carrier.",
   "params": [
     {"name": "input_carrier", "role": "input_bus"},
     {"name": "input_modulator", "role": "input_bus"},
@@ -10,6 +10,7 @@
     {"name": "timbre", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
     {"name": "internal", "role": "dropdown", "options": ["External", "Sine", "Saw"]},
     {"name": "frequency", "role": "value", "min": 16, "max": 8000, "warp": "exponential", "unit": "Hz"},
-    {"name": "out", "role": "output_bus"}
+    {"name": "out", "role": "output_bus"},
+    {"name": "crossmod", "role": "value", "min": -1, "max": 5, "warp": "linear", "unit": ""}
   ]
 }

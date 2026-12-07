@@ -46,7 +46,7 @@ routing. Panel voltages are represented by floating-point signals.
 | [Plaits](src/instruments/plaits) | Two-operator FM with sub output, or additive synthesis with 24 partials on the main output and eight organ drawbars on the auxiliary output. Other engines, trigger and low-pass gate are pending. |
 | [Grids](src/instruments/grids) | Original drum map and Euclidean patterns. Choose one step per edge or 4, 8 or 24 clock pulses per quarter note. Outputs can follow the clock gate or emit 1 ms triggers. The internal BPM clock supports swing. The host supplies MIDI clocks and tap tempo. |
 | [Marbles](src/instruments/marbles) | Seven T gate models, jitter, variable gate widths, external clock recovery, division and multiplication. The original patch mode remains the default. Three held CVs follow T2. The X/Y voltage models, Y output and scale learning are pending. |
-| [Stages](src/instruments/stages) | One group with up to six ramp, hold or step segments, programmable loop and active-segment output. Hardware jack grouping and chaining are pending. |
+| [Stages](src/instruments/stages) | One group with up to six ramp, hold or step segments, programmable loop and active-segment output. Free-running LFO mode morphs from a descending saw through triangle and sine to a square wave. It uses `time1` for the period and `level1` for shape. Hardware jack grouping and chaining are pending. |
 | [Clouds](src/instruments/clouds) | Stereo two-second recording, freeze, up to 32 overlapping pitched grains, feedback and reverb. Alternate firmware playback modes are pending. |
 | [Beads](src/instruments/beads) | Stereo grain recording, seed input, original attack/sustain/release window curves, reverse playback and internal sine grains. Quality modes and the hardware wavetable set are pending. |
 | [Elements](src/instruments/elements) | Bow, blow and strike exciters feeding a modal body with stereo space. Exciter and reverb models are host implementations. |
@@ -58,7 +58,7 @@ routing. Panel voltages are represented by floating-point signals.
 | [Tides 2018](src/instruments/tides2) | Four related outputs with variable phase, ratio or amplitude. |
 | [Yarns](src/instruments/yarns) | Four preallocated note/gate pairs converted to pitch CV and gates. The host handles MIDI input and voice allocation. |
 | [Streams](src/instruments/streams) | Two dynamics channels with VCA, envelope follower and compressor responses. |
-| [Warps](src/instruments/warps) | Crossfade, folding, ring modulation, comparison and channel vocoder. |
+| [Warps](src/instruments/warps) | Six oversampled [cross-modulation algorithms](src/instruments/warps/README.md) with continuous transitions. The original graph also offers a ten-band vocoder. |
 | [Blades](src/instruments/blades) | Two driven morphing filters with soft clipping or wavefolding, independent resonance, pitch tracking, cutoff coupling and a single/parallel/series main output. |
 | [Blinds](src/instruments/blinds) | v6.0. Four bipolar multipliers with +5 V input normals, signed gain modulation and switched mix outputs. |
 | [Ears](src/instruments/ears) | External or contact-microphone audio, gain, envelope and gate. The threshold jumpers select 1, 2 or 4 V. Set gate_level to 1.6 for the 8 V output. The three attack and release presets use nominal software timings. |
