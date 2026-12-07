@@ -1,5 +1,6 @@
 //! The 48 kHz pitched oscillator that can replace a voice's pitch CV.
 
+pub(crate) mod part;
 pub(crate) mod tuning;
 
 use bytemuck::{Pod, Zeroable};
