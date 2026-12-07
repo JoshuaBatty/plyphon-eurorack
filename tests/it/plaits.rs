@@ -6,13 +6,30 @@ fn oscillators_track_upstream_through_pitch_and_curve_changes() {
         (2., include_str!("../reference/plaits_waveshaping.txt")),
         (4., include_str!("../reference/plaits_wavetable.txt")),
         (5., include_str!("../reference/plaits_grain.txt")),
+        (7., include_str!("../reference/plaits_bass_drum.txt")),
+        (8., include_str!("../reference/plaits_snare_drum.txt")),
+        (9., include_str!("../reference/plaits_hi_hat.txt")),
         (6., include_str!("../reference/plaits_virtual_analog.txt")),
     ] {
-        check_engine(model, reference);
+        check_engine(model, reference, false);
     }
 }
 
-fn check_engine(selection: f32, reference: &str) {
+#[test]
+fn drum_strikes_match_the_original_envelopes_and_retriggers() {
+    for (model, reference) in [
+        (7., include_str!("../reference/plaits_bass_drum_struck.txt")),
+        (
+            8.,
+            include_str!("../reference/plaits_snare_drum_struck.txt"),
+        ),
+        (9., include_str!("../reference/plaits_hi_hat_struck.txt")),
+    ] {
+        check_engine(model, reference, true);
+    }
+}
+
+fn check_engine(selection: f32, reference: &str, strike: bool) {
     use plyphon::{AddAction, Options, ROOT_GROUP_ID};
     use plyphon_eurorack::{register, SYNTHDEFS};
     let (mut host, mut events, mut world) = plyphon::engine(Options {
@@ -30,6 +47,15 @@ fn check_engine(selection: f32, reference: &str) {
         .unwrap();
     let model = def.param_index("model").unwrap();
     def.params[model].default = selection;
+    let mut gates = [0.; 384];
+    if strike {
+        for (key, value) in [("lpg_mode", 1.), ("input_lpg", 2.)] {
+            let index = def.param_index(key).unwrap();
+            def.params[index].default = value;
+        }
+        gates[0] = 1.;
+        gates[180] = 1.;
+    }
     let controls =
         ["frequency", "harmonics", "timbre", "morph"].map(|name| def.param_index(name).unwrap());
     host.add_synthdef(def);
@@ -49,7 +75,7 @@ fn check_engine(selection: f32, reference: &str) {
             host.set_control(node, control, value).unwrap();
         }
         let mut output = [0.; 768];
-        world.fill_duplex(&mut output, 2, &[0.; 384], 1);
+        world.fill_duplex(&mut output, 2, &gates, 1);
         for i in [0, 5, 11, 19, 45, 103, 225, 381] {
             for lane in 0..2 {
                 let actual = output[2 * i + lane] / 0.35;
@@ -57,7 +83,7 @@ fn check_engine(selection: f32, reference: &str) {
                 let expected = match selection as u32 {
                     4 => (raw * 0.6).clamp(-1., 1.),
                     5 => (raw * [0.7, 0.6][lane]).clamp(-1., 1.),
-                    6 => (raw * 0.8).clamp(-1., 1.),
+                    6..=9 => (raw * 0.8).clamp(-1., 1.),
                     _ => raw,
                 };
                 assert!(

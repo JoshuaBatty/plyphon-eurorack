@@ -1,6 +1,7 @@
 //! Selectable macro oscillator engines with independent main and auxiliary outputs.
 
 mod block;
+mod drums;
 mod formant;
 mod harmonics;
 mod low_pass_gate;
@@ -66,6 +67,9 @@ pub(crate) struct OscillatorVoice {
     wavetable: wavetable::Wavetable,
     formant: formant::Formant,
     va: virtual_analog::VirtualAnalogEngine,
+    bass_drum: drums::BassDrumEngine,
+    hi_hat: drums::HiHat,
+    snare_drum: drums::SnareDrumEngine,
     fm: FmVoice,
     harmonics: harmonics::Harmonics,
     waveshaping: waveshaping::Waveshaping,
@@ -83,7 +87,10 @@ impl OscillatorVoice {
             3 => self.noise = noise::Noise::new(),
             4 => self.wavetable = wavetable::Wavetable::new(),
             5 => self.formant = formant::Formant::zeroed(),
-            _ => self.va.init(),
+            6 => self.va.init(),
+            7 => self.bass_drum.init(),
+            8 => self.snare_drum.init(),
+            _ => self.hi_hat = drums::HiHat::new(),
         }
         if model >= 3 {
             self.block = block::Block::new();
@@ -93,7 +100,7 @@ impl OscillatorVoice {
 
 impl Unit for OscillatorVoice {
     fn init(&mut self, ctx: &mut ProcessCtx<'_>) -> DoneAction {
-        self.select(ctx.ins.control(4).round().clamp(0., 6.) as u64);
+        self.select(ctx.ins.control(4).round().clamp(0., 9.) as u64);
         if self.model == 0 {
             self.fm.init(ctx)
         } else {
@@ -104,7 +111,7 @@ impl Unit for OscillatorVoice {
     }
 
     fn process(&mut self, ctx: &mut ProcessCtx<'_>) -> DoneAction {
-        let model = ctx.ins.control(4).round().clamp(0., 6.) as u64;
+        let model = ctx.ins.control(4).round().clamp(0., 9.) as u64;
         if model != self.model {
             self.select(model);
         }
@@ -122,21 +129,24 @@ impl Unit for OscillatorVoice {
                 let p = block::Parameters::read(ctx);
                 if model == 3 {
                     let settings = noise::Settings::new(&p);
-                    self.block.render(ctx, p.patched, |sync, seed, lanes| {
+                    self.block.render(ctx, p.patched, |sync, seed, _, lanes| {
                         self.noise.fill(&settings, sync, seed, lanes)
                     });
                 } else {
                     self.block
-                        .render(ctx, p.patched, |_, _, lanes| match model {
+                        .render(ctx, p.patched, |strike, seed, accent, lanes| match model {
                             4 => self.wavetable.fill(&p, lanes),
                             5 => self.formant.fill(&p, lanes),
-                            _ => self.va.fill(&p, lanes),
+                            6 => self.va.fill(&p, lanes),
+                            7 => self.bass_drum.fill(&p, strike, accent, seed, lanes),
+                            8 => self.snare_drum.fill(&p, strike, accent, seed, lanes),
+                            _ => self.hi_hat.fill(&p, strike, accent, seed, lanes),
                         });
                 }
                 DoneAction::Nothing
             }
         };
-        if ctx.ins.len() == 9 {
+        if ctx.ins.len() == 9 && model < 7 {
             self.gate.process(ctx);
         }
         if model >= 4 {
