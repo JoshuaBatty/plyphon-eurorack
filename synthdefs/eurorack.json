@@ -284,7 +284,7 @@
       "name": "eurorack.frames",
       "display_name": "Four Lane Keyframer",
       "category": "Eurorack/Modulation",
-      "summary": "Frames. Morph four gain or CV lanes between two stored frames. Outputs carry the four lanes and their mix. The unpatched offset is adjustable.",
+      "summary": "Frames. Morph four gain or CV lanes between two editable frames with independent transition curves. Outputs carry the four lanes and their mix. The unpatched offset is adjustable.",
       "params": [
         {"name": "input_a", "role": "input_bus"},
         {"name": "input_b", "role": "input_bus"},
@@ -300,7 +300,11 @@
         {"name": "end_c", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "start_d", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "end_d", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
-        {"name": "out", "role": "output_bus"}
+        {"name": "out", "role": "output_bus"},
+        {"name": "curve_a", "role": "dropdown", "options": ["Step", "Linear", "Quartic in", "Quartic out", "Sine", "Bounce"]},
+        {"name": "curve_b", "role": "dropdown", "options": ["Step", "Linear", "Quartic in", "Quartic out", "Sine", "Bounce"]},
+        {"name": "curve_c", "role": "dropdown", "options": ["Step", "Linear", "Quartic in", "Quartic out", "Sine", "Bounce"]},
+        {"name": "curve_d", "role": "dropdown", "options": ["Step", "Linear", "Quartic in", "Quartic out", "Sine", "Bounce"]}
       ]
     },
     {

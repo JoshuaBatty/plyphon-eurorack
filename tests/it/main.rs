@@ -3,6 +3,7 @@ mod clocked;
 mod clouds;
 mod collection;
 mod edges;
+mod frames;
 mod mixers;
 mod peaks;
 mod plaits;

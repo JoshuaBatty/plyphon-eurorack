@@ -6,6 +6,7 @@ pub(crate) mod braids;
 pub(crate) mod branches;
 pub(crate) mod clouds;
 pub(crate) mod edges;
+pub(crate) mod frames;
 pub(crate) mod grids;
 pub(crate) mod marbles;
 pub(crate) mod peaks;
