@@ -5,9 +5,7 @@ use plyphon_unit::unit::ProcessCtx;
 
 const ORGAN: [usize; 8] = [0, 1, 2, 3, 5, 7, 9, 11];
 
-fn sine(phase: f32) -> f32 {
-    crate::dsp::table(super::SINE, phase.fract() * 512.)
-}
+use super::sine;
 
 fn spectrum(
     amplitudes: &mut [f32],

@@ -7,7 +7,7 @@ const SHAPER: &[u8; 5 * 257 * 2] = include_bytes!("tables/shaper.i16le");
 const FOLD: &[u8; 516 * 4] = include_bytes!("tables/fold.f32le");
 const FOLD_2: &[u8; 516 * 4] = include_bytes!("tables/fold-2.f32le");
 
-fn integrated_blep(t: f32) -> f32 {
+pub(super) fn integrated_blep(t: f32) -> f32 {
     let half = 0.5 * t;
     let square = half * half;
     0.1875 - half + 1.5 * square - square * square
