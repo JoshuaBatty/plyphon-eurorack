@@ -13,7 +13,7 @@ pub(super) use bass_drum::BassDrumEngine;
 pub(super) use snare_drum::SnareDrumEngine;
 
 use super::{
-    block::{frequency, Parameters, SIZE},
+    block::{frequency, random, Parameters, SIZE},
     oscillator::Ramp,
     sine,
 };
@@ -105,9 +105,4 @@ impl SineOscillator {
         }
         sine(self.0)
     }
-}
-
-fn random(seed: &mut u32) -> f32 {
-    *seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
-    *seed as f32 / 4294967296.
 }

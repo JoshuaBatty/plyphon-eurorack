@@ -9,6 +9,8 @@ fn oscillators_track_upstream_through_pitch_and_curve_changes() {
         (7., include_str!("../reference/plaits_bass_drum.txt")),
         (8., include_str!("../reference/plaits_snare_drum.txt")),
         (9., include_str!("../reference/plaits_hi_hat.txt")),
+        (10., include_str!("../reference/plaits_chord.txt")),
+        (11., include_str!("../reference/plaits_swarm.txt")),
         (6., include_str!("../reference/plaits_virtual_analog.txt")),
     ] {
         check_engine(model, reference, false);
@@ -83,7 +85,7 @@ fn check_engine(selection: f32, reference: &str, strike: bool) {
                 let expected = match selection as u32 {
                     4 => (raw * 0.6).clamp(-1., 1.),
                     5 => (raw * [0.7, 0.6][lane]).clamp(-1., 1.),
-                    6..=9 => (raw * 0.8).clamp(-1., 1.),
+                    6..=10 => (raw * 0.8).clamp(-1., 1.),
                     _ => raw,
                 };
                 assert!(
@@ -100,8 +102,8 @@ fn check_engine(selection: f32, reference: &str, strike: bool) {
 }
 
 #[test]
-fn wavetable_formant_and_virtual_analog_follow_the_lpg_across_host_blocks() {
-    for model in 4..=6 {
+fn block_oscillators_follow_the_lpg_across_host_blocks() {
+    for model in [4, 5, 6, 10, 11] {
         for rate in [44100., 96000.] {
             let params = [("model", model as f32), ("lpg_mode", 1.), ("input_lpg", 2.)];
             let mut gate = [0.; 3072];

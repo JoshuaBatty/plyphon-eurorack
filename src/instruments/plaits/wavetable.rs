@@ -5,12 +5,13 @@ use bytemuck::{Pod, Zeroable};
 
 const WAVES: &[u8; 192 * 132 * 2] = include_bytes!("tables/waves.i16le");
 
+pub(super) fn wave_sample(index: usize, sample: usize) -> f32 {
+    let offset = (index * 132 + sample) * 2;
+    f32::from(i16::from_le_bytes([WAVES[offset], WAVES[offset + 1]]))
+}
+
 fn wave(index: usize, phase: f32) -> f32 {
-    let start = (index * 132 + phase as usize) * 2;
-    let points = std::array::from_fn(|i| {
-        let offset = start + i * 2;
-        f32::from(i16::from_le_bytes([WAVES[offset], WAVES[offset + 1]]))
-    });
+    let points = std::array::from_fn(|i| wave_sample(index, phase as usize + i));
     crate::dsp::hermite(points, phase.fract())
 }
 

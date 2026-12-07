@@ -1,12 +1,14 @@
 //! Selectable macro oscillator engines with independent main and auxiliary outputs.
 
 mod block;
+mod chord;
 mod drums;
 mod formant;
 mod harmonics;
 mod low_pass_gate;
 mod noise;
 mod oscillator;
+mod swarm;
 mod virtual_analog;
 mod waveshaping;
 mod wavetable;
@@ -67,6 +69,8 @@ pub(crate) struct OscillatorVoice {
     wavetable: wavetable::Wavetable,
     formant: formant::Formant,
     va: virtual_analog::VirtualAnalogEngine,
+    chord: chord::Chord,
+    swarm: swarm::SwarmEngine,
     bass_drum: drums::BassDrumEngine,
     hi_hat: drums::HiHat,
     snare_drum: drums::SnareDrumEngine,
@@ -90,7 +94,9 @@ impl OscillatorVoice {
             6 => self.va.init(),
             7 => self.bass_drum.init(),
             8 => self.snare_drum.init(),
-            _ => self.hi_hat = drums::HiHat::new(),
+            9 => self.hi_hat = drums::HiHat::new(),
+            10 => self.chord.init(),
+            _ => self.swarm.init(),
         }
         if model >= 3 {
             self.block = block::Block::new();
@@ -100,7 +106,7 @@ impl OscillatorVoice {
 
 impl Unit for OscillatorVoice {
     fn init(&mut self, ctx: &mut ProcessCtx<'_>) -> DoneAction {
-        self.select(ctx.ins.control(4).round().clamp(0., 9.) as u64);
+        self.select(ctx.ins.control(4).round().clamp(0., 11.) as u64);
         if self.model == 0 {
             self.fm.init(ctx)
         } else {
@@ -111,10 +117,17 @@ impl Unit for OscillatorVoice {
     }
 
     fn process(&mut self, ctx: &mut ProcessCtx<'_>) -> DoneAction {
-        let model = ctx.ins.control(4).round().clamp(0., 9.) as u64;
+        let model = ctx.ins.control(4).round().clamp(0., 11.) as u64;
         if model != self.model {
             self.select(model);
         }
+        let gains = match model {
+            3 => [-1., -1.],
+            4 => [0.6, 0.6],
+            5 => [0.7, 0.6],
+            11 => [-3., 1.],
+            _ => [0.8, 0.8],
+        };
         let result = match model {
             0 => self.fm.process(ctx),
             1 => {
@@ -129,37 +142,40 @@ impl Unit for OscillatorVoice {
                 let p = block::Parameters::read(ctx);
                 if model == 3 {
                     let settings = noise::Settings::new(&p);
-                    self.block.render(ctx, p.patched, |sync, seed, _, lanes| {
-                        self.noise.fill(&settings, sync, seed, lanes)
-                    });
+                    self.block
+                        .render(ctx, p.patched, gains, |sync, seed, _, lanes| {
+                            self.noise.fill(&settings, sync, seed, lanes)
+                        });
                 } else {
                     self.block
-                        .render(ctx, p.patched, |strike, seed, accent, lanes| match model {
-                            4 => self.wavetable.fill(&p, lanes),
-                            5 => self.formant.fill(&p, lanes),
-                            6 => self.va.fill(&p, lanes),
-                            7 => self.bass_drum.fill(&p, strike, accent, seed, lanes),
-                            8 => self.snare_drum.fill(&p, strike, accent, seed, lanes),
-                            _ => self.hi_hat.fill(&p, strike, accent, seed, lanes),
-                        });
+                        .render(
+                            ctx,
+                            p.patched,
+                            gains,
+                            |strike, seed, accent, lanes| match model {
+                                4 => self.wavetable.fill(&p, lanes),
+                                5 => self.formant.fill(&p, lanes),
+                                6 => self.va.fill(&p, lanes),
+                                7 => self.bass_drum.fill(&p, strike, accent, seed, lanes),
+                                8 => self.snare_drum.fill(&p, strike, accent, seed, lanes),
+                                9 => self.hi_hat.fill(&p, strike, accent, seed, lanes),
+                                10 => self.chord.fill(&p, lanes),
+                                _ => self.swarm.fill(&p, strike, seed, lanes),
+                            },
+                        );
                 }
                 DoneAction::Nothing
             }
         };
-        if ctx.ins.len() == 9 && model < 7 {
+        if ctx.ins.len() == 9 && !(7..=9).contains(&model) {
             self.gate.process(ctx);
         }
         if model >= 4 {
             // The wavetable differentiator can produce a large startup transient.
             // Apply the original voice gain and output limits after the LPG.
-            let gains = match model {
-                4 => [0.6, 0.6],
-                5 => [0.7, 0.6],
-                _ => [0.8, 0.8],
-            };
             for (lane, gain) in gains.into_iter().enumerate() {
                 for sample in ctx.outs.audio(lane) {
-                    *sample = (*sample * gain).clamp(-1., 1.);
+                    *sample = (*sample * if gain < 0. { 1. } else { gain }).clamp(-1., 1.);
                 }
             }
         }
