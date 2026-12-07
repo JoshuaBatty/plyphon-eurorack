@@ -10,6 +10,7 @@ mod noise;
 mod oscillator;
 mod particle;
 mod physical;
+mod speech;
 mod swarm;
 mod virtual_analog;
 mod waveshaping;
@@ -77,6 +78,7 @@ pub(crate) struct OscillatorVoice {
     strings: physical::Strings,
     modal: physical::Modal,
     particles: particle::Particles,
+    speech: speech::Speech,
     chord: chord::Chord,
     swarm: swarm::SwarmEngine,
     bass_drum: drums::BassDrumEngine,
@@ -86,11 +88,11 @@ pub(crate) struct OscillatorVoice {
     harmonics: harmonics::Harmonics,
     waveshaping: waveshaping::Waveshaping,
     gate: low_pass_gate::LowPassGate,
-    model: u64,
+    model: u32,
 }
 
 impl OscillatorVoice {
-    fn select(&mut self, model: u64, ctx: &mut ProcessCtx<'_>) {
+    fn select(&mut self, model: u32, ctx: &mut ProcessCtx<'_>) {
         self.model = model;
         match model {
             0 => self.fm = FmVoice::zeroed(),
@@ -107,7 +109,8 @@ impl OscillatorVoice {
             11 => self.swarm.init(),
             12 => self.modal.init(),
             13 => self.strings.init(ctx.aux.f32_mut()),
-            _ => self.particles.init(ctx.aux.f32_mut()),
+            14 => self.particles.init(ctx.aux.f32_mut()),
+            _ => self.speech.init(),
         }
         if model >= 3 {
             self.block = block::Block::new();
@@ -117,7 +120,7 @@ impl OscillatorVoice {
 
 impl Unit for OscillatorVoice {
     fn init(&mut self, ctx: &mut ProcessCtx<'_>) -> DoneAction {
-        self.select(ctx.ins.control(4).round().clamp(0., 14.) as u64, ctx);
+        self.select(ctx.ins.control(4).round().clamp(0., 15.) as u32, ctx);
         if self.model == 0 {
             self.fm.init(ctx)
         } else {
@@ -128,7 +131,7 @@ impl Unit for OscillatorVoice {
     }
 
     fn process(&mut self, ctx: &mut ProcessCtx<'_>) -> DoneAction {
-        let model = ctx.ins.control(4).round().clamp(0., 14.) as u64;
+        let model = ctx.ins.control(4).round().clamp(0., 15.) as u32;
         if model != self.model {
             self.select(model, ctx);
         }
@@ -139,8 +142,10 @@ impl Unit for OscillatorVoice {
             11 => [-3., 1.],
             12..=13 => [-1., 0.8],
             14 => [-2., 1.],
+            15 => [-0.7, 0.8],
             _ => [0.8, 0.8],
         };
+        let mut speech_plays_word = false;
         let result = match model {
             0 => self.fm.process(ctx),
             1 => {
@@ -153,6 +158,17 @@ impl Unit for OscillatorVoice {
             }
             _ => {
                 let p = block::Parameters::read(ctx);
+                let bank = if model == 15 {
+                    self.speech.bank(p.harmonics)
+                } else {
+                    -1
+                };
+                speech_plays_word = bank >= 0 && p.patched;
+                let expression = if model == 15 && p.patched && ctx.ins.len() >= 11 {
+                    [9, 10].map(|i| finite_control(ctx, i, 0.).clamp(-1., 1.))
+                } else {
+                    [0.; 2]
+                };
                 if model == 3 {
                     let settings = noise::Settings::new(&p);
                     self.block
@@ -175,14 +191,21 @@ impl Unit for OscillatorVoice {
                             11 => self.swarm.fill(&p, strike, seed, lanes),
                             12 => self.modal.fill(&p, strike, accent, seed, lanes),
                             13 => self.strings.fill(&p, strike, accent, seed, lanes, memory),
-                            _ => self.particles.fill(&p, strike, seed, lanes, memory),
+                            14 => self.particles.fill(&p, strike, seed, lanes, memory),
+                            _ => self
+                                .speech
+                                .fill(&p, bank, strike, seed, accent, expression, lanes),
                         },
                     );
                 }
                 DoneAction::Nothing
             }
         };
-        if ctx.ins.len() == 9 && !(7..=9).contains(&model) && !(12..=13).contains(&model) {
+        if ctx.ins.len() >= 9
+            && !speech_plays_word
+            && !(7..=9).contains(&model)
+            && !(12..=13).contains(&model)
+        {
             self.gate.process(ctx);
         }
         if model >= 4 {
@@ -278,7 +301,7 @@ impl UnitDef for Constructor {
         if ctx.rate != Rate::Audio {
             return Err(BuildError::UnsupportedRate(ctx.rate));
         }
-        if ctx.num_outputs != 2 || !matches!(ctx.input_rates.len(), 5 | 9) {
+        if ctx.num_outputs != 2 || !matches!(ctx.input_rates.len(), 5 | 9 | 11) {
             return Err(BuildError::WrongInputCount);
         }
         Ok(unit_spec_aux(

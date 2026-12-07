@@ -19,10 +19,20 @@ int main(int argc, char**) {
   engine.Init(&allocator);
   engine.LoadUserData(nullptr);
   engine.Reset();
+#ifdef TEST_SPEECH
+  engine.set_prosody_amount(argc>1 ? 0.7f : 0.0f);
+  engine.set_speed(argc>1 ? -0.3f : 0.0f);
+#endif
   stmlib::Limiter main_limiter;
   main_limiter.Init();
   const float controls[][4] = {
-#ifdef TEST_PARTICLES
+#ifdef TEST_SPEECH
+    {57, 0, 0.68f, 0.37f}, {69, 0.165f, 0.17f, 0.99f},
+    {57, 0.28f, 0.5f, 0.75f}, {69, 0.37f, 0.7f, 0.3f},
+    {57, 0.49f, 0.75f, 0.2f}, {69, 0.60f, 0.5f, 1},
+    {57, 0.70f, 0.1f, 0.75f}, {81, 0.81f, 0.42f, 0.05f},
+    {69, 0.98f, 0.85f, 0.94f},
+#elif defined(TEST_PARTICLES)
     {57, 0.15f, 0.95f, 0.05f}, {69, 0.98f, 0.85f, 0.02f},
     {117, 0.2f, 1, 0.8f}, {81, 0.59f, 0.42f, 0.1f},
 #else
@@ -30,7 +40,9 @@ int main(int argc, char**) {
     {117, 0.2f, 1, 0.8f}, {81, 0.59f, 0.42f, 0.65f},
 #endif
   };
-#ifdef TEST_PARTICLES
+#ifdef TEST_SPEECH
+  const int length=12288, indices[]={0,11,103,383,1201,4803,9191,12287};
+#elif defined(TEST_PARTICLES)
   const int length=3840, indices[]={0,5,11,45,383,1023,2801,3839};
 #else
   const int length=384, indices[]={0,5,11,19,45,103,225,381};
