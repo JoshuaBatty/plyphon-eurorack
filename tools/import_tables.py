@@ -68,6 +68,8 @@ def import_tables(source):
         ("plaits", "lut_sine", "instruments/plaits/tables/sine.f32le", "641f"),
         ("plaits", "lut_fold", "instruments/plaits/tables/fold.f32le", "516f"),
         ("plaits", "lut_fold_2", "instruments/plaits/tables/fold-2.f32le", "516f"),
+        ("braids", "lut_env_expo", "instruments/braids/tables/envelope.u16le", "257H"),
+        ("braids", "lut_env_portamento_increments", "instruments/braids/tables/envelope-rates.u32le", "128I"),
         ("braids", "wt_waves", "instruments/braids/tables/waves.u8", "33024B"),
         ("braids", "wav_sine", "instruments/braids/tables/sine.i16le", "257h"),
         ("braids", "ws_moderate_overdrive", "instruments/braids/tables/overdrive.i16le", "257h"),

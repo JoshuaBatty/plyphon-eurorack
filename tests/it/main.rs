@@ -2,6 +2,7 @@ mod analog;
 mod beads;
 mod braids;
 mod braids_percussion;
+mod braids_performance;
 mod clocked;
 mod clouds;
 mod collection;

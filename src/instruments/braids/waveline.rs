@@ -44,7 +44,7 @@ fn wave(id: u8, phase: u32) -> i32 {
     )
 }
 
-fn crossfade(a: u8, b: u8, phase: u32, mix: i32) -> i32 {
+pub(super) fn crossfade(a: u8, b: u8, phase: u32, mix: i32) -> i32 {
     let a = wave(a, phase);
     let b = wave(b, phase);
     i32::from((a + ((b - a).wrapping_mul(mix) >> 16)) as i16)
