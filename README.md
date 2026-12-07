@@ -58,7 +58,7 @@ routing. Panel voltages are represented by floating-point signals.
 | [Tides 2018](src/instruments/tides2) | Four related outputs with variable phase, ratio or amplitude. |
 | [Yarns](src/instruments/yarns) | Four preallocated note/gate pairs converted to pitch CV and gates. The host handles MIDI input and voice allocation. |
 | [Streams](src/instruments/streams) | Two dynamics channels with VCA, envelope follower and compressor responses. |
-| [Warps](src/instruments/warps) | Crossfade, folding, ring modulation, comparison and channel vocoder. |
+| [Warps](src/instruments/warps) | Six oversampled [cross-modulation algorithms](src/instruments/warps/README.md) with continuous transitions. The original graph also offers a ten-band vocoder. |
 | [Blades](src/instruments/blades) | Two driven morphing filters with soft clipping or wavefolding, independent resonance, pitch tracking, cutoff coupling and a single/parallel/series main output. |
 | [Blinds](src/instruments/blinds) | v6.0. Four bipolar multipliers with +5 V input normals, signed gain modulation and switched mix outputs. |
 | [Ears](src/instruments/ears) | External or contact-microphone audio, gain, envelope and gate. The threshold jumpers select 1, 2 or 4 V. Set gate_level to 1.6 for the 8 V output. The three attack and release presets use nominal software timings. |

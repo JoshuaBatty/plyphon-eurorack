@@ -13,6 +13,7 @@ here is [pichenettes/eurorack at f4cfa76](https://github.com/pichenettes/eurorac
 | Branches threshold table, random generator and gate routing | `branches/branches.cc` | Copyright 2012 Emilie Gillet, GPL-3.0-or-later. See [NOTICE-Grids](NOTICE-Grids) and [crate licence](../LICENSE). |
 | Marbles T generator, random loop, timing, distributions and pitch ratios | `marbles/random/t_generator.{h,cc}`, `marbles/random/{random_sequence,random_generator,distributions}.h`, `marbles/ramp/{slave_ramp.h,ramp_extractor.cc}`, `marbles/resources.cc`, `stmlib/dsp/{units.cc,hysteresis_quantizer.h}` | [LICENSE-Marbles](LICENSE-Marbles) |
 | Beads grain envelope and Stages segment behavior | `beads/dsp/grain_envelope.h`, `stages/segment_generator.cc` | Copyright 2017 Emilie Gillet, MIT. See [LICENSE-2017](LICENSE-2017). |
+| Warps cross-modulation, resampling filters and wavefolder transfer curve | `warps/dsp/{modulator.cc,modulator.h,parameters.h,sample_rate_converter.h,sample_rate_conversion_filters.h}`, `warps/resources.cc` | Copyright 2014, 2015 Emilie Gillet, MIT. See the notices for [2014](LICENSE-2014) and [2015](LICENSE-Rings). |
 
 The Rust implementations adapt the algorithms to Plyphon sample rates and
 buffers. The packed resources contain the upstream lookup values in

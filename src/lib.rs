@@ -54,6 +54,7 @@ pub const METADATA: &[u8] = include_bytes!("../synthdefs/eurorack.json");
 const BLADES_CELL: &str = "EurorackBladesCell";
 const RIPPLES: &str = "EurorackRipples";
 const SHELVES: &str = "EurorackShelves";
+const CROSS_MOD: &str = "EurorackCrossMod";
 const RESONATOR: &str = "EurorackResonator";
 const TAPE: &str = "EurorackTape";
 const BRANCHES: &str = "EurorackBranches";
@@ -83,10 +84,12 @@ pub const UNITS: &[&str] = &[
     BLADES_CELL,
     RIPPLES,
     SHELVES,
+    CROSS_MOD,
 ];
 
 /// Adds the collection's native unit generators to a host's registry.
 pub fn register(registry: &mut UnitRegistry) {
+    install::<instruments::warps::CrossMod>(registry, CROSS_MOD, &[5], 1);
     install::<instruments::blades::Cell>(registry, BLADES_CELL, &[6], 1);
     install::<instruments::ripples::Ripples>(registry, RIPPLES, &[5], 7);
     install::<instruments::shelves::Shelves>(registry, SHELVES, &[11], 7);
