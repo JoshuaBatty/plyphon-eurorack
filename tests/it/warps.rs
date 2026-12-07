@@ -1,5 +1,90 @@
 use super::collection::render_configured;
 
+#[test]
+fn twenty_band_vocoder_tracks_the_original_formant_release_and_freeze() {
+    use plyphon::{AddAction, Options, ROOT_GROUP_ID};
+    use plyphon_eurorack::{register, SYNTHDEFS};
+    let probes = [
+        61, 127, 347, 559, 811, 1207, 2197, 3187, 4201, 5103, 6721, 8103, 9781, 12007, 14393,
+    ];
+    for (patch, row) in include_str!("../reference/warps_vocoder.txt")
+        .lines()
+        .enumerate()
+    {
+        let v: Vec<f32> = row.split_whitespace().map(|s| s.parse().unwrap()).collect();
+        for (hold, block) in [(1, 16), (1, 64), (2, 64)] {
+            let (mut host, mut events, mut world) = plyphon::engine(Options {
+                sample_rate: 96000. * hold as f64,
+                block_size: block,
+                input_channels: 2,
+                output_channels: 2,
+                ..Default::default()
+            });
+            register(host.registry_mut());
+            let (mut def, _, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
+                .unwrap()
+                .into_iter()
+                .find(|(d, _, _)| d.name == "eurorack.warps")
+                .unwrap();
+            let release = def.param_index("vocoder_release").unwrap();
+            for (control, value) in [
+                ("input_carrier", 2.),
+                ("input_modulator", 3.),
+                ("vocoder_release", v[1]),
+                ("timbre", v[0]),
+            ] {
+                let idx = def.param_index(control).unwrap();
+                def.params[idx].default = value;
+            }
+            host.add_synthdef(def);
+            let node = host
+                .synth_new("eurorack.warps", ROOT_GROUP_ID, AddAction::Tail)
+                .unwrap();
+            let input: Vec<f32> = (0..14528 * hold)
+                .flat_map(|j| {
+                    let i = (j / hold) as i32;
+                    let c = ((i * 43) % 257 - 128) as f32 / 128.;
+                    let m = if i < 4800 {
+                        if i % 97 < 43 {
+                            0.75
+                        } else {
+                            -0.375
+                        }
+                    } else if i < 9600 {
+                        if i % 11 < 3 {
+                            0.5
+                        } else {
+                            -0.625
+                        }
+                    } else {
+                        0.
+                    };
+                    [c, m]
+                })
+                .collect();
+            let split = 4800 * hold * 2;
+            let mut out = vec![0.; input.len()];
+            world.fill_duplex(&mut out[..split], 2, &input[..split], 2);
+            if patch == 3 {
+                host.set_control(node, release, 1.).unwrap();
+            }
+            world.fill_duplex(&mut out[split..], 2, &input[split..], 2);
+            while let Some(e) = events.poll() {
+                assert!(!matches!(e, plyphon::Event::SynthFailed { .. }), "{e:?}");
+            }
+            for (&i, &target) in probes.iter().zip(&v[2..]) {
+                let j = (i + 60) * hold * 2;
+                assert!(
+                    (out[j] - target).abs() < 2e-5,
+                    "patch {patch}, sample {i}: {} vs {target}",
+                    out[j]
+                );
+                assert_eq!(out[j + 1], input[j]);
+            }
+        }
+    }
+}
+
 fn input() -> Vec<f32> {
     (0..128)
         .flat_map(|i| {

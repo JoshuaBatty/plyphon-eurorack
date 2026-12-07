@@ -2,7 +2,8 @@
 
 use super::block::{frequency, Parameters, SIZE};
 use super::oscillator::VariableShapeOscillator;
-use super::{sine, RATIOS};
+use super::sine;
+use crate::dsp::FM_RATIOS;
 use crate::dsp::{lookup_pitch_ratio, table};
 use bytemuck::{Pod, Zeroable};
 
@@ -20,7 +21,7 @@ impl PhaseDistortion {
     }
     pub(super) fn fill(&mut self, p: &Parameters, lanes: &mut [[f32; SIZE]; 2]) {
         let f = 0.5 * frequency(p.note);
-        let fm = (f * lookup_pitch_ratio(table(RATIOS, p.harmonics * 128.))).min(0.25);
+        let fm = (f * lookup_pitch_ratio(table(FM_RATIOS, p.harmonics * 128.))).min(0.25);
         let pw = 0.5 + p.morph * 0.49;
         let amount = 8. * p.timbre * p.timbre * (1. - fm * 3.8);
         let [main, aux] = lanes;
