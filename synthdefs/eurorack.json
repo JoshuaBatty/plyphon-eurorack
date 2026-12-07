@@ -460,7 +460,18 @@
         {"name": "mode_b", "role": "dropdown", "options": ["Pitch CV", "Saw", "25% pulse", "Square", "Triangle", "Sine", "Gated saw", "Gated 25% pulse", "Gated square", "Gated triangle", "Gated sine"]},
         {"name": "mode_c", "role": "dropdown", "options": ["Pitch CV", "Saw", "25% pulse", "Square", "Triangle", "Sine", "Gated saw", "Gated 25% pulse", "Gated square", "Gated triangle", "Gated sine"]},
         {"name": "mode_d", "role": "dropdown", "options": ["Pitch CV", "Saw", "25% pulse", "Square", "Triangle", "Sine", "Gated saw", "Gated 25% pulse", "Gated square", "Gated triangle", "Gated sine"]},
-        {"name": "adaptive_tuning", "role": "dropdown", "options": ["Equal temperament", "Adaptive just intonation"]}
+        {"name": "adaptive_tuning", "role": "dropdown", "options": ["Equal temperament", "Adaptive just intonation"]},
+        {"name": "input_clock", "role": "input_bus"},
+        {"name": "input_reset", "role": "input_bus"},
+        {"name": "playback", "role": "dropdown", "options": ["Direct", "Arpeggiator"]},
+        {"name": "clock_division", "role": "dropdown", "options": ["96 ticks", "48 ticks", "32 ticks", "24 ticks", "16 ticks", "12 ticks", "8 ticks", "6 ticks", "4 ticks", "3 ticks", "2 ticks", "1 tick"]},
+        {"name": "gate_ticks", "role": "value", "min": 1, "max": 48, "warp": "linear", "unit": "ticks"},
+        {"name": "arp_octaves", "role": "value", "min": 1, "max": 4, "warp": "linear", "unit": "oct"},
+        {"name": "arp_direction", "role": "dropdown", "options": ["Up", "Down", "Up/down", "Random", "As played", "Chord"]},
+        {"name": "arp_pattern", "role": "value", "min": 0, "max": 21, "warp": "linear", "unit": ""},
+        {"name": "euclidean_length", "role": "value", "min": 0, "max": 32, "warp": "linear", "unit": "steps"},
+        {"name": "euclidean_fill", "role": "value", "min": 0, "max": 32, "warp": "linear", "unit": "pulses"},
+        {"name": "euclidean_rotate", "role": "value", "min": 0, "max": 32, "warp": "linear", "unit": "steps"}
       ]
     },
     {

@@ -1,6 +1,73 @@
 use super::collection::render_at;
 
 #[test]
+fn clocked_arpeggios_match_generated_note_and_gate_events() {
+    let mut inputs = Vec::new();
+    for tick in 0..192 {
+        for sample in 0..9 {
+            inputs.extend([
+                1.,
+                f32::from(!(44..56).contains(&tick)),
+                1.,
+                0.,
+                f32::from(sample == 2),
+                f32::from(tick == 96 && sample == 2),
+            ]);
+        }
+    }
+    for line in include_str!("../reference/yarns_part.txt").lines() {
+        let (case, expected) = line.split_once(' ').unwrap();
+        let n: u32 = case.parse().unwrap();
+        let patch = [
+            ("playback", 1.),
+            ("reference", 0.),
+            ("note_a", 67.),
+            ("note_b", 60.),
+            ("note_c", 64.),
+            ("input_gate_a", 8.),
+            ("input_gate_b", 9.),
+            ("input_gate_c", 10.),
+            ("input_gate_d", 11.),
+            ("input_clock", 12.),
+            ("input_reset", 13.),
+            ("clock_division", 9.),
+            ("gate_ticks", 2.),
+            ("arp_direction", (n % 6) as f32),
+            ("arp_pattern", (n % 22) as f32),
+            ("arp_octaves", (1 + n % 4) as f32),
+            (
+                "euclidean_length",
+                if n >= 22 { (n - 17) as f32 } else { 0. },
+            ),
+            ("euclidean_fill", 4.),
+            ("euclidean_rotate", 2.),
+        ];
+        let output = super::collection::render_configured(
+            "eurorack.yarns",
+            &patch,
+            &inputs,
+            6,
+            8,
+            48000.,
+            16,
+        );
+        let mut hash = 2166136261u32;
+        for tick in 0..192 {
+            let at = (tick * 9 + 2) * 8;
+            for lane in 0..4 {
+                let code = if output[at + 2 * lane + 1] > 0. {
+                    (output[at + 2 * lane] * 12.).round() as u32 + 1
+                } else {
+                    0
+                };
+                hash = (hash ^ code).wrapping_mul(16777619);
+            }
+        }
+        assert_eq!(hash, expected.parse::<u32>().unwrap(), "case {n}");
+    }
+}
+
+#[test]
 fn adaptive_tuning_tracks_held_and_released_notes_across_four_lanes() {
     let mut gates = Vec::new();
     for step in 0..48 {
