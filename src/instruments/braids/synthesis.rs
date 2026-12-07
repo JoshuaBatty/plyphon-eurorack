@@ -1,17 +1,17 @@
 //! Digital oscillators running at Braids' 96 kHz sample and 4 kHz control rates.
 
 use super::digital::{controls, increment, sine};
-use super::noise;
 use super::radio;
 use super::waveline;
 use super::{analog_voice, formants, saws};
+use super::{drums, noise, struck};
 use bytemuck::{Pod, Zeroable};
 use plyphon_unit::unit::ProcessCtx;
 
 const RATE: f64 = 96_000.;
 const BLOCK: u32 = 24;
 const FIRST_FILTER: u32 = 8;
-pub(super) const LAST: u32 = 38;
+pub(super) const LAST: u32 = 43;
 
 #[repr(C)]
 #[derive(Copy, Clone, Pod, Zeroable)]
@@ -26,6 +26,9 @@ pub(super) struct Synthesis {
     pending: u32,
     output: i32,
     filter: DigitalFilter,
+    drums: drums::Drums,
+    struck: struck::Struck,
+    percussion_seed: u32,
     radio: radio::Radio,
     noise: noise::Noise,
     waveline: waveline::WaveLine,
@@ -40,6 +43,7 @@ pub(super) struct Synthesis {
 impl Synthesis {
     pub(super) fn start(&mut self) {
         self.strike = 1;
+        self.percussion_seed = 33;
         self.formants.start();
         self.radio.start();
         self.noise.start();
@@ -87,7 +91,20 @@ impl Synthesis {
                         self.carrier = increment(self.pitch, RATE);
                         self.timbre = timbre;
                         self.color = color;
-                        if model >= radio::FIRST {
+                        if model >= drums::KICK {
+                            self.drums
+                                .update(model, self.pitch, timbre, color, self.strike != 0);
+                            self.strike = 0;
+                        } else if model >= struck::BELL {
+                            self.struck.update(
+                                model == struck::BELL,
+                                self.pitch,
+                                timbre,
+                                color,
+                                self.strike != 0,
+                            );
+                            self.strike = 0;
+                        } else if model >= radio::FIRST {
                             self.radio.update(
                                 model,
                                 self.pitch,
@@ -143,7 +160,16 @@ impl Synthesis {
                             self.filter.update(self.pitch, self.timbre);
                         }
                     }
-                    self.output = if model >= radio::FIRST {
+                    self.output = if model >= drums::KICK {
+                        self.drums
+                            .tick(model, self.frame, &mut self.percussion_seed)
+                    } else if model >= struck::BELL {
+                        self.struck.tick(
+                            model == struck::BELL,
+                            self.frame,
+                            &mut self.percussion_seed,
+                        )
+                    } else if model >= radio::FIRST {
                         self.radio.tick(model)
                     } else if model >= noise::FIRST {
                         self.noise.tick(model, self.frame, self.pending != 0)
