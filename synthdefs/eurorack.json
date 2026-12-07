@@ -490,7 +490,7 @@
       "name": "eurorack.clouds",
       "display_name": "Frozen Grain Cloud",
       "category": "Eurorack/Processors",
-      "summary": "Clouds-inspired stereo live granulator. Record two seconds, freeze the tape, then scan it with pitched grains. Density controls overlap and the trigger fires an individual grain.",
+      "summary": "Record two seconds of stereo audio. Play pitched grains, or select looping delay to tap an echo time and freeze a section for pitched playback.",
       "params": [
         {"name": "input_left", "role": "input_bus"},
         {"name": "input_right", "role": "input_bus"},
@@ -505,7 +505,8 @@
         {"name": "feedback", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "reverb", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "mix", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
-        {"name": "out", "role": "output_bus"}
+        {"name": "out", "role": "output_bus"},
+        {"name": "playback", "role": "dropdown", "options": ["Granular", "Looping delay"]}
       ]
     },
     {
