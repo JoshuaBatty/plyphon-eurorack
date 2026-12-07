@@ -53,6 +53,8 @@ pub const SYNTHDEFS: &[u8] = include_bytes!("../synthdefs/eurorack.scsyndef");
 /// Parameter roles, control ranges and display names for the collection.
 pub const METADATA: &[u8] = include_bytes!("../synthdefs/eurorack.json");
 
+const PEAKS_FUNCTION: &str = "EurorackPeaksFunction";
+const PEAKS_DRUMS: &str = "EurorackPeaksDrums";
 const SNARE_DRUM: &str = "EurorackSnareDrum";
 const BASS_DRUM: &str = "EurorackBassDrum";
 const EDGES_NOISE: &str = "EurorackEdgesNoise";
@@ -113,7 +115,9 @@ pub const UNITS: &[&str] = &[
     SNARE_DRUM,
     FRAMES_LFO,
     BEADS_SYNTH,
+    PEAKS_DRUMS,
     WARPS_VOCODER,
+    PEAKS_FUNCTION,
     CLOUDS_SPECTRAL,
 ];
 
@@ -127,7 +131,7 @@ pub fn register(registry: &mut UnitRegistry) {
         FRAME_CURVES,
         Box::new(Constructor {
             rate: Rate::Control,
-            inputs: &[17],
+            inputs: &[17, 18],
             outputs: 4,
             initial: || instruments::frames::Curves,
         }),
@@ -138,6 +142,8 @@ pub fn register(registry: &mut UnitRegistry) {
     install::<instruments::warps::CrossMod>(registry, CROSS_MOD, &[5], 1);
     install::<instruments::warps::vocoder::Vocoder>(registry, WARPS_VOCODER, &[4], 1);
     install::<instruments::warps::shifter::Shifter>(registry, WARPS_SHIFTER, &[8], 2);
+    install::<instruments::peaks::Functions>(registry, PEAKS_FUNCTION, &[8], 1);
+    install::<instruments::peaks::Drums>(registry, PEAKS_DRUMS, &[7], 1);
     install::<instruments::peaks::SnareDrum>(registry, SNARE_DRUM, &[7], 1);
     install::<instruments::peaks::BassDrum>(registry, BASS_DRUM, &[6], 1);
     install::<instruments::blades::Cell>(registry, BLADES_CELL, &[6], 1);

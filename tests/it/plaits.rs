@@ -1,7 +1,18 @@
 use super::collection::render_at;
 
 #[test]
-fn waveshaping_tracks_upstream_through_pitch_and_curve_changes() {
+fn oscillators_track_upstream_through_pitch_and_curve_changes() {
+    for (model, reference) in [
+        (2., include_str!("../reference/plaits_waveshaping.txt")),
+        (4., include_str!("../reference/plaits_wavetable.txt")),
+        (5., include_str!("../reference/plaits_grain.txt")),
+        (6., include_str!("../reference/plaits_virtual_analog.txt")),
+    ] {
+        check_engine(model, reference);
+    }
+}
+
+fn check_engine(selection: f32, reference: &str) {
     use plyphon::{AddAction, Options, ROOT_GROUP_ID};
     use plyphon_eurorack::{register, SYNTHDEFS};
     let (mut host, mut events, mut world) = plyphon::engine(Options {
@@ -18,14 +29,14 @@ fn waveshaping_tracks_upstream_through_pitch_and_curve_changes() {
         .find(|(d, _, _)| d.name == "eurorack.plaits")
         .unwrap();
     let model = def.param_index("model").unwrap();
-    def.params[model].default = 2.;
+    def.params[model].default = selection;
     let controls =
         ["frequency", "harmonics", "timbre", "morph"].map(|name| def.param_index(name).unwrap());
     host.add_synthdef(def);
     let node = host
         .synth_new("eurorack.plaits", ROOT_GROUP_ID, AddAction::Tail)
         .unwrap();
-    let mut reference = include_str!("../reference/plaits_waveshaping.txt")
+    let mut reference = reference
         .split_whitespace()
         .map(|word| word.parse::<f32>().unwrap());
     for settings in [
@@ -42,7 +53,13 @@ fn waveshaping_tracks_upstream_through_pitch_and_curve_changes() {
         for i in [0, 5, 11, 19, 45, 103, 225, 381] {
             for lane in 0..2 {
                 let actual = output[2 * i + lane] / 0.35;
-                let expected = reference.next().unwrap();
+                let raw = reference.next().unwrap();
+                let expected = match selection as u32 {
+                    4 => (raw * 0.6).clamp(-1., 1.),
+                    5 => (raw * [0.7, 0.6][lane]).clamp(-1., 1.),
+                    6 => (raw * 0.8).clamp(-1., 1.),
+                    _ => raw,
+                };
                 assert!(
                     (actual - expected).abs() < 0.00002,
                     "{settings:?}, frame {i}, lane {lane}: {actual} vs {expected}"
@@ -53,6 +70,24 @@ fn waveshaping_tracks_upstream_through_pitch_and_curve_changes() {
     assert!(reference.next().is_none());
     while let Some(event) = events.poll() {
         assert!(!matches!(event, plyphon::Event::SynthFailed { .. }));
+    }
+}
+
+#[test]
+fn wavetable_formant_and_virtual_analog_follow_the_lpg_across_host_blocks() {
+    for model in 4..=6 {
+        for rate in [44100., 96000.] {
+            let params = [("model", model as f32), ("lpg_mode", 1.), ("input_lpg", 2.)];
+            let mut gate = [0.; 3072];
+            gate[150] = 1.;
+            let render = |block| render_at("eurorack.plaits", &params, &gate, 2, rate, block);
+            let out = render(16);
+            assert_eq!(out, render(128));
+            assert!(out[..300].iter().all(|&v| v == 0.));
+            for lane in 0..2 {
+                assert!(out[800 + lane..].iter().step_by(2).any(|v| v.abs() > 1e-3));
+            }
+        }
     }
 }
 
