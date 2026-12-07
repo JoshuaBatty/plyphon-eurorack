@@ -11,7 +11,45 @@ fn sync(i: usize) -> f32 {
 }
 
 #[test]
-fn harm_matches_the_original_at_every_sample_during_control_and_sync_changes() {
+fn digital_oscillators_match_native_samples_through_control_and_sync_changes() {
+    // Each row is the six consecutive 3072-sample buffers from braids_digital.cc.
+    for (model, hashes) in [
+        (
+            7,
+            [
+                0x0820d12b, 0x9cebcdf3, 0xea5eda6b, 0xa2c75cb0, 0x34875b6f, 0x8598ba51,
+            ],
+        ),
+        (
+            8,
+            [
+                0x30f67ef8, 0xe34e6a43, 0xcbb573a0, 0x02f88745, 0x65c8a61f, 0xe12fdb77,
+            ],
+        ),
+        (
+            9,
+            [
+                0xc0c03309, 0x3bcac19a, 0x33c16380, 0xd60f38d2, 0xa4a55aa6, 0x3644c262,
+            ],
+        ),
+        (
+            10,
+            [
+                0xcf108db0, 0x1e4feed3, 0xbbe6eb02, 0x7324a273, 0xbb3652b8, 0xba4c7ab8,
+            ],
+        ),
+        (
+            11,
+            [
+                0xaa6578bf, 0x1c592ff1, 0x911fa1bc, 0x85503cdf, 0x9d68f531, 0xdd28654a,
+            ],
+        ),
+    ] {
+        check_digital(model, hashes);
+    }
+}
+
+fn check_digital(selection: u32, hashes: [u32; 6]) {
     use plyphon::{AddAction, Options, ROOT_GROUP_ID};
     use plyphon_eurorack::{register, SYNTHDEFS};
     let (mut host, mut events, mut world) = plyphon::engine(Options {
@@ -28,7 +66,7 @@ fn harm_matches_the_original_at_every_sample_during_control_and_sync_changes() {
         .find(|(d, _, _)| d.name == "eurorack.braids")
         .unwrap();
     let model = def.param_index("model").unwrap();
-    def.params[model].default = 7.;
+    def.params[model].default = selection as f32;
     let input = def.param_index("input_sync").unwrap();
     def.params[input].default = 1.;
     let controls = ["frequency", "timbre", "color"].map(|name| def.param_index(name).unwrap());
@@ -37,15 +75,17 @@ fn harm_matches_the_original_at_every_sample_during_control_and_sync_changes() {
         .synth_new("eurorack.braids", ROOT_GROUP_ID, AddAction::Tail)
         .unwrap();
     let gates: Vec<_> = (0..3072).map(sync).collect();
-    // Complete signed output buffers from tests/reference/braids_harmonics.cc.
-    for (pitch, timbre, color, reference) in [
-        (45 * 128 + 7, 0, 0, 0x0820d12b),
-        (69 * 128, 25971, 16384, 0x9cebcdf3),
-        (105 * 128 + 1, 31247, 32767, 0xea5eda6b),
-        (116 * 128 + 13, 17, 8500, 0xa2c75cb0),
-        (92 * 128 + 59, 10649, 24003, 0x34875b6f),
-        (58 * 128, 32767, 32767, 0x8598ba51),
-    ] {
+    for ((pitch, timbre, color), reference) in [
+        (45 * 128 + 7, 0, 0),
+        (69 * 128, 25971, 16384),
+        (105 * 128 + 1, 31247, 32767),
+        (116 * 128 + 13, 17, 8500),
+        (92 * 128 + 59, 10649, 24003),
+        (58 * 128, 32767, 32767),
+    ]
+    .into_iter()
+    .zip(hashes)
+    {
         let hz = 440. * ((pitch as f32 / 128. - 69.) / 12.).exp2();
         let values = [hz, timbre as f32 / 32767., color as f32 / 32767.];
         for (index, value) in controls.into_iter().zip(values) {
@@ -57,7 +97,7 @@ fn harm_matches_the_original_at_every_sample_during_control_and_sync_changes() {
             let word = (x * (32768. / 0.35)).round() as i16 as u16;
             (hash ^ u32::from(word)).wrapping_mul(16777619)
         });
-        assert_eq!(hash, reference, "pitch {pitch}");
+        assert_eq!(hash, reference, "model {selection}, pitch {pitch}");
     }
     while let Some(event) = events.poll() {
         assert!(!matches!(event, plyphon::Event::SynthFailed { .. }));
@@ -65,39 +105,42 @@ fn harm_matches_the_original_at_every_sample_during_control_and_sync_changes() {
 }
 
 #[test]
-fn harm_interpolates_each_native_pair_at_host_rates() {
-    let params = [
-        ("model", 7.),
-        ("frequency", 880.),
-        ("timbre", 0.62),
-        ("color", 0.27),
-    ];
-    for rate in [44100, 48000, 88200, 192000] {
-        let mut gates = [0.; 3072];
-        let mut native_gates = [0.; 8192];
-        for frame in [105usize, 282, 373, 1066, 1589] {
-            gates[frame] = 1.;
-            native_gates[(frame * 96000).div_ceil(rate)] = 1.;
-        }
-        let native = render_at("eurorack.braids", &params, &native_gates, 1, 96000., 64);
-        let render = |block| render_at("eurorack.braids", &params, &gates, 1, rate as f64, block);
-        let out = render(16);
-        assert_eq!(out, render(128));
-        for (i, &sample) in out.iter().enumerate() {
-            // Integrate the known 96 kHz samples over this host sample.
-            let mut t = i * 96000;
-            let end = t + 96000;
-            let mut sum = 0.;
-            while t < end {
-                let index = t / rate;
-                let next = ((index + 1) * rate).min(end);
-                sum += f64::from(native[index]) * (next - t) as f64;
-                t = next;
+fn native_braids_oscillators_hold_the_same_samples_at_host_rates() {
+    for model in 7..=11 {
+        let params = [
+            ("model", model as f32),
+            ("frequency", 880.),
+            ("timbre", 0.62),
+            ("color", 0.27),
+        ];
+        for rate in [44100, 48000, 88200, 192000] {
+            let mut gates = [0.; 3072];
+            let mut native_gates = [0.; 8192];
+            for frame in [105usize, 282, 373, 1066, 1589] {
+                gates[frame] = 1.;
+                native_gates[(frame * 96000).div_ceil(rate)] = 1.;
             }
-            assert!(
-                (f64::from(sample) - sum / 96000.).abs() < 0.0000001,
-                "{rate} Hz frame {i}"
-            );
+            let native = render_at("eurorack.braids", &params, &native_gates, 1, 96000., 64);
+            let render =
+                |block| render_at("eurorack.braids", &params, &gates, 1, rate as f64, block);
+            let out = render(16);
+            assert_eq!(out, render(128));
+            for (i, &sample) in out.iter().enumerate() {
+                // Integrate the known 96 kHz samples over this host sample.
+                let mut t = i * 96000;
+                let end = t + 96000;
+                let mut sum = 0.;
+                while t < end {
+                    let index = t / rate;
+                    let next = ((index + 1) * rate).min(end);
+                    sum += f64::from(native[index]) * (next - t) as f64;
+                    t = next;
+                }
+                assert!(
+                    (f64::from(sample) - sum / 96000.).abs() < 0.0000001,
+                    "{rate} Hz frame {i}"
+                );
+            }
         }
     }
     let silent = render_at(

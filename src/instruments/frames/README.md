@@ -1,4 +1,19 @@
-# Frames Poly LFO
+# Frames
+
+## Keyframes
+
+Set `frame_buffer` to a five-channel Plyphon buffer containing one to 64 rows.
+Each row is `[position, gain_a, gain_b, gain_c, gain_d]` in the range 0–1.
+Order the rows by position, with distinct positions after 16-bit quantization.
+The `frame` control scans the sequence. The first and last gains hold outside
+their positions. Each lane uses its own curve between rows.
+
+Hosts can replace the buffer to add, remove or reorder rows, or edit gains
+in place. Changes take effect on the next control block. Set `frame_buffer`
+to −1 to use the two endpoint controls. A missing or invalid buffer also
+uses those controls. The buffer sample rate has no effect on the sequence.
+
+## Poly LFO
 
 Select **Poly LFO** (`mode = 1`) for four coupled wavetable oscillators.
 Each lane multiplies its input plus `offset` by its oscillator gain.
