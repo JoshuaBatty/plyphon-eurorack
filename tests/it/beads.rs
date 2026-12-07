@@ -418,3 +418,111 @@ fn native_record_media_match_the_stereo_feedback_and_tape_modulation() {
         assert_eq!(checked, 84);
     }
 }
+
+#[test]
+fn size_endpoint_clocks_live_and_frozen_multitap_delays() {
+    use plyphon::{AddAction, Options, ROOT_GROUP_ID};
+    use plyphon_eurorack::{register, SYNTHDEFS};
+    for (patch, sr) in [48000, 32000, 48000, 24000].into_iter().enumerate() {
+        let end = (sr * 4 + 64) as usize;
+        let input: Vec<_> = (0..end as i32)
+            .flat_map(|n| {
+                [
+                    ((n * 7 + n / 19) % 1021 - 510) as f32 / 2048.,
+                    ((n * 19 + n / 53) % 509 - 254) as f32 / 1024.,
+                    f32::from(n >= sr * 2 && n % (if n < sr * 3 { 1777 } else { 2221 }) < 7),
+                ]
+            })
+            .collect();
+        let (mut host, mut events, mut world) = plyphon::engine(Options {
+            sample_rate: sr as f64,
+            block_size: 32,
+            input_channels: 3,
+            output_channels: 2,
+            ..Default::default()
+        });
+        register(host.registry_mut());
+        let (mut def, _, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
+            .unwrap()
+            .into_iter()
+            .find(|(d, _, _)| d.name == "eurorack.beads")
+            .unwrap();
+        let free = patch % 2 == 1;
+        for (name, x) in [
+            ("input_left", 2.),
+            ("input_right", 3.),
+            ("input_seed", 4.),
+            ("record_quality", (patch + 1) as f32),
+            ("record_mono", f32::from(patch == 2)),
+            ("time", 0.18),
+            ("size", 1.),
+            ("pitch", if patch == 0 { 0. } else { 5.125 }),
+            ("shape", if free { 0.61 } else { 0.14 }),
+            ("scatter", 0.),
+            ("density", if free { 0.32 * 80. } else { 0.68 * 80. }),
+            ("seed_mode", 1.),
+            ("delay_clock", 0.),
+            ("delay_bandwidth", if patch < 2 { 0.3 } else { 0.82 }),
+            ("reverb", 0.21),
+            ("mix", 0.),
+            ("feedback", 0.),
+        ] {
+            let k = def.param_index(name).unwrap();
+            def.params[k].default = x;
+        }
+        let [freeze, mix, feedback, clock] =
+            ["freeze", "mix", "feedback", "delay_clock"].map(|name| def.param_index(name).unwrap());
+        host.add_synthdef(def);
+        let node = host
+            .synth_new("eurorack.beads", ROOT_GROUP_ID, AddAction::Tail)
+            .unwrap();
+        let mut out = vec![0.; end * 2];
+        let sr = sr as usize;
+        let wet_start = (2 * sr).div_ceil(96) * 96;
+        let free_start = (7 * sr / 4).div_ceil(96) * 96;
+        let boundaries = [0, free_start, wet_start, 3 * sr, 3 * sr + 3456, end];
+        for br in boundaries.windows(2) {
+            let start = br[0];
+            let end = br[1];
+            if start == free_start {
+                host.set_control(node, clock, f32::from(free)).unwrap();
+            }
+            if start == wet_start {
+                host.set_control(node, mix, 0.9).unwrap();
+                host.set_control(node, feedback, 0.65).unwrap();
+            }
+            host.set_control(node, freeze, f32::from(start == 3 * sr))
+                .unwrap();
+            world.fill_duplex(
+                &mut out[start * 2..end * 2],
+                2,
+                &input[start * 3..end * 3],
+                3,
+            );
+        }
+        while let Some(e) = events.poll() {
+            assert!(!matches!(e, plyphon::Event::SynthFailed { .. }), "{e:?}");
+        }
+        let mut checked = 0;
+        for line in include_str!("../reference/beads_delay.txt").lines() {
+            let v: Vec<f32> = line
+                .split_whitespace()
+                .map(|s| s.parse().unwrap())
+                .collect();
+            if v[0] as usize != patch {
+                continue;
+            }
+            checked += 1;
+            let n = v[1] as usize;
+            for ch in 0..2 {
+                let a = out[(n + 12) * 2 + ch];
+                assert!(
+                    (a - v[2 + ch]).abs() < 0.0002,
+                    "patch {patch} frame {n} ch {ch}: {a} vs {}",
+                    v[2 + ch]
+                );
+            }
+        }
+        assert!(checked >= 54);
+    }
+}

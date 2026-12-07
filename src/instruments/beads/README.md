@@ -30,10 +30,10 @@ The mono setting mixes both inputs and doubles the recording time.
 
 | Quality | Stereo time | Recording | Output |
 | --- | --- | --- | --- |
-| 1 · Digital | 4 s | 16-bit at 48 kHz | 48 kHz |
-| 2 · Vintage digital | 8 s | 12-bit at 32 kHz | 32 kHz with quantized dry signal |
-| 3 · Clean tape | 10.67 s | 12-bit at 24 kHz | 48 kHz with 48-tap sample-rate conversion |
-| 4 · Dirty tape | 16 s | Eight-bit mu-law at 24 kHz | 24 kHz with wow, flutter and low-pass filtering |
+| 1 Â· Digital | 4 s | 16-bit at 48 kHz | 48 kHz |
+| 2 Â· Vintage digital | 8 s | 12-bit at 32 kHz | 32 kHz with quantized dry signal |
+| 3 Â· Clean tape | 10.67 s | 12-bit at 24 kHz | 48 kHz with 48-tap sample-rate conversion |
+| 4 Â· Dirty tape | 16 s | Eight-bit mu-law at 24 kHz | 24 kHz with wow, flutter and low-pass filtering |
 
 Size uses the normalized panel curve. The lower third plays grains
 backward, and the upper two thirds play forward. Reverse flips the
@@ -45,8 +45,23 @@ or channel count starts an empty recording.
 The wet mix passes through a 40 Hz feedback high-pass and media-specific
 saturation or limiting before reaching the recording head. Reverb follows
 the dry/grain mix, with a limiter on each side. A group of twelve samples
-adds 0.25–0.5 ms of wet and dry latency in this mode. Seed mode 0 permits
-free-running and external seeds. Modes 1–4 use the factory seed clock.
+adds 0.25â€“0.5 ms of wet and dry latency in this mode. Seed mode 0 permits
+free-running and external seeds. Modes 1â€“4 use the factory seed clock.
+
+## Clocked multitap delay
+
+With native recording selected, hold size above 0.99 for 1.5 seconds to
+enter delay mode. Returning size below 0.98 starts the transition back to
+grains. The wet signal fades through each transition as recording continues.
+
+Use rising edges on the seed input to set the clock, or select free-running
+with `delay_clock`. Density spans the original ratio knob over its numeric
+range 0-80. Time crossfades between adjacent tap multiples. Shape sets
+the tap envelopes. On freeze, the same controls select and shape overlapping
+slices of the recording. Pitch transposes the taps with two read heads and
+a 2,048-sample window. `delay_bandwidth` sweeps the resonant filter from
+low-pass through the open center position to high-pass. All four recording
+media retain their feedback, reverb and output processing.
 
 ## Factory seeds
 
@@ -85,6 +100,10 @@ c++ -std=gnu++14 -DTEST -O2 -ffp-contract=off -include cstdio -include cstring -
 target/beads-record 2>target/beads_record.txt
 diff -u tests/reference/beads_record.txt target/beads_record.txt
 ```
+
+Build the delay fixture with the same sources, replacing `beads_record.cc`
+with `beads_delay.cc`. It renders clock transitions, pitched taps, feedback
+and frozen slices in all four media. The reference is written to stderr.
 
 The seeded-synth fixture uses the original `Synth::Render` with seven
 patches. It includes all four seed timings, mono and polyphonic allocation,

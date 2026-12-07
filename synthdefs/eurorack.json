@@ -594,7 +594,9 @@
         {"name": "seed_sync", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "seed_mono", "role": "dropdown", "options": ["Polyphonic grains", "Monophonic grains"]},
         {"name": "record_quality", "role": "dropdown", "options": ["Patch recording", "Digital", "Vintage digital", "Clean tape", "Dirty tape"]},
-        {"name": "record_mono", "role": "dropdown", "options": ["Stereo recording", "Mono recording"]}
+        {"name": "record_mono", "role": "dropdown", "options": ["Stereo recording", "Mono recording"]},
+        {"name": "delay_clock", "role": "dropdown", "options": ["Seed input", "Free-running"]},
+        {"name": "delay_bandwidth", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""}
       ]
     },
     {
