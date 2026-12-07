@@ -478,20 +478,26 @@
       "name": "eurorack.streams",
       "display_name": "Twin Dynamics Gate",
       "category": "Eurorack/Processors",
-      "summary": "Two independent dynamics channels. Streams hard- and soft-knee compressor modes use threshold and amount and automatically select the excitation sidechain when active.",
+      "summary": "Two dynamics channels with AD and AR envelopes, vactrol and pluck responses, a filter controller, Lorenz modulation and hard- and soft-knee compressors.",
       "params": [
         {"name": "input_a", "role": "input_bus"},
         {"name": "input_b", "role": "input_bus"},
         {"name": "input_excite_a", "role": "input_bus"},
         {"name": "input_excite_b", "role": "input_bus"},
-        {"name": "mode", "role": "dropdown", "options": ["VCA", "Follower", "Compressor", "Streams hard knee", "Streams soft knee"]},
+        {"name": "mode", "role": "dropdown", "options": ["VCA", "Follower", "Compressor", "Streams hard knee", "Streams soft knee", "Attack / decay", "Attack / release", "Vactrol", "Plucked vactrol", "Filter controller", "Lorenz"]},
         {"name": "level", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "attack", "role": "value", "min": 0.0001, "max": 1, "warp": "linear", "unit": "s"},
         {"name": "release", "role": "value", "min": 0.001, "max": 3, "warp": "linear", "unit": "s"},
         {"name": "threshold", "role": "value", "min": 0.005, "max": 1, "warp": "linear", "unit": ""},
         {"name": "ratio", "role": "value", "min": 1, "max": 20, "warp": "linear", "unit": ""},
         {"name": "out", "role": "output_bus"},
-        {"name": "amount", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""}
+        {"name": "amount", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+        {"name": "shape", "role": "value", "min": 0, "max": 1},
+        {"name": "mode_b", "role": "value", "min": -1, "max": 10, "unit": "mode"},
+        {"name": "shape_b", "role": "value", "min": -1, "max": 1},
+        {"name": "amount_b", "role": "value", "min": -1, "max": 1},
+        {"name": "monitor", "role": "dropdown", "options": ["Audio", "Gain", "Cutoff"]},
+        {"name": "link_times", "role": "dropdown", "options": ["Independent shape", "Shared attack and decay"]}
       ]
     },
     {
