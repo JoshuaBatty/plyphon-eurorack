@@ -14,6 +14,11 @@ Route unused inputs to a silent bus or keep an optional jack's negative
 bus default to use its built-in routing. A standalone host can read `METADATA`
 for the palette names, parameter ranges and bus roles.
 
+In a Rust application with Python scripting, keep the Plyphon controller
+and audio renderer in Rust. Pass script parameters such as frequency in Hz
+to the controller. Send sampled audio, gates and modulation through the
+audio buses. The application chooses how Python calls into Rust.
+
 ```rust
 let (mut controller, _events, _audio) = plyphon::engine(Default::default());
 plyphon_eurorack::register(controller.registry_mut());
@@ -35,8 +40,9 @@ buses and renders this patch offline.
 ## Module coverage
 
 The names below identify the original designs. The signal paths describe
-what this version implements. The computer supplies clocks, audio, MIDI and
-routing. Panel voltages are represented by floating-point signals.
+what this version implements. The host supplies clocks, audio, notes and
+routing. Audio and modulation are floating-point samples. Units and ranges
+for individual controls are listed in the bank metadata.
 
 | Original | Implemented signal path |
 | --- | --- |
