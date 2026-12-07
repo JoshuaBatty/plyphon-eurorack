@@ -39,11 +39,13 @@ pub(super) fn select_chord(structure: f32, previous: u32) -> u32 {
 }
 
 // Four strings move between scale tones. Three more slightly detune earlier strings.
-fn intervals(structure: f32) -> [f32; STRINGS] {
-    let scale = [0., -12., -7.01955, 0., 7.01955, 12., 19.01955, 24., 24.];
+fn intervals(structure: f32, count: usize, tonic: f32) -> [f32; STRINGS] {
+    let scale = [tonic, -12., -7.01955, 0., 7.01955, 12., 19.01955, 24., 24.];
     let mut spread = structure;
     let mut notes = [0.; STRINGS];
-    for note in &mut notes[1..5] {
+    let doubled = (count - 1) / 2;
+    let distinct = count - doubled;
+    for note in &mut notes[1..distinct] {
         let x = spread * 7.;
         let i = x as usize;
         let t = x.fract();
@@ -55,8 +57,44 @@ fn intervals(structure: f32) -> [f32; STRINGS] {
         *note = scale[i] + t * (scale[i + 1] - scale[i]);
         spread += (1. - spread) * 0.2;
     }
-    for (i, offset) in [0.013, 0.011, 0.007].into_iter().enumerate() {
-        notes[i + 5] = notes[i] + offset;
+    for (i, offset) in [0.013, 0.011, 0.007].into_iter().take(doubled).enumerate() {
+        notes[i + distinct] = notes[i] + offset;
+    }
+    notes
+}
+
+pub(super) fn tuning(
+    voices: usize,
+    chord: Option<u32>,
+    structure: f32,
+    tonic: f32,
+) -> [f32; STRINGS] {
+    let Some(chord) = chord.map(|c| c as usize) else {
+        return intervals(structure, STRINGS / voices, tonic);
+    };
+    if voices == 1 {
+        return CHORDS[chord];
+    }
+    const FOUR: [[f32; 4]; 11] = [
+        [-12., 0., 0.01, 12.],
+        [-12., 6.99, 7., 12.],
+        [-12., 5., 7., 12.],
+        [-12., 3., 11.99, 12.],
+        [-12., 3., 10., 12.],
+        [-12., 3., 10., 14.],
+        [-12., 3., 10., 17.],
+        [-12., 2., 9., 16.],
+        [-12., 4., 11., 14.],
+        [-12., 4., 7., 11.],
+        [-12., 4., 7., 12.],
+    ];
+    let mut notes = [0.; STRINGS];
+    if voices == 2 {
+        notes[..4].copy_from_slice(&FOUR[chord]);
+    } else if chord == 10 {
+        notes[..2].copy_from_slice(&[-12., 12.]);
+    } else {
+        notes[1] = [-12., 2., 3., 4., 5., 7., 9., 10., 11., 12.][chord];
     }
     notes
 }
@@ -108,10 +146,7 @@ impl Sympathetic {
         };
         self.exciter.configure(dirty_cutoff(cutoff), q);
         let root = 12. * (patch.frequency * patch.rate / 440.).log2();
-        let tuning = match patch.chord {
-            Some(chord) => CHORDS[chord as usize],
-            None => intervals(patch.structure),
-        };
+        let tuning = tuning(1, patch.chord, patch.structure, 0.);
         for (i, interval) in tuning.into_iter().enumerate() {
             let [y0, y1] = self.lfo[i];
             self.lfo[i] = [self.coefficient[i] * y0 - y1, y0];
@@ -170,6 +205,8 @@ impl Sympathetic {
         let gates = ctx.ins.audio(1);
         let gate_dc = ctx.ins.control(1);
         let lines = ctx.aux.cast_mut::<[f32; LINE_LENGTH]>();
+        let count = lines.len().min(STRINGS);
+        let lines = &mut lines[..count];
         let Some((out, aux)) = ctx.outs.audio_pair(0, 1) else {
             return;
         };
