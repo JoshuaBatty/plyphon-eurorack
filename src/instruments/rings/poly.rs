@@ -1,6 +1,7 @@
 //! A Rings part shares eight strings across the active notes. Strums assign notes
 //! to voices; the odd and even voices feed separate outputs.
 
+use super::organ::Organ;
 use super::{
     dc_block, dirty_cutoff, fm::Fm, hermite, noise, reverb, sympathetic, StringLoop,
     StringSettings, StringVoice, LINE_LENGTH,
@@ -28,13 +29,13 @@ struct Notes {
 }
 
 impl Notes {
-    fn process(&mut self, note: f32, strum: bool) {
+    fn process(&mut self, note: f32, strum: bool, slow: f32) {
         if strum || (note - self.current).abs() > 0.4 {
             self.current = note;
             self.stable = note;
             self.median.fill(note);
             self.coefficient = 0.5;
-            self.stable_coefficient = 0.05;
+            self.stable_coefficient = slow;
         } else {
             self.median.rotate_left(1);
             self.median[3] = note;
@@ -42,7 +43,7 @@ impl Notes {
             sorted.sort_unstable_by(f32::total_cmp);
             self.current += self.coefficient * (0.5 * (sorted[1] + sorted[2]) - self.current);
             self.stable += self.stable_coefficient * (self.current - self.stable);
-            self.coefficient += 0.01 * (0.05 - self.coefficient);
+            self.coefficient += 0.01 * (slow - self.coefficient);
             self.stable_coefficient += 0.01 * (0.01 - self.stable_coefficient);
             self.delayed[self.head as usize] = self.stable;
             self.head = (self.head + 1) & 7;
@@ -73,6 +74,7 @@ struct Voice {
 pub(super) struct Part {
     time: f64,
     area: f64,
+    organ: Organ,
     voices: [Voice; 4],
     strings: [StringLoop; 8],
     lines: [[f32; LINE_LENGTH]; 8],
@@ -97,6 +99,7 @@ pub(super) const BYTES: usize = size_of::<Part>().next_multiple_of(size_of::<[f3
 #[derive(Clone, Copy)]
 struct Patch {
     model: u32,
+    effect: u32,
     voices: usize,
     tonic: f32,
     structure: f32,
@@ -121,6 +124,7 @@ impl Part {
         part.random = 0x21;
         part.peak = 0.5;
         part.room.reset(RATE);
+        part.organ.init();
         part.notes.current = 69.;
         part.notes.stable = 69.;
         part.notes.median.fill(69.);
@@ -141,7 +145,7 @@ impl Part {
     }
 
     fn configure(&mut self, p: Patch, played: f32, strum: bool) {
-        self.notes.process(played, strum);
+        self.notes.process(played, strum, 0.05);
         if strum {
             self.voices[self.active as usize].pitch = self.notes.before_edge();
             self.active = if p.voices == 3 {
@@ -273,6 +277,29 @@ impl Part {
 
     fn sample(&mut self, p: Patch, played: f32, input: f32) -> [f32; 2] {
         let edge = self.trigger != 0;
+        if p.model == 6 {
+            if self.tick == 0 {
+                self.notes.process(played, edge, 0.1);
+                self.organ.block(
+                    p.voices,
+                    p.chord,
+                    p.tonic,
+                    self.notes.current,
+                    self.notes.before_edge(),
+                    edge,
+                    p.bright,
+                    p.damping,
+                );
+                self.organ
+                    .effect(p.effect, p.position, &mut self.memory, &mut self.room);
+                self.trigger = 0;
+            }
+            let mix =
+                self.organ
+                    .sample(self.tick as usize, input, &mut self.room, &mut self.memory);
+            self.tick = (self.tick + 1) % BLOCK as u32;
+            return limit_pickups(mix, &mut self.peak, 1.);
+        }
         if self.tick == 0 || edge {
             self.configure(p, played, edge);
             self.tick = 0;
@@ -360,6 +387,11 @@ impl Part {
         let midi = 69. + 12. * (frequency / 440.).log2();
         let patch = Patch {
             model,
+            effect: if model == 6 {
+                knob(12, 4., 0., 5.).round() as u32
+            } else {
+                0
+            },
             voices: voices as usize,
             tonic: if note_connected { midi } else { 57. },
             structure: knob(3, 0.25, 0., 1.),

@@ -1,6 +1,7 @@
 //! Rings modal, dispersive string and sympathetic string voices.
 
 mod fm;
+mod organ;
 mod poly;
 use crate::dsp::reverb;
 
@@ -187,7 +188,7 @@ impl UnitDef for Constructor {
                 sympathetic::STRINGS * size_of::<[f32; LINE_LENGTH]>(),
                 align_of::<f32>(),
             )),
-            12 => Ok(unit_spec_aux(
+            12 | 13 => Ok(unit_spec_aux(
                 ResonatorVoice::zeroed(),
                 poly::BYTES,
                 align_of::<poly::Part>(),
@@ -198,16 +199,20 @@ impl UnitDef for Constructor {
 }
 
 fn selected_model(ctx: &ProcessCtx<'_>) -> u32 {
-    let last = if ctx.ins.len() == 8 { 1. } else { 5. };
+    let last = match ctx.ins.len() {
+        8 => 1.,
+        13 => 6.,
+        _ => 5.,
+    };
     ctx.ins.control(7).round().clamp(0., last) as u32
 }
 
 fn selected_voices(ctx: &ProcessCtx<'_>) -> u32 {
-    if ctx.ins.len() != 12 {
+    if ctx.ins.len() < 12 {
         return 0;
     }
     let count = (ctx.ins.control(9).round() as u32).clamp(1, 4);
-    if count > 1 || ctx.ins.control(11) > 0. {
+    if count > 1 || ctx.ins.control(11) > 0. || selected_model(ctx) == 6 {
         count
     } else {
         0
@@ -247,7 +252,7 @@ impl Unit for ResonatorVoice {
         let model = selected_model(ctx);
         self.chord = sympathetic::select_chord(ctx.ins.control(3), self.chord);
         let voices = selected_voices(ctx);
-        if model != self.model || voices != self.voices {
+        if model != self.model || (model != 6 && voices != self.voices) {
             self.enter(model, voices, ctx);
         }
         if voices != 0 {

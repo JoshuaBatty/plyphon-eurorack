@@ -67,6 +67,12 @@ impl Reverb {
         }
     }
 
+    /// Clears the shared effect delay and rewinds the reverb write head.
+    pub(crate) fn clear(&mut self, memory: &mut [i16]) {
+        memory.fill(0);
+        self.head = 0;
+    }
+
     pub(crate) fn tick(
         &mut self,
         model: Model,
