@@ -240,13 +240,93 @@ fn radio_models_match_the_native_macro_oscillator() {
     }
 }
 
+#[test]
+fn plucked_bowed_reed_and_flute_match_reference_with_repeated_strikes() {
+    // Original digital dispatch slots 15..=18 (macro selectors 28..=31).
+    for (index, hashes) in [
+        [
+            0x3735e83c, 0xcaebc4e4, 0xcededc54, 0x36397f7c, 0xdb52d25c, 0xda5b9431,
+        ],
+        [
+            0x5a51d4a1, 0x83a74b9a, 0xa641a210, 0xced45765, 0x159f39cf, 0x38cfd197,
+        ],
+        [
+            0x2ce43b39, 0x6bb6e290, 0x8b9928e9, 0x941bba97, 0xd2f095a2, 0xf088f945,
+        ],
+        [
+            0x99fb0dc5, 0x85bc4cc5, 0xc46ea4c5, 0x0e9e1ec5, 0xc5056cc5, 0x2bf311c5,
+        ],
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        check_digital(44 + index as u32, hashes);
+    }
+}
+
+#[test]
+fn switching_string_and_comb_models_starts_with_a_clean_delay() {
+    use plyphon::{AddAction, Options, ROOT_GROUP_ID};
+    use plyphon_eurorack::{register, SYNTHDEFS};
+    let render = |first, second| {
+        let (mut host, _, mut world) = plyphon::engine(Options {
+            sample_rate: 96000.,
+            block_size: 32,
+            output_channels: 1,
+            ..Default::default()
+        });
+        register(host.registry_mut());
+        let mut def = plyphon::synthdef::read::parse(SYNTHDEFS)
+            .unwrap()
+            .into_iter()
+            .find(|(d, _, _)| d.name == "eurorack.braids")
+            .unwrap()
+            .0;
+        let model = def.param_index("model").unwrap();
+        def.params[model].default = first;
+        let sync = def.param_index("input_sync").unwrap();
+        def.params[sync].default = 30.;
+        host.add_synthdef(def);
+        let node = host
+            .synth_new("eurorack.braids", ROOT_GROUP_ID, AddAction::Tail)
+            .unwrap();
+        let mut out = vec![0.; 4096];
+        world.fill_duplex(&mut out, 1, &[], 0);
+        host.set_control(node, model, second).unwrap();
+        world.fill_duplex(&mut out, 1, &[], 0);
+        out
+    };
+    for (first, second) in [(29., 44.), (44., 29.), (45., 47.)] {
+        let after = render(first, second);
+        assert_eq!(after, render(0., second));
+        assert!(after.iter().any(|sample| sample.abs() > 1e-4));
+    }
+}
+
+#[test]
+fn waveguides_remain_bounded_at_the_frequency_limits() {
+    for model in 44..=47 {
+        for (frequency, timbre, color) in [(8., 0., 1.), (16000., 1., 0.)] {
+            let params = [
+                ("model", model as f32),
+                ("frequency", frequency),
+                ("timbre", timbre),
+                ("color", color),
+            ];
+            let out = render_at("eurorack.braids", &params, &[0.; 4096], 1, 96000., 32);
+            assert!(out.iter().all(|x| x.is_finite() && x.abs() <= 0.35));
+        }
+    }
+}
+
 fn check_digital(selection: u32, hashes: [u32; 6]) {
     check_reference(selection, hashes, false);
 }
 pub(super) fn check_reference(selection: u32, hashes: [u32; 6], retrigger: bool) {
     use plyphon::{AddAction, Options, ROOT_GROUP_ID};
     use plyphon_eurorack::{register, SYNTHDEFS};
-    let channels = if retrigger { 2 } else { 1 };
+    let waveguide = (44..=47).contains(&selection);
+    let channels = if retrigger || waveguide { 2 } else { 1 };
     let (mut host, mut events, mut world) = plyphon::engine(Options {
         sample_rate: 96000.,
         block_size: 16,
@@ -264,7 +344,7 @@ pub(super) fn check_reference(selection: u32, hashes: [u32; 6], retrigger: bool)
     def.params[model].default = selection as f32;
     let input = def.param_index("input_sync").unwrap();
     def.params[input].default = 1.;
-    if retrigger {
+    if retrigger || waveguide {
         let index = def.param_index("input_strike").unwrap();
         def.params[index].default = 2.;
     }
@@ -277,7 +357,9 @@ pub(super) fn check_reference(selection: u32, hashes: [u32; 6], retrigger: bool)
     let mut gates = Vec::with_capacity(frames * channels);
     for i in 0..frames {
         gates.push(sync(i));
-        if retrigger {
+        if waveguide {
+            gates.push(f32::from(matches!(i, 33 | 858 | 1776 | 2371)));
+        } else if retrigger {
             gates.push(f32::from(i == 17 * 24 || i == 82 * 24));
         }
     }
@@ -318,7 +400,7 @@ pub(super) fn check_reference(selection: u32, hashes: [u32; 6], retrigger: bool)
 
 #[test]
 fn native_braids_oscillators_hold_the_same_samples_at_host_rates() {
-    for model in 7..=43 {
+    for model in 7..=47 {
         let params = [
             ("model", model as f32),
             ("input_strike", if model >= 39 { 1. } else { -1. }),

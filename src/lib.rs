@@ -141,7 +141,7 @@ pub fn register(registry: &mut UnitRegistry) {
     install::<instruments::branches::Branches>(registry, BRANCHES, &[8], 4);
     install::<instruments::marbles::TGenerator>(registry, T_GENERATOR, &[13], 3);
     install::<instruments::grids::DrumMap>(registry, DRUM_MAP, &[12, 17], 6);
-    install::<instruments::braids::Wavetable>(registry, WAVETABLE, &[5, 6], 1);
+    registry.register(WAVETABLE, Box::new(instruments::braids::Constructor));
     install::<instruments::marbles::Sequence>(registry, SEQUENCE, &[4], 1);
     install::<instruments::stages::Segments>(registry, SEGMENTS, &[22, 23], 2);
     install::<instruments::plaits::FmVoice>(registry, FM_VOICE, &[4], 2);
