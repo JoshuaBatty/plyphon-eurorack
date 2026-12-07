@@ -2,9 +2,19 @@ use plyphon::{AddAction, Options, ROOT_GROUP_ID};
 use plyphon_eurorack::{register, SYNTHDEFS};
 
 fn render(name: &str, params: &[(&str, f32)], input: &[f32], width: usize) -> Vec<f32> {
+    render_inputs(name, params, input, 1, width)
+}
+
+pub(super) fn render_inputs(
+    name: &str,
+    params: &[(&str, f32)],
+    input: &[f32],
+    channels: usize,
+    width: usize,
+) -> Vec<f32> {
     let (mut controller, mut nrt, mut world) = plyphon::engine(Options {
         sample_rate: 48000.,
-        input_channels: 1,
+        input_channels: channels,
         output_channels: width,
         ..Default::default()
     });
@@ -31,8 +41,8 @@ fn render(name: &str, params: &[(&str, f32)], input: &[f32], width: usize) -> Ve
     controller
         .synth_new(name, ROOT_GROUP_ID, AddAction::Tail)
         .unwrap_or_else(|e| panic!("{name}: {e}"));
-    let mut output = vec![0.; input.len() * width];
-    world.fill_duplex(&mut output, width, input, 1);
+    let mut output = vec![0.; input.len() / channels * width];
+    world.fill_duplex(&mut output, width, input, channels);
     while let Some(event) = nrt.poll() {
         assert!(
             !matches!(event, plyphon::Event::SynthFailed { .. }),

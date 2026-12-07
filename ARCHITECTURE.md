@@ -29,6 +29,9 @@ controls, routing and any differences in sound with the respective instruments.
 - Plaits and the modal resonator use the same interpolated table reader in
   [`src/dsp/mod.rs`](src/dsp/mod.rs). Braids and Plaits own separate oscillator
   implementations and tables.
+- Shades, Blinds and Veils build their switched output jacks with a shared
+  [SuperCollider graph helper](src/dsp/mixer/EurorackMixer.sc). Each
+  instrument supplies its channel signals, jack settings and output limit.
 
 ## Loading the bank
 
