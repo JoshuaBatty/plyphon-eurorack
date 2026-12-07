@@ -1,8 +1,17 @@
 //! Wavetables and fixed-point digital macro oscillators.
 
+mod analog;
+mod analog_voice;
 mod digital;
+mod drums;
+mod formants;
 mod harmonics;
+mod noise;
+mod radio;
+mod saws;
+mod struck;
 mod synthesis;
+mod waveline;
 
 use bytemuck::{Pod, Zeroable};
 use plyphon_unit::unit::{DoneAction, ProcessCtx, Unit};
@@ -53,6 +62,7 @@ impl Unit for Wavetable {
         if model != self.model && model >= digital::FM {
             if model > HARMONICS {
                 self.synthesis = synthesis::Synthesis::zeroed();
+                self.synthesis.start();
             } else if model == HARMONICS {
                 self.harmonics = harmonics::Harmonics::zeroed();
             } else {

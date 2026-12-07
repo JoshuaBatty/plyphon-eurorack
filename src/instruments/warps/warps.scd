@@ -1,4 +1,4 @@
-SynthDef("eurorack.warps", { |input_carrier=0, input_modulator=0, algorithm=0, timbre=0.5, internal=0, frequency=110, out=0, crossmod= -1, shift_mode=0, shift=0.5, shift_cv=0, shift_feedback=0, shift_mix=1|
+SynthDef("eurorack.warps", { |input_carrier=0, input_modulator=0, algorithm=0, timbre=0.5, internal=0, frequency=110, out=0, crossmod= -1, shift_mode=0, shift=0.5, shift_cv=0, shift_feedback=0, shift_mix=1, vocoder_release= -1|
     var carrier = In.ar(input_carrier, 1);
     var modulator = In.ar(input_modulator, 1);
     var a = Select.ar(internal,[carrier,SinOsc.ar(frequency),Saw.ar(frequency)]);
@@ -11,5 +11,7 @@ SynthDef("eurorack.warps", { |input_carrier=0, input_modulator=0, algorithm=0, t
     var shifting = shift_mode >= 1;
     var processed = EurorackCrossMod.ar(b, a, Select.kr(shifting,[crossmod,-1]), timbre, SelectX.ar(algorithm,modes));
     var shifted = EurorackWarpsShifter.ar(carrier,b,shift_mode,shift,shift_cv,timbre,shift_feedback,shift_mix);
-    Out.ar(out, [Select.ar(shifting,[processed,shifted[0]]),Select.ar(shifting,[a,shifted[1]])]);
+    var release = Select.kr(shifting,[vocoder_release,-1]);
+    var bank = EurorackWarpsVocoder.ar(b,a,release,timbre);
+    Out.ar(out, [Select.ar(release>=0,[Select.ar(shifting,[processed,shifted[0]]),bank]),Select.ar(shifting,[a,shifted[1]])]);
 })
