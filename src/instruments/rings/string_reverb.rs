@@ -30,6 +30,7 @@ pub(super) fn string_mix(
     let left = a * position + (1. - position) * b;
     let right = b * position + (1. - position) * a;
     let wet = room.tick(
+        crate::dsp::reverb::Model::Rings,
         memory,
         (left + right) * 0.2,
         0.35 + 0.63 * damping,

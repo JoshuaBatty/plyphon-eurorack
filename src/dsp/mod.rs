@@ -5,6 +5,7 @@ pub(crate) const FM_RATIOS: &[u8; 130 * 4] = include_bytes!("tables/fm-ratios.f3
 pub(crate) mod filter;
 pub(crate) mod grain_buffer;
 pub(crate) mod modal_resonator;
+pub(crate) mod reverb;
 
 /// Interpolates a 97-entry octave table at 1/128-semitone pitch resolution.
 /// Returns the top-octave value and the number of octave shifts to apply.

@@ -45,6 +45,9 @@ controls, routing and any differences in sound with the respective instruments.
   eight-input layout still runs the modal and dispersive string models. The
   twelve-input layout reserves one part for up to four voices and shares it
   with the monophonic delay bank when polyphony is set to one.
+- Elements and Rings share filter tuning, pickup weights and the stereo reverb
+  delay network. The Elements voice uses 52 straight modes, eight bowed
+  delay lines and its own modulation taps at 32 kHz.
 - Clouds and Beads use the same [stereo grain buffer](src/dsp/grain_buffer).
   Each instrument owns its grain window. The buffer applies that window for
   the lifetime of each grain.
