@@ -3,7 +3,6 @@
 use bytemuck::{Pod, Zeroable};
 use plyphon_unit::unit::{DoneAction, ProcessCtx, Unit};
 
-const INCREMENTS: &[u8; 97 * 4] = include_bytes!("tables/increments.u32le");
 const SINE: &[u8; 1025 * 2] = include_bytes!("tables/sine.i16le");
 const SAW: u32 = 1;
 const PULSE_25: u32 = 2;
@@ -12,9 +11,7 @@ const SINE_WAVE: u32 = 5;
 
 fn phase_increment(note: f32) -> u32 {
     let pitch = (note.clamp(-24., 128.) * 128.).round() as i32;
-    let read = |i: usize| u32::from_le_bytes(INCREMENTS[i * 4..][..4].try_into().unwrap());
-    let (value, shifts) = crate::dsp::octave_increment(pitch.min(16383), 116, read);
-    value >> shifts
+    crate::dsp::oscillator_increment_48k(pitch)
 }
 
 // Divide one discontinuity between the samples on either side of the edge.

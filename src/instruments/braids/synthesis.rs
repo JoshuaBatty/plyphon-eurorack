@@ -1,13 +1,14 @@
 //! Digital oscillators running at Braids' 96 kHz sample and 4 kHz control rates.
 
 use super::digital::{controls, increment, sine};
+use super::{analog_voice, formants};
 use bytemuck::{Pod, Zeroable};
 use plyphon_unit::unit::ProcessCtx;
 
 const RATE: f64 = 96_000.;
 const BLOCK: u32 = 24;
 const FIRST_FILTER: u32 = 8;
-pub(super) const LAST: u32 = 11;
+pub(super) const LAST: u32 = 27;
 
 #[repr(C)]
 #[derive(Copy, Clone, Pod, Zeroable)]
@@ -22,18 +23,40 @@ pub(super) struct Synthesis {
     pending: u32,
     output: i32,
     filter: DigitalFilter,
+    analog: analog_voice::Voice,
+    formants: formants::Formants,
+    last_strike: f32,
+    strike: u32,
 }
 
 impl Synthesis {
+    pub(super) fn start(&mut self) {
+        self.strike = 1;
+        self.formants.start();
+    }
+
     pub(super) fn render(&mut self, ctx: &mut ProcessCtx<'_>, last_gate: &mut f32, model: u32) {
         let (pitch, timbre, color) = controls(ctx);
         let rate = ctx.audio.sample_rate.max(1.);
         let dc = ctx.ins.control(4);
         let sync = ctx.ins.audio(4);
+        let strike = if ctx.ins.len() > 5 {
+            ctx.ins.audio(5)
+        } else {
+            &[]
+        };
+        let strike_dc = if ctx.ins.len() > 5 {
+            ctx.ins.control(5)
+        } else {
+            0.
+        };
         for (i, out) in ctx.outs.audio(0).iter_mut().enumerate() {
             let gate = sync.get(i).copied().unwrap_or(dc);
             self.pending |= u32::from(gate > 0. && *last_gate <= 0.);
             *last_gate = gate;
+            let trigger = strike.get(i).copied().unwrap_or(strike_dc);
+            self.strike |= u32::from(trigger > 0. && self.last_strike <= 0.);
+            self.last_strike = trigger;
             let mut left = RATE;
             let mut sum = 0.;
             while left > 0. {
@@ -41,7 +64,10 @@ impl Synthesis {
                     crate::dsp::held_sample_width(&mut self.remaining, rate, &mut left);
                 if tick {
                     if self.frame == 0 {
-                        self.pitch = if self.pitch > 90 * 128 && pitch > 90 * 128 {
+                        self.pitch = if !(analog_voice::FIRST..formants::FIRST).contains(&model)
+                            && self.pitch > 90 * 128
+                            && pitch > 90 * 128
+                        {
                             (self.pitch + pitch) >> 1
                         } else {
                             pitch
@@ -49,16 +75,36 @@ impl Synthesis {
                         self.carrier = increment(self.pitch, RATE);
                         self.timbre = timbre;
                         self.color = color;
-                        self.filter.update(self.pitch, self.timbre);
+                        if model >= formants::FIRST {
+                            self.formants.update(
+                                model,
+                                self.carrier,
+                                timbre,
+                                color,
+                                self.strike != 0,
+                            );
+                            self.strike = 0;
+                        } else if model >= analog_voice::FIRST {
+                            self.analog
+                                .update(model, self.pitch, self.timbre, self.color);
+                        } else {
+                            self.filter.update(self.pitch, self.timbre);
+                        }
                     }
-                    self.phase = self.phase.wrapping_add(self.carrier);
-                    self.output = self.filter.tick(
-                        &mut self.phase,
-                        self.carrier,
-                        model - FIRST_FILTER,
-                        self.color,
-                        self.pending != 0,
-                    );
+                    self.output = if model >= formants::FIRST {
+                        self.formants.tick(model, self.frame, self.pending != 0)
+                    } else if model >= analog_voice::FIRST {
+                        self.analog.tick(model, self.frame, self.pending as u8)
+                    } else {
+                        self.phase = self.phase.wrapping_add(self.carrier);
+                        self.filter.tick(
+                            &mut self.phase,
+                            self.carrier,
+                            model - FIRST_FILTER,
+                            self.color,
+                            self.pending != 0,
+                        )
+                    };
                     self.pending = 0;
                     self.frame = (self.frame + 1) % BLOCK;
                 }
