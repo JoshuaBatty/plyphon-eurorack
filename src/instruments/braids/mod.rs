@@ -1,5 +1,7 @@
 //! Wavetables and fixed-point digital macro oscillators.
 
+mod analog;
+mod analog_voice;
 mod digital;
 mod harmonics;
 mod synthesis;
