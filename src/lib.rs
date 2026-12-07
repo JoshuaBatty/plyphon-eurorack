@@ -60,6 +60,7 @@ const YARNS_VOICE: &str = "EurorackYarnsVoice";
 const TIDES2_RAMPS: &str = "EurorackTides2Ramps";
 const TIDES_OUTPUT: &str = "EurorackTidesOutput";
 const ELEMENTS_STRIKE: &str = "EurorackElementsStrike";
+const FRAMES_LFO: &str = "EurorackFramesLfo";
 const FRAME_CURVES: &str = "EurorackFrameCurves";
 const BLADES_CELL: &str = "EurorackBladesCell";
 const RIPPLES: &str = "EurorackRipples";
@@ -107,6 +108,7 @@ pub const UNITS: &[&str] = &[
     TIDES2_RAMPS,
     WARPS_SHIFTER,
     SNARE_DRUM,
+    FRAMES_LFO,
 ];
 
 /// Adds the collection's native unit generators to a host's registry.
@@ -124,6 +126,7 @@ pub fn register(registry: &mut UnitRegistry) {
             initial: || instruments::frames::Curves,
         }),
     );
+    install::<instruments::frames::PolyLfo>(registry, FRAMES_LFO, &[6], 4);
     install::<instruments::tides2::Ramps>(registry, TIDES2_RAMPS, &[4], 4);
     install::<instruments::tides::OutputStage>(registry, TIDES_OUTPUT, &[7], 2);
     install::<instruments::warps::CrossMod>(registry, CROSS_MOD, &[5], 1);

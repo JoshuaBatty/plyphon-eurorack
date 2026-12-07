@@ -284,7 +284,7 @@
       "name": "eurorack.frames",
       "display_name": "Four Lane Keyframer",
       "category": "Eurorack/Modulation",
-      "summary": "Frames. Morph four gain or CV lanes between two editable frames with independent transition curves. Outputs carry the four lanes and their mix. The unpatched offset is adjustable.",
+      "summary": "Frames. Morph four gain or CV lanes between two editable frames with independent transition curves. Outputs carry the four lanes and their mix. Poly LFO replaces the four gains with coupled wavetable oscillators. Frame sets their speed. Use silent inputs and Offset 1 for modulation signals.",
       "params": [
         {"name": "input_a", "role": "input_bus"},
         {"name": "input_b", "role": "input_bus"},
@@ -304,7 +304,12 @@
         {"name": "curve_a", "role": "dropdown", "options": ["Step", "Linear", "Quartic in", "Quartic out", "Sine", "Bounce"]},
         {"name": "curve_b", "role": "dropdown", "options": ["Step", "Linear", "Quartic in", "Quartic out", "Sine", "Bounce"]},
         {"name": "curve_c", "role": "dropdown", "options": ["Step", "Linear", "Quartic in", "Quartic out", "Sine", "Bounce"]},
-        {"name": "curve_d", "role": "dropdown", "options": ["Step", "Linear", "Quartic in", "Quartic out", "Sine", "Bounce"]}
+        {"name": "curve_d", "role": "dropdown", "options": ["Step", "Linear", "Quartic in", "Quartic out", "Sine", "Bounce"]},
+        {"name": "mode", "role": "dropdown", "options": ["Keyframer", "Poly LFO"]},
+        {"name": "lfo_shape", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+        {"name": "lfo_shape_spread", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+        {"name": "lfo_spread", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+        {"name": "lfo_coupling", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""}
       ]
     },
     {

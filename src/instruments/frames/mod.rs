@@ -1,5 +1,8 @@
 //! Per-channel gain transitions between the two Frames endpoints.
 
+mod poly_lfo;
+pub(crate) use poly_lfo::PolyLfo;
+
 use bytemuck::{Pod, Zeroable};
 use plyphon_unit::unit::{DoneAction, ProcessCtx, Unit};
 
