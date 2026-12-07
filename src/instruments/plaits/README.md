@@ -43,3 +43,22 @@ and morph depths for speech intonation and playback speed. A nonzero
 `speech_prosody` or `speech_speed` overrides the corresponding depth. Chiptune uses
 `timbre_modulation` for its own decay envelope. Negative depth affects OUT, and a
 positive depth also applies the envelope to the bass.
+
+## Sound data from a host buffer
+
+Set `resource_buffer` to the number of a mono buffer with exactly 4,096 frames.
+Store one byte per frame as a floating-point integer from 0 to 255. Use −1 for the
+factory sounds. Each voice copies its own data when the buffer number, model or
+`resource_revision` changes. Increment the revision after editing an existing
+buffer or after a previously missing buffer becomes available. Missing buffers,
+invalid dimensions, fractional bytes and out-of-range values select the factory data.
+
+| Model | Bytes |
+| --- | --- |
+| Wavetable (4) | Bytes 0–63 map the fourth bank’s 8 × 8 grid. Selectors 0–191 select factory waves and 192–206 select up to 15 custom waves. Custom waves start at byte 64. Each has 132 little-endian signed 16-bit samples of integrated wave data, including four wrap samples. |
+| Six-operator FM (18–20) | 32 packed DX7 voices of 128 bytes each, without a SysEx header or checksum. The buffer replaces the selected model’s factory bank. |
+| Wave terrain (21) | A 64 × 64 height map in row-major order. The engine interprets each byte as a signed value from −128 to 127. The custom surface follows the eight factory surfaces. |
+
+The payload goes directly to the selected engine. For example, fill a buffer with
+the 4,096 bytes of a packed FM bank, load it with the host’s buffer API, then
+select model 18 and set `resource_buffer` to its number.

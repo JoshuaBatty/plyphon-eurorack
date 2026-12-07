@@ -16,6 +16,7 @@ mod peaks_functions;
 mod plaits;
 mod plaits_modulation;
 mod plaits_noise;
+mod plaits_resources;
 mod resonator;
 mod rings_chords;
 mod rings_fm;

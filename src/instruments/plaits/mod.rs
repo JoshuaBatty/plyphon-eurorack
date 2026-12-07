@@ -14,6 +14,7 @@ mod oscillator;
 mod particle;
 mod phase_distortion;
 mod physical;
+mod resources;
 mod six_op;
 mod speech;
 mod string_machine;
@@ -89,6 +90,7 @@ pub(crate) struct OscillatorVoice {
     particles: particle::Particles,
     speech: speech::Speech,
     six_op: six_op::SixOp,
+    resource: resources::Resource,
     terrain: terrain::Terrain,
     machine: string_machine::StringMachine,
     chip: chiptune::Chip,
@@ -162,6 +164,10 @@ impl Unit for OscillatorVoice {
         if model != self.model {
             self.select(model, ctx);
         }
+        if self.resource.update(ctx, model) && (18..=20).contains(&model) {
+            self.six_op.reload();
+        }
+        let resource = self.resource.bytes();
         let gains = match model {
             3 => [-1., -1.],
             4 => [0.6, 0.6],
@@ -247,7 +253,7 @@ impl Unit for OscillatorVoice {
                                 seed,
                                 lanes,
                             ),
-                            4 => self.wavetable.fill(&p, lanes),
+                            4 => self.wavetable.fill(&p, resource, lanes),
                             5 => self.formant.fill(&p, lanes),
                             6 => self.va.fill(&p, lanes),
                             7 => self.bass_drum.fill(&p, strike, accent, seed, lanes),
@@ -261,13 +267,14 @@ impl Unit for OscillatorVoice {
                             18..=20 => self.six_op.fill(
                                 &p,
                                 (model - 18) as usize,
+                                resource,
                                 strike,
                                 high,
                                 accent,
                                 seed,
                                 lanes,
                             ),
-                            21 => self.terrain.fill(&p, None, lanes),
+                            21 => self.terrain.fill(&p, resource.map(|s| s.as_slice()), lanes),
                             22 => self.machine.fill(&p, lanes, memory),
                             23 => self.chip.fill(&p, strike, seed, depth.raw[1], lanes),
                             16 => self.vcf.fill(&p, lanes),
@@ -405,7 +412,7 @@ impl UnitDef for Constructor {
         if ctx.rate != Rate::Audio {
             return Err(BuildError::UnsupportedRate(ctx.rate));
         }
-        if ctx.num_outputs != 2 || !matches!(ctx.input_rates.len(), 5 | 9 | 11 | 14) {
+        if ctx.num_outputs != 2 || !matches!(ctx.input_rates.len(), 5 | 9 | 11 | 14 | 16) {
             return Err(BuildError::WrongInputCount);
         }
         Ok(unit_spec_aux(

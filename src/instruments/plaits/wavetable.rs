@@ -15,7 +15,7 @@ fn wave(index: usize, phase: f32) -> f32 {
     crate::dsp::hermite(points, phase.fract())
 }
 
-fn terrain(position: [f32; 3], phase: f32) -> f32 {
+fn terrain(position: [f32; 3], phase: f32, user: Option<&[u8; 4096]>) -> f32 {
     let [x, y, z] = position.map(|v| v as usize);
     let [xf, yf, zf] = position.map(f32::fract);
     let lerp = |a, b, t| a + (b - a) * t;
@@ -23,7 +23,21 @@ fn terrain(position: [f32; 3], phase: f32) -> f32 {
         let z = if z >= 4 { 7 - z } else { z };
         let read = |x, y| {
             let index = x + y * 8 + z * 64;
-            wave(if z == 3 { index * 101 % 192 } else { index }, phase)
+            if z != 3 {
+                return wave(index, phase);
+            }
+            let Some(data) = user else {
+                return wave(index * 101 % 192, phase);
+            };
+            let id = usize::from(data[x + y * 8]);
+            if id < 192 {
+                return wave(id, phase);
+            }
+            let points = std::array::from_fn(|j| {
+                let offset = 64 + 2 * ((id - 192) * 132 + phase as usize + j);
+                i16::from_le_bytes([data[offset], data[offset + 1]]) as f32
+            });
+            crate::dsp::hermite(points, phase.fract())
         };
         lerp(
             lerp(read(x, y), read(x + 1, y), xf),
@@ -53,7 +67,12 @@ impl Wavetable {
         }
     }
 
-    pub(super) fn fill(&mut self, p: &Parameters, lanes: &mut [[f32; SIZE]; 2]) {
+    pub(super) fn fill(
+        &mut self,
+        p: &Parameters,
+        user: Option<&[u8; 4096]>,
+        lanes: &mut [[f32; SIZE]; 2],
+    ) {
         for ((value, input), coefficient) in self
             .pre
             .iter_mut()
@@ -85,7 +104,7 @@ impl Wavetable {
             if self.phase >= 1. {
                 self.phase -= 1.;
             }
-            let integrated = terrain(self.position, self.phase * 128.);
+            let integrated = terrain(self.position, self.phase * 128., user);
             self.low_pass +=
                 (128. * f).min(1.) * ((integrated - self.previous_wave) - self.low_pass);
             self.previous_wave = integrated;
