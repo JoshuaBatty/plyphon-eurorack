@@ -258,7 +258,7 @@
         {"name": "routing_depth", "role": "value", "min": -1, "max": 1, "warp": "linear", "unit": ""},
         {"name": "shape_a", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "shape_b", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
-        {"name": "resonance_b", "role": "value", "min": -1, "max": 1, "warp": "linear", "unit": ""},
+        {"name": "resonance_b", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": "", "sentinel": {"value": -1, "label": "= a"}},
         {"name": "couple", "role": "dropdown", "options": ["Independent", "B relative to A (380 Hz at unison)"]},
         {"name": "b_source", "role": "dropdown", "options": ["Previous routing / negative bus normal", "Normal from A", "Patched B"]}
       ]
@@ -344,7 +344,7 @@
         {"name": "resolution", "role": "dropdown", "options": ["One step per edge", "4 PPQN", "8 PPQN", "24 PPQN"]},
         {"name": "output_clock", "role": "dropdown", "options": ["Individual accents / cycle resets", "Common / Clock / Reset"]},
         {"name": "gate_mode", "role": "dropdown", "options": ["1 ms triggers", "Follow clock gates"]},
-        {"name": "tempo", "role": "value", "min": 0, "max": 240, "warp": "linear", "unit": "BPM"},
+        {"name": "tempo", "role": "value", "min": 0, "max": 240, "warp": "linear", "unit": "BPM", "sentinel": {"value": 40, "label": "clock inlet"}},
         {"name": "swing", "role": "dropdown", "options": ["Chaos", "Swing"]}
       ]
     },
@@ -535,14 +535,14 @@
         {"name": "internal", "role": "dropdown", "options": ["External", "Sine", "Saw"]},
         {"name": "frequency", "role": "value", "min": 16, "max": 8000, "warp": "exponential", "unit": "Hz"},
         {"name": "out", "role": "output_bus"},
-        {"name": "crossmod", "role": "value", "min": -1, "max": 5, "warp": "linear", "unit": ""},
+        {"name": "crossmod", "role": "value", "min": 0, "max": 5, "warp": "linear", "unit": "", "sentinel": {"value": -1, "label": "off"}},
         {"name": "shift_mode", "role": "dropdown", "options": ["Off", "Sine", "Harmonics", "Buzzy", "External carrier"]},
         {"name": "shift", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "shift_cv", "role": "value", "min": -1, "max": 1, "warp": "linear", "unit": ""},
         {"name": "shift_feedback", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "shift_mix", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
-        {"name": "vocoder_release", "role": "value", "min": -1, "max": 1, "warp": "linear", "unit": ""},
-        {"name": "panel_algorithm", "role": "value", "min": -1, "max": 8, "warp": "linear", "unit": ""},
+        {"name": "vocoder_release", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": "", "sentinel": {"value": -1, "label": "off"}},
+        {"name": "panel_algorithm", "role": "value", "min": 0, "max": 8, "warp": "linear", "unit": "", "sentinel": {"value": -1, "label": "graph modes"}},
         {"name": "carrier_shape", "role": "dropdown", "options": ["External", "Sine / saw", "Triangle / pulse", "Saw / noise"]},
         {"name": "carrier_drive", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "modulator_drive", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""}

@@ -33,7 +33,7 @@
     {"name": "routing_depth", "role": "value", "min": -1, "max": 1, "warp": "linear", "unit": ""},
     {"name": "shape_a", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
     {"name": "shape_b", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
-    {"name": "resonance_b", "role": "value", "min": -1, "max": 1, "warp": "linear", "unit": ""},
+    {"name": "resonance_b", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": "", "sentinel": {"value": -1, "label": "= a"}},
     {"name": "couple", "role": "dropdown", "options": ["Independent", "B relative to A (380 Hz at unison)"]},
     {"name": "b_source", "role": "dropdown", "options": ["Previous routing / negative bus normal", "Normal from A", "Patched B"]}
   ]

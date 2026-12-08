@@ -20,7 +20,7 @@
     {"name": "resolution", "role": "dropdown", "options": ["One step per edge", "4 PPQN", "8 PPQN", "24 PPQN"]},
     {"name": "output_clock", "role": "dropdown", "options": ["Individual accents / cycle resets", "Common / Clock / Reset"]},
     {"name": "gate_mode", "role": "dropdown", "options": ["1 ms triggers", "Follow clock gates"]},
-    {"name": "tempo", "role": "value", "min": 0, "max": 240, "warp": "linear", "unit": "BPM"},
+    {"name": "tempo", "role": "value", "min": 0, "max": 240, "warp": "linear", "unit": "BPM", "sentinel": {"value": 40, "label": "clock inlet"}},
     {"name": "swing", "role": "dropdown", "options": ["Chaos", "Swing"]}
   ]
 }
