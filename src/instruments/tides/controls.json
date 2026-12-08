@@ -1,19 +1,20 @@
 {
   "name": "eurorack.tides",
-  "display_name": "Tidal Function",
+  "display_name": "Tides",
   "category": "Eurorack/Modulation",
-  "summary": "Original Tides-style function generator. Slope moves the peak, shape bends the rise and fall, and smoothness filters or folds the result. The original output stage applies separate unipolar and bipolar fold curves to this ramp. Outputs are unipolar, bipolar, high and low gates.",
+  "summary": "A shape maker: a function generator that draws one rise and one fall. Slope moves the peak, shape bends the curves and smoothness rounds or folds them. It loops as an LFO or audio oscillator, or plays once per trigger as an envelope.",
+  "face": {"groups": [["function", "range"], ["frequency"], ["slope", "shape", "smoothness"], [{"display": "tides"}]]},
   "params": [
-    {"name": "input_trigger", "role": "input_bus"},
+    {"name": "input_trigger", "role": "input_bus", "kind_label": "gate", "help": "A trigger starts the shape, or resets it when looping."},
     {"name": "frequency", "role": "value", "min": 0.02, "max": 4000, "warp": "exponential", "unit": "Hz"},
     {"name": "slope", "role": "value", "min": 0.01, "max": 0.99, "warp": "linear", "unit": ""},
     {"name": "shape", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
     {"name": "smoothness", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
-    {"name": "mode", "role": "dropdown", "options": ["Cycle", "Triggered"]},
-    {"name": "out", "role": "output_bus"},
+    {"name": "mode", "role": "dropdown", "options": ["Cycle", "Triggered"], "active_when": {"param": "function", "is": 0}},
+    {"name": "out", "role": "output_bus", "split": true, "channels": [{"name": "unipolar", "help": "The shape from 0 to 1."}, {"name": "bipolar", "help": "The shape from −1 to +1."}, {"name": "high tide", "help": "A gate during the fall."}, {"name": "low tide", "help": "A gate during the rise."}]},
     {"name": "output_stage", "role": "dropdown", "options": ["Classic", "Original Tides filter and folder"]},
-    {"name": "function", "role": "dropdown", "options": ["Use mode", "Attack and decay", "Cycle", "Gate-held attack and release"]},
-    {"name": "input_clock", "role": "input_bus"},
+    {"name": "function", "role": "dropdown", "options": ["Use mode", "Attack and decay", "Cycle", "Gate-held attack and release"], "option_help": ["Follow the mode menu (cycle or triggered).", "Attack then decay once per trigger.", "Loop continuously.", "Attack, hold while the gate is high, then release."]},
+    {"name": "input_clock", "role": "input_bus", "kind_label": "clock", "help": "A clock that sets the frequency. Unpatched, the generator runs free. Unpatched: free running."},
     {"name": "clock_ratio", "role": "value", "min": -11, "max": 11, "warp": "linear", "unit": "index"},
     {"name": "range", "role": "dropdown", "options": ["Control", "Audio"]}
   ]

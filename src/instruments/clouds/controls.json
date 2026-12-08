@@ -1,12 +1,13 @@
 {
   "name": "eurorack.clouds",
-  "display_name": "Frozen Grain Cloud",
+  "display_name": "Clouds",
   "category": "Eurorack/Processors",
-  "summary": "Record stereo tape for grains, looping delay or time stretch. Spectral playback freezes, warps and transposes stereo textures.",
+  "summary": "A granular texture processor. It records stereo audio to a short tape and plays it back as clouds of grains, a looping delay, a time stretch or spectral textures. Freeze holds the tape.",
+  "face": {"groups": [["playback", "freeze"], ["position", "size", "pitch"], ["density", "texture", "spread"], ["mix", "feedback", "reverb"], [{"display": "grains"}]]},
   "params": [
-    {"name": "input_left", "role": "input_bus"},
-    {"name": "input_right", "role": "input_bus"},
-    {"name": "input_trigger", "role": "input_bus"},
+    {"name": "input_left", "role": "input_bus", "kind_label": "audio", "help": "Left audio to record."},
+    {"name": "input_right", "role": "input_bus", "kind_label": "audio", "help": "Right audio to record."},
+    {"name": "input_trigger", "role": "input_bus", "kind_label": "trigger", "help": "A pulse makes a grain, taps the delay time, or restarts the loop, by mode."},
     {"name": "freeze", "role": "dropdown", "options": ["Record", "Hold"]},
     {"name": "position", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
     {"name": "size", "role": "value", "min": 0.005, "max": 1, "warp": "linear", "unit": "s"},
@@ -17,8 +18,8 @@
     {"name": "feedback", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
     {"name": "reverb", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
     {"name": "mix", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
-    {"name": "out", "role": "output_bus"},
-    {"name": "playback", "role": "dropdown", "options": ["Granular", "Looping delay", "Time stretch", "Spectral"]},
+    {"name": "out", "role": "output_bus", "help": "Stereo outlet: left and right.", "channels": [{"name": "left"}, {"name": "right"}]},
+    {"name": "playback", "role": "dropdown", "options": ["Granular", "Looping delay", "Time stretch", "Spectral"], "option_help": ["Clouds of grains read from the tape.", "A looping delay. Position sets the delay time.", "Plays a section of tape slower or faster without a pitch change.", "Spectral: freezes, warps and transposes the sound."]},
     {"name": "original_reverb", "role": "dropdown", "options": ["Patch reverb", "Clouds reverb"]},
     {"name": "tape_quality", "role": "dropdown", "options": ["Patch tape", "16-bit stereo", "16-bit mono", "8-bit stereo", "8-bit mono"]}
   ]
