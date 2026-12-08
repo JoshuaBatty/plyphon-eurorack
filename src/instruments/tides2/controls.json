@@ -1,22 +1,23 @@
 {
   "name": "eurorack.tides2",
-  "display_name": "Four Phase Functions",
+  "display_name": "Tides 2018",
   "category": "Eurorack/Modulation",
-  "summary": "2018 Tides-style four-output generator. Shift changes phase, frequency ratio or amplitude across the four outputs. Original control ratios lock to master cycles. Original audio ratios change immediately. Reset synchronizes the lanes.",
+  "summary": "The 2018 shape maker. One generator drives four related outputs. Shift spreads them: by phase, by frequency ratio or by level, set by mode. Slope, shape and smoothness work as on the original Tides.",
+  "face": {"groups": [["function", "output_mode", "range"], ["frequency", "shift"], ["slope", "shape", "smoothness"], [{"display": "tides2"}]]},
   "params": [
-    {"name": "input_reset", "role": "input_bus"},
+    {"name": "input_reset", "role": "input_bus", "kind_label": "gate", "help": "A gate restarts all four outputs together."},
     {"name": "frequency", "role": "value", "min": 0.02, "max": 4000, "warp": "exponential", "unit": "Hz"},
     {"name": "slope", "role": "value", "min": 0.01, "max": 0.99, "warp": "linear", "unit": ""},
     {"name": "shape", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
     {"name": "shift", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
-    {"name": "mode", "role": "dropdown", "options": ["Phase", "Ratio", "Amplitude", "Original control ratios", "Original audio ratios"]},
-    {"name": "out", "role": "output_bus"},
+    {"name": "mode", "role": "dropdown", "options": ["Phase", "Ratio", "Amplitude", "Original control ratios", "Original audio ratios"], "option_help": ["Shift offsets the phase of each output.", "Shift sets a frequency ratio for each output.", "Shift lowers the level of each output.", "Original ratios at control rate, locked to the master cycle.", "Original ratios at audio rate."], "active_when": {"param": "function", "is": 0}},
+    {"name": "out", "role": "output_bus", "split": true, "channels": {"by": "function", "sets": [{"by": "mode", "sets": [[{"name": "phase 1", "help": "The shape at the first phase."}, {"name": "phase 2", "help": "Shifted by shift."}, {"name": "phase 3", "help": "Shifted twice."}, {"name": "phase 4", "help": "Shifted three times."}], [{"name": "ratio 1", "help": "The shape at the base rate."}, {"name": "ratio 2", "help": "At the second ratio."}, {"name": "ratio 3", "help": "At the third ratio."}, {"name": "ratio 4", "help": "At the fourth ratio."}], [{"name": "level 1", "help": "The shape at the first level."}, {"name": "level 2", "help": "The second level."}, {"name": "level 3", "help": "The third level."}, {"name": "level 4", "help": "The fourth level."}], [{"name": "ratio 1", "help": "The shape at the base rate."}, {"name": "ratio 2", "help": "At the second ratio."}, {"name": "ratio 3", "help": "At the third ratio."}, {"name": "ratio 4", "help": "At the fourth ratio."}], [{"name": "ratio 1", "help": "The shape at the base rate."}, {"name": "ratio 2", "help": "At the second ratio."}, {"name": "ratio 3", "help": "At the third ratio."}, {"name": "ratio 4", "help": "At the fourth ratio."}]]}, {"by": "output_mode", "sets": [[{"name": "shape", "help": "The main shape."}, {"name": "reference", "help": "A plain reference ramp."}, {"name": "end of attack", "help": "A gate after the rise."}, {"name": "end of release", "help": "A gate after the fall."}], [{"name": "level 1", "help": "The shape at the first level."}, {"name": "level 2", "help": "The second level."}, {"name": "level 3", "help": "The third level."}, {"name": "level 4", "help": "The fourth level."}], [{"name": "phase 1", "help": "The shape at the first phase."}, {"name": "phase 2", "help": "Shifted by shift."}, {"name": "phase 3", "help": "Shifted twice."}, {"name": "phase 4", "help": "Shifted three times."}], [{"name": "ratio 1", "help": "The shape at the base rate."}, {"name": "ratio 2", "help": "At the second ratio."}, {"name": "ratio 3", "help": "At the third ratio."}, {"name": "ratio 4", "help": "At the fourth ratio."}]]}]}},
     {"name": "function", "role": "dropdown", "options": ["Use mode", "Attack and decay", "Cycle", "Gate-held attack and release"]},
-    {"name": "output_mode", "role": "dropdown", "options": ["Shape and end gates", "Amplitude", "Slope and phase", "Frequency"]},
+    {"name": "output_mode", "role": "dropdown", "options": ["Shape and end gates", "Amplitude", "Slope and phase", "Frequency"], "option_help": ["Shape, reference and two end gates.", "Four levels of one shape.", "Four phases or slopes of one shape.", "Four frequencies."]},
     {"name": "range", "role": "dropdown", "options": ["Control", "Audio"]},
     {"name": "smoothness", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
-    {"name": "input_clock", "role": "input_bus"},
+    {"name": "input_clock", "role": "input_bus", "kind_label": "clock", "help": "A clock that sets the frequency. Unpatched, the generator runs free. Unpatched: free running."},
     {"name": "clock_gate", "role": "dropdown", "options": ["Clock drives ramp", "Clock sets rate, reset bus gates envelope"]},
-    {"name": "clock_ratio", "role": "dropdown", "options": ["1/16","1/8","1/6","1/4","1/3","1/2","2/3","3/4","4/5","1","1","5/4","4/3","3/2","2","3","4","6","8","16"]}
+    {"name": "clock_ratio", "role": "dropdown", "options": ["1/16", "1/8", "1/6", "1/4", "1/3", "1/2", "2/3", "3/4", "4/5", "1", "1", "5/4", "4/3", "3/2", "2", "3", "4", "6", "8", "16"]}
   ]
 }

@@ -1,16 +1,17 @@
 {
   "name": "eurorack.warps",
-  "display_name": "Cross Modulator",
+  "display_name": "Warps",
   "category": "Eurorack/Processors",
-  "summary": "Select algorithm or crossmod for cross-modulation. Enable shift_mode for stereo frequency shifting with internal or external carrier, opposing sideband blends, feedback and dry/wet mix.",
+  "summary": "A cross-modulator. It combines a carrier and a modulator with one of several algorithms: crossfade, wavefolding, ring modulation, XOR, a comparator or a vocoder. Timbre sets how hard the algorithm works.",
+  "face": {"groups": [["panel_algorithm", "timbre"], ["carrier_shape", "frequency"], ["carrier_drive", "modulator_drive"], [{"display": "warps"}]]},
   "params": [
-    {"name": "input_carrier", "role": "input_bus"},
-    {"name": "input_modulator", "role": "input_bus"},
+    {"name": "input_carrier", "role": "input_bus", "kind_label": "audio", "help": "The carrier: audio or the internal oscillator."},
+    {"name": "input_modulator", "role": "input_bus", "kind_label": "audio", "help": "The modulator: often a voice or a drum loop."},
     {"name": "algorithm", "role": "value", "min": 0, "max": 4, "warp": "linear", "unit": ""},
     {"name": "timbre", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
     {"name": "internal", "role": "dropdown", "options": ["External", "Sine", "Saw"]},
     {"name": "frequency", "role": "value", "min": 16, "max": 8000, "warp": "exponential", "unit": "Hz"},
-    {"name": "out", "role": "output_bus"},
+    {"name": "out", "role": "output_bus", "split": true, "channels": [{"name": "out", "help": "The processed signal."}, {"name": "aux", "help": "The carrier, or the drive-scaled input sum on the panel path."}]},
     {"name": "crossmod", "role": "value", "min": 0, "max": 5, "warp": "linear", "unit": "", "sentinel": {"value": -1, "label": "off"}},
     {"name": "shift_mode", "role": "dropdown", "options": ["Off", "Sine", "Harmonics", "Buzzy", "External carrier"]},
     {"name": "shift", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
@@ -19,7 +20,7 @@
     {"name": "shift_mix", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
     {"name": "vocoder_release", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": "", "sentinel": {"value": -1, "label": "off"}},
     {"name": "panel_algorithm", "role": "value", "min": 0, "max": 8, "warp": "linear", "unit": "", "sentinel": {"value": -1, "label": "graph modes"}},
-    {"name": "carrier_shape", "role": "dropdown", "options": ["External", "Sine / saw", "Triangle / pulse", "Saw / noise"]},
+    {"name": "carrier_shape", "role": "dropdown", "options": ["External", "Sine / saw", "Triangle / pulse", "Saw / noise"], "option_help": ["Use the carrier inlet.", "Internal sine, then saw near the vocoder.", "Internal triangle, then pulse.", "Internal saw, then filtered noise."]},
     {"name": "carrier_drive", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
     {"name": "modulator_drive", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""}
   ]
