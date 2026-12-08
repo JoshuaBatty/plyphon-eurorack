@@ -500,7 +500,7 @@
       "display_name": "Streams",
       "category": "Eurorack/Processors",
       "summary": "Two dynamics channels. Each one turns an excite signal into a gain and filter movement on its audio: envelopes, vactrol and pluck responses, a filter controller, a chaotic Lorenz modulator and two compressors.",
-      "face": {"groups": [["mode", "shape", "amount"], ["mode_b", "shape_b", "amount_b"], ["monitor", "link_times"]], "display": "streams"},
+      "face": {"groups": [["mode", "shape", "amount"], ["mode_b", "shape_b", "amount_b"], ["monitor", "link_times"], [{"display": "streams"}]]},
       "params": [
         {"name": "input_a", "role": "input_bus", "kind_label": "audio", "help": "Audio for channel a."},
         {"name": "input_b", "role": "input_bus", "kind_label": "audio", "help": "Audio for channel b."},
@@ -512,7 +512,7 @@
         {"name": "release", "role": "value", "min": 0.001, "max": 3, "warp": "linear", "unit": "s"},
         {"name": "threshold", "role": "value", "min": 0.005, "max": 1, "warp": "linear", "unit": ""},
         {"name": "ratio", "role": "value", "min": 1, "max": 20, "warp": "linear", "unit": ""},
-        {"name": "out", "role": "output_bus", "channels": [{"name": "a", "help": "Channel a's audio, or its gain or cutoff with monitor."}, {"name": "b", "help": "Channel b's audio, or its gain or cutoff with monitor."}]},
+        {"name": "out", "role": "output_bus", "split": true, "channels": [{"name": "a", "help": "Channel a's audio, or its gain or cutoff with monitor."}, {"name": "b", "help": "Channel b's audio, or its gain or cutoff with monitor."}]},
         {"name": "amount", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
         {"name": "shape", "role": "value", "min": 0, "max": 1},
         {"name": "mode_b", "role": "dropdown", "options": ["VCA", "Follower", "Compressor", "Streams hard knee", "Streams soft knee", "Attack / decay", "Attack / release", "Vactrol", "Plucked vactrol", "Filter controller", "Lorenz"], "option_help": ["A plain VCA.", "An envelope follower.", "A compressor with attack, release and ratio.", "The original hard-knee compressor.", "The original soft-knee compressor.", "Attack and decay envelope from a gate.", "Attack and release: holds while the gate is high.", "A simulated optical cell: slow and organic.", "A plucked vactrol: separate amplitude and filter decays.", "Excite moves the filter cutoff.", "A chaotic Lorenz oscillator modulates gain and cutoff."], "min": -1, "max": 10, "help": "Follows mode at -1.", "sentinel": {"value": -1, "label": "follow a"}},
