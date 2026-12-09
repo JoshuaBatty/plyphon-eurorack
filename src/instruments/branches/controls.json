@@ -6,16 +6,16 @@
   "face": {"groups": [["bias_a", "toggle", "latch", "bias_b", "toggle_b", "latch_b"], [{"display": "coins"}]]},
   "params": [
     {"name": "input_gate_a", "role": "input_bus", "kind_label": "gate", "help": "Gate for coin a."},
-    {"name": "input_gate_b", "role": "input_bus", "kind_label": "gate", "help": "Gate for coin b. Unpatched, coin b tosses on gate a. Bus −1 follows gate a."},
-    {"name": "bias_a", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
-    {"name": "bias_b", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
-    {"name": "toggle", "role": "dropdown", "options": ["Toss", "Toggle"], "option_help": ["Toss a coin on each gate.", "Alternate heads and tails."]},
-    {"name": "latch", "role": "dropdown", "options": ["Gate", "Latch"], "option_help": ["Pass the gate through.", "Hold the output until the next gate."]},
-    {"name": "out", "role": "output_bus", "split": true, "channels": [{"name": "a heads", "help": "Coin a, heads."}, {"name": "a tails", "help": "Coin a, tails."}, {"name": "b heads", "help": "Coin b, heads."}, {"name": "b tails", "help": "Coin b, tails."}]},
-    {"name": "toggle_b", "role": "dropdown", "options": ["Follow channel 1", "Toss", "Toggle"]},
-    {"name": "latch_b", "role": "dropdown", "options": ["Follow channel 1", "Gate", "Latch"]},
-    {"name": "input_bias_a", "role": "input_bus", "kind_label": "cv", "help": "Adds to probability a. Unpatched, it has no effect."},
-    {"name": "input_bias_b", "role": "input_bus", "kind_label": "cv", "help": "Adds to probability b. Unpatched, it has no effect."},
-    {"name": "gate_b_source", "role": "dropdown", "options": ["Gate 2 bus", "Gate 1"]}
+    {"name": "input_gate_b", "role": "input_bus", "kind_label": "gate", "help": "Gate for coin b. Unpatched, coin b tosses on gate a."},
+    {"name": "bias_a", "role": "value", "help": "In Toss, zero sends coin A to heads and one sends it to tails. In Toggle, raising it makes a change of outlet more likely.", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+    {"name": "bias_b", "role": "value", "help": "In Toss, zero sends coin B to heads and one sends it to tails. In Toggle, raising it makes a change of outlet more likely.", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+    {"name": "toggle", "role": "dropdown", "help": "Chooses whether each gate on A draws a new outlet or uses the toss to decide whether to switch outlets.", "options": ["Toss", "Toggle"], "option_help": ["Toss a coin on each gate.", "Alternate heads and tails."]},
+    {"name": "latch", "role": "dropdown", "help": "Sets how long the selected outlet on A stays high, for the input gate or until another toss.", "options": ["Gate", "Latch"], "option_help": ["Pass the gate through.", "Hold the output until the next gate."]},
+    {"name": "out", "role": "output_bus", "help": "Heads and tails gate outlets for coin A, followed by heads and tails for coin B.", "split": true, "channels": [{"name": "a heads", "help": "Coin a, heads."}, {"name": "a tails", "help": "Coin a, tails."}, {"name": "b heads", "help": "Coin b, heads."}, {"name": "b tails", "help": "Coin b, tails."}]},
+    {"name": "toggle_b", "role": "dropdown", "help": "Chooses how coin B routes each rising gate, independently or following A.", "options": ["Follow channel 1", "Toss", "Toggle"], "option_help": ["Uses A's toss or toggle setting for B.", "Chooses B's heads or tails outlet afresh on each rising gate.", "A successful toss switches B to its other outlet."]},
+    {"name": "latch_b", "role": "dropdown", "help": "Sets the duration of B's output, independently or following A.", "options": ["Follow channel 1", "Gate", "Latch"], "option_help": ["Uses A's gate or latch setting for B.", "Drops B's selected output when the input gate falls.", "Keeps the selected B output high until a later toss changes it."]},
+    {"name": "input_bias_a", "role": "input_bus", "kind_label": "cv", "help": "Adds to probability a."},
+    {"name": "input_bias_b", "role": "input_bus", "kind_label": "cv", "help": "Adds to probability b."},
+    {"name": "gate_b_source", "role": "dropdown", "help": "Selects the clock for B. Sharing A's gate gives both coins the same timing with separate tosses.", "options": ["Gate 2 bus", "Gate 1"], "option_help": ["Uses B's gate inlet. A bus setting of -1 takes the gate from A.", "Tosses coin B on edges from gate A."]}
   ]
 }

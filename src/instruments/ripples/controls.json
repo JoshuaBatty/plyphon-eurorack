@@ -7,17 +7,17 @@
   "params": [
     {"name": "input_signal", "role": "input_bus", "kind_label": "audio", "help": "Audio to filter."},
     {"name": "input_cv", "role": "input_bus", "kind_label": "cv · oct", "help": "Cutoff modulation in octaves per unit."},
-    {"name": "frequency", "role": "value", "min": 20, "max": 20000, "warp": "exponential", "unit": "Hz"},
-    {"name": "resonance", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
-    {"name": "level", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
-    {"name": "out", "role": "output_bus", "split": true, "channels": [{"name": "bp2", "help": "Two-pole band-pass."}, {"name": "lp2", "help": "Two-pole low-pass."}, {"name": "lp4", "help": "Four-pole low-pass."}, {"name": "lp vca", "help": "Low-pass through the VCA. It follows the slope switch."}, {"name": "hp", "help": "High-pass (2020 panel HP jack)."}, {"name": "bp4", "help": "Four-pole band-pass."}, {"name": "lp (slope)", "help": "Low-pass with the slope switch (2020 panel LP jack)."}, {"name": "bp (slope)", "help": "Band-pass with the slope switch (2020 panel BP jack)."}]},
-    {"name": "input_pitch", "role": "input_bus", "kind_label": "pitch · 5 oct per unit", "help": "Pitch for the cutoff: 1 V per octave, 5 V per unit. Unpatched, it has no effect."},
-    {"name": "input_fm", "role": "input_bus", "kind_label": "cv", "help": "Cutoff modulation, scaled by fm_depth. Unpatched, it has no effect."},
-    {"name": "fm_depth", "role": "value", "min": -1, "max": 1, "warp": "linear", "unit": ""},
-    {"name": "input_res", "role": "input_bus", "kind_label": "cv", "help": "Resonance modulation. Unpatched, it has no effect."},
-    {"name": "input_gain", "role": "input_bus", "kind_label": "cv", "help": "Level for the VCA output. Unpatched: level × 1.4."},
-    {"name": "input_drive", "role": "input_bus", "kind_label": "audio", "help": "A second audio input that goes in with overdrive. Unpatched, it has no effect."},
-    {"name": "drive", "role": "value", "min": 0, "max": 5, "warp": "linear", "unit": ""},
-    {"name": "slope", "role": "dropdown", "options": ["Two poles", "Four poles"], "option_help": ["Two poles: 12 dB per octave, softer.", "Four poles: 24 dB per octave, steeper."]}
+    {"name": "frequency", "role": "value", "help": "Sets the filter cutoff in Hz before pitch and FM. Raising it passes more treble at the low-pass outputs.", "min": 20, "max": 20000, "warp": "exponential", "unit": "Hz"},
+    {"name": "resonance", "role": "value", "help": "Emphasizes frequencies near cutoff. Low values give a smooth response and high values make the filter ring.", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+    {"name": "level", "role": "value", "help": "Sets the gain of the low-pass VCA outlet. At zero it is silent and at one it passes the full gain set by the gain inlet.", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+    {"name": "out", "role": "output_bus", "help": "Band-pass, low-pass and high-pass taps, plus the gain-controlled low-pass output. Slope selects the response of the switched taps.", "split": true, "channels": [{"name": "bp2", "help": "Two-pole band-pass."}, {"name": "lp2", "help": "Two-pole low-pass."}, {"name": "lp4", "help": "Four-pole low-pass."}, {"name": "lp vca", "help": "Low-pass through the VCA. It follows the slope switch."}, {"name": "hp", "help": "High-pass (2020 panel HP jack)."}, {"name": "bp4", "help": "Four-pole band-pass."}, {"name": "lp (slope)", "help": "Low-pass with the slope switch (2020 panel LP jack)."}, {"name": "bp (slope)", "help": "Band-pass with the slope switch (2020 panel BP jack)."}]},
+    {"name": "input_pitch", "role": "input_bus", "kind_label": "pitch · 5 oct per unit", "help": "Pitch for the cutoff: 1 V per octave, 5 V per unit."},
+    {"name": "input_fm", "role": "input_bus", "kind_label": "cv", "help": "Cutoff modulation, scaled by fm_depth."},
+    {"name": "fm_depth", "role": "value", "help": "Sets how far the FM inlet moves the cutoff. Negative values invert the sweep, zero disables it and positive values follow the input.", "min": -1, "max": 1, "warp": "linear", "unit": ""},
+    {"name": "input_res", "role": "input_bus", "kind_label": "cv", "help": "Resonance modulation."},
+    {"name": "input_gain", "role": "input_bus", "kind_label": "cv", "help": "Level for the VCA output."},
+    {"name": "input_drive", "role": "input_bus", "kind_label": "audio", "help": "A second audio input that goes in with overdrive."},
+    {"name": "drive", "role": "value", "help": "Sets the gain of the second audio input before soft clipping. Zero mutes that input and high settings saturate it.", "min": 0, "max": 5, "warp": "linear", "unit": ""},
+    {"name": "slope", "role": "dropdown", "help": "Chooses two or four poles for the switched band-pass, low-pass and low-pass VCA outlets. Four poles give a steeper roll-off.", "options": ["Two poles", "Four poles"], "option_help": ["Two poles: 12 dB per octave, softer.", "Four poles: 24 dB per octave, steeper."]}
   ]
 }

@@ -6,16 +6,16 @@
   "face": {"groups": [["function", "range"], ["frequency"], ["slope", "shape", "smoothness"], [{"display": "tides"}]]},
   "params": [
     {"name": "input_trigger", "role": "input_bus", "kind_label": "gate", "help": "A trigger starts the shape, or resets it when looping."},
-    {"name": "frequency", "role": "value", "min": 0.02, "max": 4000, "warp": "exponential", "unit": "Hz"},
-    {"name": "slope", "role": "value", "min": 0.01, "max": 0.99, "warp": "linear", "unit": ""},
-    {"name": "shape", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
-    {"name": "smoothness", "role": "value", "min": 0, "max": 1, "warp": "linear", "unit": ""},
-    {"name": "mode", "role": "dropdown", "options": ["Cycle", "Triggered"], "active_when": {"param": "function", "is": 0}},
-    {"name": "out", "role": "output_bus", "split": true, "channels": [{"name": "unipolar", "help": "The shape from 0 to 1."}, {"name": "bipolar", "help": "The shape from −1 to +1."}, {"name": "high tide", "help": "A gate during the fall."}, {"name": "low tide", "help": "A gate during the rise."}]},
-    {"name": "output_stage", "role": "dropdown", "options": ["Classic", "Original Tides filter and folder"]},
-    {"name": "function", "role": "dropdown", "options": ["Use mode", "Attack and decay", "Cycle", "Gate-held attack and release"], "option_help": ["Follow the mode menu (cycle or triggered).", "Attack then decay once per trigger.", "Loop continuously.", "Attack, hold while the gate is high, then release."]},
-    {"name": "input_clock", "role": "input_bus", "kind_label": "clock", "help": "A clock that sets the frequency. Unpatched, the generator runs free. Unpatched: free running."},
-    {"name": "clock_ratio", "role": "value", "min": -11, "max": 11, "warp": "linear", "unit": "index"},
-    {"name": "range", "role": "dropdown", "options": ["Control", "Audio"]}
+    {"name": "frequency", "role": "value", "help": "Sets the free-running rate in Hz. Low values give slow cycles or long envelopes and high values shorten them.", "min": 0.02, "max": 4000, "warp": "exponential", "unit": "Hz"},
+    {"name": "slope", "role": "value", "help": "Sets where the rise meets the fall. Low values give a short rise and long fall, and high values give a long rise and short fall.", "min": 0.01, "max": 0.99, "warp": "linear", "unit": ""},
+    {"name": "shape", "role": "value", "help": "Bends the rise and fall. In Use mode, low values keep the shape near zero longer and high values keep it near the peak longer.", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+    {"name": "smoothness", "role": "value", "help": "Filters the waveform at low settings and folds it above the midpoint. Turn it up for more high harmonics.", "min": 0, "max": 1, "warp": "linear", "unit": ""},
+    {"name": "mode", "role": "dropdown", "help": "Selects looping or one-shot operation when Function is Use mode.", "options": ["Cycle", "Triggered"], "active_when": {"param": "function", "is": 0}, "option_help": ["Repeats the shape continuously. A trigger restarts its phase.", "Plays a single rise and fall on a rising trigger."]},
+    {"name": "out", "role": "output_bus", "help": "Unipolar and bipolar shapes, plus high-tide and low-tide gates marking parts of the cycle.", "split": true, "channels": [{"name": "unipolar", "help": "The shape from 0 to 1."}, {"name": "bipolar", "help": "The shape from −1 to +1."}, {"name": "high tide", "help": "A gate during the fall."}, {"name": "low tide", "help": "A gate during the rise."}]},
+    {"name": "output_stage", "role": "dropdown", "help": "Selects the filter and wavefolder on the Use mode signal path.", "options": ["Classic", "Original Tides filter and folder"], "option_help": ["Shapes the wave with the patch's low-pass filter and folder.", "Uses the original Tides filter and folding curves on the patch waveform."]},
+    {"name": "function", "role": "dropdown", "help": "Chooses the patch controlled by Mode or a native cycling, triggered or gate-held function.", "options": ["Use mode", "Attack and decay", "Cycle", "Gate-held attack and release"], "option_help": ["Follow the mode menu (cycle or triggered).", "Attack then decay once per trigger.", "Loop continuously.", "Attack, hold while the gate is high, then release."]},
+    {"name": "input_clock", "role": "input_bus", "kind_label": "clock", "help": "A clock that sets the frequency. Unpatched, the generator runs free."},
+    {"name": "clock_ratio", "role": "value", "help": "Sets the native rate relative to the clock inlet, with zero at unison. Negative steps divide down to 1/16 and positive steps multiply up to 16 times the clock.", "min": -11, "max": 11, "warp": "linear", "unit": "index"},
+    {"name": "range", "role": "dropdown", "help": "Selects control or audio waveform processing for the native generator.", "options": ["Control", "Audio"], "option_help": ["Uses the envelope and modulation shapes.", "Uses the audio oscillator shapes and high-frequency processing."]}
   ]
 }
