@@ -93,10 +93,10 @@ fn check_engine(selection: f32, reference: &str, strike: bool) {
         ..Default::default()
     });
     register(host.registry_mut());
-    let (mut def, _, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
+    let (mut def, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
         .unwrap()
         .into_iter()
-        .find(|(d, _, _)| d.name == "eurorack.plaits")
+        .find(|(d, _)| d.name == "eurorack.plaits")
         .unwrap();
     let model = def.param_index("model").unwrap();
     def.params[model].default = selection;
@@ -427,10 +427,10 @@ fn previous_plaits_unit_arities_keep_their_continuous_outputs() {
             ..Default::default()
         });
         register(host.registry_mut());
-        let (mut def, _, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
+        let (mut def, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
             .unwrap()
             .into_iter()
-            .find(|(d, _, _)| d.name == "eurorack.plaits")
+            .find(|(d, _)| d.name == "eurorack.plaits")
             .unwrap();
         def.units
             .iter_mut()

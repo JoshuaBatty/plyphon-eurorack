@@ -25,10 +25,10 @@ fn spectral_textures_follow_the_stereo_phase_vocoder_through_freeze() {
                 ..Default::default()
             });
             register(host.registry_mut());
-            let (mut def, _, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
+            let (mut def, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
                 .unwrap()
                 .into_iter()
-                .find(|(d, _, _)| d.name == "eurorack.clouds")
+                .find(|(d, _)| d.name == "eurorack.clouds")
                 .unwrap();
             for (name, value) in [
                 ("input_left", 2.),
@@ -103,10 +103,10 @@ fn scenario(block_size: usize, start_granular: bool, playback: u8) -> Vec<f32> {
         ..Default::default()
     });
     register(host.registry_mut());
-    let (mut def, _, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
+    let (mut def, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
         .unwrap()
         .into_iter()
-        .find(|(d, _, _)| d.name == "eurorack.clouds")
+        .find(|(d, _)| d.name == "eurorack.clouds")
         .unwrap();
     for (name, value) in [
         ("input_left", 2.),
@@ -354,10 +354,10 @@ fn four_tape_media_follow_the_grains_live_pitch_filters_and_freeze_feedback() {
                 ..Default::default()
             });
             register(host.registry_mut());
-            let (mut def, _, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
+            let (mut def, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
                 .unwrap()
                 .into_iter()
-                .find(|(d, _, _)| d.name == "eurorack.clouds")
+                .find(|(d, _)| d.name == "eurorack.clouds")
                 .unwrap();
             for (name, v) in [
                 ("input_left", 2.),

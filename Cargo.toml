@@ -8,11 +8,11 @@ repository = "https://github.com/JoshuaBatty/plyphon-eurorack"
 
 [dependencies]
 bytemuck = { version = "1", features = ["derive", "min_const_generics"] }
-plyphon-dsp = { git = "https://github.com/nannou-org/plyphon", rev = "2c8b49616a47c22b9437ff141b2b55a351ae14ae" }
-plyphon-unit = { git = "https://github.com/nannou-org/plyphon", rev = "2c8b49616a47c22b9437ff141b2b55a351ae14ae" }
+plyphon-dsp = "0.2.1"
+plyphon-unit = "0.3"
 
 [dev-dependencies]
-plyphon = { git = "https://github.com/nannou-org/plyphon", rev = "2c8b49616a47c22b9437ff141b2b55a351ae14ae" }
+plyphon = "0.3"
 
 [lints.clippy]
 items_after_test_module = "deny"

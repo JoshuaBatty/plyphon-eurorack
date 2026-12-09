@@ -78,7 +78,7 @@ fn main() -> std::io::Result<()> {
     for rate in [44100, 48000, 96000] {
         let input = stereo_input(rate);
         for (alternate, label) in [(false, "default"), (true, "modulated")] {
-            for (mut def, _, _) in plyphon::synthdef::read::parse(SYNTHDEFS).unwrap() {
+            for (mut def, _) in plyphon::synthdef::read::parse(SYNTHDEFS).unwrap() {
                 let name = def.name.clone();
                 patch(&mut def, alternate);
                 let out = render(def, rate, &input);

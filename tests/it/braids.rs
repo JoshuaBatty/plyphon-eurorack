@@ -279,7 +279,7 @@ fn switching_string_and_comb_models_starts_with_a_clean_delay() {
         let mut def = plyphon::synthdef::read::parse(SYNTHDEFS)
             .unwrap()
             .into_iter()
-            .find(|(d, _, _)| d.name == "eurorack.braids")
+            .find(|(d, _)| d.name == "eurorack.braids")
             .unwrap()
             .0;
         let model = def.param_index("model").unwrap();
@@ -335,10 +335,10 @@ pub(super) fn check_reference(selection: u32, hashes: [u32; 6], retrigger: bool)
         ..Default::default()
     });
     register(host.registry_mut());
-    let (mut def, _, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
+    let (mut def, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
         .unwrap()
         .into_iter()
-        .find(|(d, _, _)| d.name == "eurorack.braids")
+        .find(|(d, _)| d.name == "eurorack.braids")
         .unwrap();
     let model = def.param_index("model").unwrap();
     def.params[model].default = selection as f32;

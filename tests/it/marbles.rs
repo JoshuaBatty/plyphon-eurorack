@@ -94,7 +94,7 @@ fn host_notes_and_audio_streams_learn_weighted_scales() {
         let mut def = plyphon::synthdef::read::parse(SYNTHDEFS)
             .unwrap()
             .into_iter()
-            .find(|(d, _, _)| d.name == "eurorack.marbles")
+            .find(|(d, _)| d.name == "eurorack.marbles")
             .unwrap()
             .0;
         for (name, value) in [
@@ -132,7 +132,7 @@ fn host_notes_and_audio_streams_learn_weighted_scales() {
         let mut shades = plyphon::synthdef::read::parse(SYNTHDEFS)
             .unwrap()
             .into_iter()
-            .find(|(d, _, _)| d.name == "eurorack.shades")
+            .find(|(d, _)| d.name == "eurorack.shades")
             .unwrap()
             .0;
         for (name, value) in [

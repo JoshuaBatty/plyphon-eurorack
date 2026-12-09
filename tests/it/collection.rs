@@ -43,10 +43,10 @@ pub(super) fn render_configured(
         ..Default::default()
     });
     register(controller.registry_mut());
-    let (mut def, _, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
+    let (mut def, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
         .unwrap()
         .into_iter()
-        .find(|(def, _, _)| def.name == name)
+        .find(|(def, _)| def.name == name)
         .unwrap();
     for param in &mut def.params {
         if param.name.starts_with("input_") && param.default >= 0. {
@@ -83,7 +83,7 @@ fn every_module_processes_a_signal_in_a_plain_engine() {
         .collect::<Vec<_>>();
     let defs = plyphon::synthdef::read::parse(SYNTHDEFS).unwrap();
     assert_eq!(defs.len(), 27);
-    for (def, _, _) in defs {
+    for (def, _) in defs {
         let rendered = render(&def.name, &[], &input, 8);
         assert!(
             rendered.iter().all(|x| x.is_finite()),

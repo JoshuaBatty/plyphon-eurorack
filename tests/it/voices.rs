@@ -262,10 +262,10 @@ fn original_eight_input_rings_unit_retains_the_string_model() {
         ..Default::default()
     });
     register(host.registry_mut());
-    let (mut def, _, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
+    let (mut def, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
         .unwrap()
         .into_iter()
-        .find(|(d, _, _)| d.name == "eurorack.rings")
+        .find(|(d, _)| d.name == "eurorack.rings")
         .unwrap();
     let unit = def
         .units

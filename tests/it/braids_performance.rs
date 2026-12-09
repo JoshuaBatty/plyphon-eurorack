@@ -10,10 +10,10 @@ fn render(model: usize, drift: bool, rate: f64, block: usize) -> Vec<u32> {
         ..Default::default()
     });
     register(host.registry_mut());
-    let (mut def, _, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
+    let (mut def, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
         .unwrap()
         .into_iter()
-        .find(|(d, _, _)| d.name == "eurorack.braids")
+        .find(|(d, _)| d.name == "eurorack.braids")
         .unwrap();
     for (name, value) in [
         ("model", model as f32),
@@ -151,10 +151,10 @@ fn level_after_edit(strike: bool) -> Vec<f32> {
         ..Default::default()
     });
     register(host.registry_mut());
-    let (mut def, _, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
+    let (mut def, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
         .unwrap()
         .into_iter()
-        .find(|(d, _, _)| d.name == "eurorack.braids")
+        .find(|(d, _)| d.name == "eurorack.braids")
         .unwrap();
     for (k, v) in [("model", 12.), ("input_strike", 1.), ("ad_decay", 12.)] {
         let i = def.param_index(k).unwrap();

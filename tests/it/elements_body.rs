@@ -274,10 +274,10 @@ fn switch_voices(rate: f64, block_size: usize) -> Vec<f32> {
         ..Default::default()
     });
     register(host.registry_mut());
-    let (mut def, _, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
+    let (mut def, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
         .unwrap()
         .into_iter()
-        .find(|(d, _, _)| d.name == "eurorack.elements")
+        .find(|(d, _)| d.name == "eurorack.elements")
         .unwrap();
     for (name, value) in [
         ("voice", 1.),

@@ -12,10 +12,10 @@ fn render(rate: f32, block: usize, schedule: u32) -> [u64; 2] {
         ..Default::default()
     });
     register(host.registry_mut());
-    let (mut def, _, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
+    let (mut def, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
         .unwrap()
         .into_iter()
-        .find(|(d, _, _)| d.name == "eurorack.tides2")
+        .find(|(d, _)| d.name == "eurorack.tides2")
         .unwrap();
     // Keep the four public outputs and tap the four phase wires before shaping.
     let unit = def
