@@ -19,10 +19,10 @@ fn filtered_noise_matches_both_original_outputs_through_retuning_and_retrigger()
             ..Default::default()
         });
         register(host.registry_mut());
-        let (mut def, _, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
+        let (mut def, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
             .unwrap()
             .into_iter()
-            .find(|(d, _, _)| d.name == "eurorack.plaits")
+            .find(|(d, _)| d.name == "eurorack.plaits")
             .unwrap();
         for (name, value) in [
             ("model", 3.),

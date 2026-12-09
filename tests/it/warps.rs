@@ -21,10 +21,10 @@ fn twenty_band_vocoder_tracks_the_original_formant_release_and_freeze() {
                 ..Default::default()
             });
             register(host.registry_mut());
-            let (mut def, _, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
+            let (mut def, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
                 .unwrap()
                 .into_iter()
-                .find(|(d, _, _)| d.name == "eurorack.warps")
+                .find(|(d, _)| d.name == "eurorack.warps")
                 .unwrap();
             let release = def.param_index("vocoder_release").unwrap();
             for (control, value) in [
@@ -257,10 +257,10 @@ fn original_panel_drives_carriers_and_morphs_through_the_vocoder() {
             ..Default::default()
         });
         register(host.registry_mut());
-        let (mut def, _, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
+        let (mut def, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
             .unwrap()
             .into_iter()
-            .find(|(d, _, _)| d.name == "eurorack.warps")
+            .find(|(d, _)| d.name == "eurorack.warps")
             .unwrap();
         for (name, v) in [
             ("input_carrier", 2.),

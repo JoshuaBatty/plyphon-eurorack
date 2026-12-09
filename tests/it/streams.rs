@@ -282,10 +282,10 @@ fn switching_to_the_alternate_shape_keeps_the_excited_channels_running() {
         ..Default::default()
     });
     register(host.registry_mut());
-    let (mut def, _, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
+    let (mut def, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
         .unwrap()
         .into_iter()
-        .find(|(def, _, _)| def.name == "eurorack.streams")
+        .find(|(def, _)| def.name == "eurorack.streams")
         .unwrap();
     for (name, value) in [
         ("mode", 6.),

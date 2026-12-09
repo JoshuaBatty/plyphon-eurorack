@@ -123,10 +123,10 @@ fn stages_accepts_the_original_segment_unit_with_22_inputs() {
         ..Default::default()
     });
     register(host.registry_mut());
-    let (mut def, _, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
+    let (mut def, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
         .unwrap()
         .into_iter()
-        .find(|(d, _, _)| d.name == "eurorack.stages")
+        .find(|(d, _)| d.name == "eurorack.stages")
         .unwrap();
     def.units
         .iter_mut()

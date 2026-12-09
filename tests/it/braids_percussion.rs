@@ -60,7 +60,7 @@ fn noisy_percussion_has_independent_state_in_each_voice() {
         let mut def = plyphon::synthdef::read::parse(SYNTHDEFS)
             .unwrap()
             .into_iter()
-            .find(|(d, _, _)| d.name == "eurorack.braids")
+            .find(|(d, _)| d.name == "eurorack.braids")
             .unwrap()
             .0;
         for (name, value) in [

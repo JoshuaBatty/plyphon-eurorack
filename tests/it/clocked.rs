@@ -294,10 +294,10 @@ fn original_twelve_input_grids_unit_wraps_at_the_old_length_before_an_edit() {
         ..Default::default()
     });
     register(host.registry_mut());
-    let (mut def, _, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
+    let (mut def, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
         .unwrap()
         .into_iter()
-        .find(|(d, _, _)| d.name == "eurorack.grids")
+        .find(|(d, _)| d.name == "eurorack.grids")
         .unwrap();
     def.units
         .iter_mut()

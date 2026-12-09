@@ -78,8 +78,9 @@ dependencies = [
 
 [[package]]
 name = "plyphon"
-version = "0.2.0"
-source = "git+https://github.com/nannou-org/plyphon?rev=2c8b49616a47c22b9437ff141b2b55a351ae14ae#2c8b49616a47c22b9437ff141b2b55a351ae14ae"
+version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0826a954ca722f1e38d2c141a5e766aaaed39018532f24c14554e2fe68974ca5"
 dependencies = [
  "hashbrown",
  "plyphon-dsp",
@@ -92,8 +93,9 @@ dependencies = [
 
 [[package]]
 name = "plyphon-dsp"
-version = "0.2.0"
-source = "git+https://github.com/nannou-org/plyphon?rev=2c8b49616a47c22b9437ff141b2b55a351ae14ae#2c8b49616a47c22b9437ff141b2b55a351ae14ae"
+version = "0.2.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4141836e9fddb13b5c3280048eab2f3e68f8b52124b04df73a1c7f132eb0af0c"
 dependencies = [
  "bytemuck",
  "libm",
@@ -113,8 +115,9 @@ dependencies = [
 
 [[package]]
 name = "plyphon-rt"
-version = "0.2.0"
-source = "git+https://github.com/nannou-org/plyphon?rev=2c8b49616a47c22b9437ff141b2b55a351ae14ae#2c8b49616a47c22b9437ff141b2b55a351ae14ae"
+version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b530f38a1430e5176b1af2dcc3c03b487ad0d2a9a9f4783e72eb488ee7a49597"
 dependencies = [
  "bytemuck",
  "hashbrown",
@@ -126,8 +129,9 @@ dependencies = [
 
 [[package]]
 name = "plyphon-unit"
-version = "0.2.0"
-source = "git+https://github.com/nannou-org/plyphon?rev=2c8b49616a47c22b9437ff141b2b55a351ae14ae#2c8b49616a47c22b9437ff141b2b55a351ae14ae"
+version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f9e016e205260f7d3b0d5cf78cabdf064740aa236277d1e115c8c506f689b69e"
 dependencies = [
  "bytemuck",
  "hashbrown",
@@ -174,7 +178,8 @@ dependencies = [
 [[package]]
 name = "rt-alloc"
 version = "0.1.0"
-source = "git+https://github.com/nannou-org/plyphon?rev=2c8b49616a47c22b9437ff141b2b55a351ae14ae#2c8b49616a47c22b9437ff141b2b55a351ae14ae"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3440262d800ef044c88607b77a03e37d2f7fc0182c8365c10edaba8de7b2faf0"
 dependencies = [
  "bytemuck",
 ]
@@ -201,8 +206,9 @@ dependencies = [
 
 [[package]]
 name = "scgf"
-version = "0.1.0"
-source = "git+https://github.com/nannou-org/plyphon?rev=2c8b49616a47c22b9437ff141b2b55a351ae14ae#2c8b49616a47c22b9437ff141b2b55a351ae14ae"
+version = "0.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9eae5aca35248d9d2af7e649273e66ae226dc2bdbabe3752ed8f4c1c8fc419f0"
 dependencies = [
  "thiserror",
 ]

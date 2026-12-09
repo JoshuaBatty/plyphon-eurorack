@@ -32,7 +32,7 @@ fn render(rate: f64, gain: f32) -> Vec<f32> {
     let mut defs = plyphon::synthdef::read::parse(SYNTHDEFS)
         .unwrap()
         .into_iter()
-        .map(|(def, _, _)| def)
+        .map(|(def, _)| def)
         .collect::<Vec<_>>();
     let mut take = |name| defs.remove(defs.iter().position(|def| def.name == name).unwrap());
     start(

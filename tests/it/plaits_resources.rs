@@ -42,10 +42,10 @@ fn pair(model: u32, first: Option<Buffer>, revise: bool) -> (Vec<f32>, Vec<f32>)
         ..Default::default()
     });
     register(host.registry_mut());
-    let (mut def, _, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
+    let (mut def, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
         .unwrap()
         .into_iter()
-        .find(|(d, _, _)| d.name == "eurorack.plaits")
+        .find(|(d, _)| d.name == "eurorack.plaits")
         .unwrap();
     for (k, v) in [
         ("model", model as f32),

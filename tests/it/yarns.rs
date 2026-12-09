@@ -13,10 +13,10 @@ fn recorded_and_buffered_phrases_match_ties_slides_transposition_and_overdub() {
             ..Default::default()
         });
         register(host.registry_mut());
-        let (mut def, _, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
+        let (mut def, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
             .unwrap()
             .into_iter()
-            .find(|(def, _, _)| def.name == "eurorack.yarns")
+            .find(|(def, _)| def.name == "eurorack.yarns")
             .unwrap();
         let [note, record, playback, slide, velocity] = [
             "note_a",
@@ -395,10 +395,10 @@ fn a_live_bend_glides_the_oscillator_alongside_pitch_cv() {
         ..Default::default()
     });
     register(host.registry_mut());
-    let (mut def, _, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
+    let (mut def, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
         .unwrap()
         .into_iter()
-        .find(|(def, _, _)| def.name == "eurorack.yarns")
+        .find(|(def, _)| def.name == "eurorack.yarns")
         .unwrap();
     for (name, value) in [
         ("note_a", 69.),

@@ -117,10 +117,10 @@ fn wavetables_match_the_original_across_pitch_zones_and_hold_rates() {
             ..Default::default()
         });
         register(host.registry_mut());
-        let (mut def, _, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
+        let (mut def, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
             .unwrap()
             .into_iter()
-            .find(|(d, _, _)| d.name == "eurorack.edges")
+            .find(|(d, _)| d.name == "eurorack.edges")
             .unwrap();
         let wave_index = def.param_index("wave").unwrap();
         def.params[wave_index].default = wave;
@@ -166,10 +166,10 @@ fn two_input_edges_noise_unit_keeps_its_original_render() {
         ..Default::default()
     });
     register(host.registry_mut());
-    let (mut def, _, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
+    let (mut def, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
         .unwrap()
         .into_iter()
-        .find(|(d, _, _)| d.name == "eurorack.edges")
+        .find(|(d, _)| d.name == "eurorack.edges")
         .unwrap();
     let wave = def.param_index("wave").unwrap();
     def.params[wave].default = 6.;

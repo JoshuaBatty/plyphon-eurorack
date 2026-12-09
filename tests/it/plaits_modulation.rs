@@ -98,10 +98,10 @@ fn plaits_depth_edits_use_the_current_decay_on_a_held_note() {
             ..Default::default()
         });
         register(host.registry_mut());
-        let (mut def, _, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
+        let (mut def, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
             .unwrap()
             .into_iter()
-            .find(|(d, _, _)| d.name == "eurorack.plaits")
+            .find(|(d, _)| d.name == "eurorack.plaits")
             .unwrap();
         for (name, value) in [("input_lpg", 2.), ("lpg_mode", 1.), ("decay", 0.8)] {
             let index = def.param_index(name).unwrap();

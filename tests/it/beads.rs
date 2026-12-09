@@ -76,10 +76,10 @@ fn native_seed_allocator_matches_factory_grains_with_stealing_and_freeze() {
                 ..Default::default()
             });
             register(host.registry_mut());
-            let (mut def, _, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
+            let (mut def, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
                 .unwrap()
                 .into_iter()
-                .find(|(d, _, _)| d.name == "eurorack.beads")
+                .find(|(d, _)| d.name == "eurorack.beads")
                 .unwrap();
             for (name, value) in [
                 ("input_seed", 2.),
@@ -212,10 +212,10 @@ fn render_grains(p: &[f32], block_size: usize) -> Vec<f32> {
         ..Default::default()
     });
     register(host.registry_mut());
-    let (mut def, _, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
+    let (mut def, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
         .unwrap()
         .into_iter()
-        .find(|(d, _, _)| d.name == "eurorack.beads")
+        .find(|(d, _)| d.name == "eurorack.beads")
         .unwrap();
     let [bank, quality, _, pitch, time, scatter] = p[..6].try_into().unwrap();
     for (name, value) in [
@@ -355,10 +355,10 @@ fn native_record_media_match_the_stereo_feedback_and_tape_modulation() {
             ..Default::default()
         });
         register(host.registry_mut());
-        let (mut def, _, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
+        let (mut def, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
             .unwrap()
             .into_iter()
-            .find(|(d, _, _)| d.name == "eurorack.beads")
+            .find(|(d, _)| d.name == "eurorack.beads")
             .unwrap();
         for (name, x) in [
             ("input_left", 2.),
@@ -442,10 +442,10 @@ fn size_endpoint_clocks_live_and_frozen_multitap_delays() {
             ..Default::default()
         });
         register(host.registry_mut());
-        let (mut def, _, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
+        let (mut def, _) = plyphon::synthdef::read::parse(SYNTHDEFS)
             .unwrap()
             .into_iter()
-            .find(|(d, _, _)| d.name == "eurorack.beads")
+            .find(|(d, _)| d.name == "eurorack.beads")
             .unwrap();
         let free = patch % 2 == 1;
         for (name, x) in [

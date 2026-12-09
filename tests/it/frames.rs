@@ -5,7 +5,7 @@ fn frames_definition() -> plyphon::SynthDef {
     plyphon::synthdef::read::parse(SYNTHDEFS)
         .unwrap()
         .into_iter()
-        .find(|(def, _, _)| def.name == "eurorack.frames")
+        .find(|(def, _)| def.name == "eurorack.frames")
         .unwrap()
         .0
 }
